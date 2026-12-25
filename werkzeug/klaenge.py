@@ -105,7 +105,7 @@ def knarr(d,rate,res,q):
     for i,(f,a) in enumerate(res): r=np.exp(-np.pi*f/q/SR); w=2*np.pi*f/SR; y=y+a*lfilter([1-r],[1,-2*r*np.cos(w),r*r],x)
     return y/np.abs(y).max()*h(d,.08,.15)[:n]
 def tuer1(): b=Bild(3.6); b.an(.1,knarr(2.3,[28,60,95,130,85,150,110,45],[(620,1),(1180,.9),(1950,.6),(2900,.35)],14)); b.an(2.75,moden([210,340,900],[.05,.03,.012],[1,.6,.4],.4),.45); return b.hall(1.2,.25,4500)
-def tuer2(): b=Bild(4.6); b.an(.1,knarr(2.5,[14,22,38,55,40,70,34],[(240,1),(430,1),(790,.7),(1500,.35)],11)); b.an(2.95,moden([62,105,170,290],[.22,.14,.08,.05],[1.4,1,.6,.4],1.2),.9); b.an(2.95,lp(nz(.2),900)*np.exp(-T(.2)/.03),.7); b.an(3.02,moden([1900,2700,4100],[.06,.05,.03],[1,.7,.5],.4),.12); return b.hall(2.4,.4,2500)
+def tuer2(): b=Bild(4.2); b.an(.1,knarr(3.0,[14,22,38,55,40,70,52,34,18],[(240,1),(430,1),(790,.7),(1500,.35)],11)*h(3.0,.05,.7)); return b.hall(2.4,.4,2500)
 def tritt(b,t,v,p): b.an(t,moden([88,172,305,520],[.05,.04,.025,.012],[1.2,1,.6,.3],.35),v,p); b.an(t,bp(nz(.03),900,3500)*np.exp(-T(.03)/.005),v*.25,p); b.an(t+.13,moden([130,260,480],[.03,.02,.01],[1,.7,.4],.2),v*.4,p)
 def schritt1():
     b=Bild(5.4)
@@ -188,6 +188,15 @@ def geist2():
     D=7; b=Bild(D); n=int(D*SR); t=np.arange(n)/SR
     for i,m in enumerate((57,58,62,63,67,69)): f=440*2**((m-69)/12)*(1+.012*np.sin(2*np.pi*u(.2,.6)*t+u(0,6))+.005*np.sin(2*np.pi*5*t+i)); x=2*((np.cumsum(f)/SR)%1)-1; y=bp(x,520,760)+.6*bp(x,950,1200)+.1*bp(x,2500,3000); b.an(0,y*(.6+.4*np.sin(2*np.pi*u(.15,.4)*t+u(0,6))),.6,-1+i*.4)
     b.x*=h(D,1.8,2)[:,None]; return b.hall(3,.7,2600)
+def echt(pfad,ab,bis,aus=.6):
+    # echte Aufnahme (CC0) zuschneiden
+    x=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',pfad,'-ac','2','-ar','44100','-f','f32le','-'],capture_output=True,check=True).stdout,'<f4').reshape(-1,2).astype(float); x=x[int(ab*SR):int(bis*SR)].copy(); n=int(aus*SR); x[-n:]*=np.linspace(1,0,n)[:,None]**1.5; x[:88]*=np.linspace(0,1,88)[:,None]; b=Bild(len(x)/SR+1); b.x[:len(x)]=x; return b.hall(.9,.12,6000)
+def glas1(): return echt('/tmp/esc/2-173607-A.wav',0,3.3)
+def glas2(): return echt('/tmp/esc/2-112213-A.wav',.5,2.7,.4)
+def glas3(): return echt('/tmp/esc/2-173559-A.wav',.05,4.9,.4)
+def fern(b,grenze,nass): b.x=np.stack([lp(b.x[:,c],grenze) for c in (0,1)],1); return b.hall(3,nass,2600,.06)
+def lache3(): return fern(lache1(),2400,.9)
+LEISE={'fluester2':.25,'lache3':.17}
 ALLE='glas1 glas2 wolf1 wolf2 fluester1 fluester2 blubb1 blubb2 lache1 lache2 eule1 eule2 donner1 donner2 tuer1 tuer2 schritt1 schritt2 herz1 herz2 kette1 kette2 kraehe1 kraehe2 uhr1 uhr2 wind1 wind2 feuer1 feuer2 klopf1 klopf2 dun1 dun2 geist1 geist2'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or ALLE:
@@ -195,4 +204,4 @@ if __name__=='__main__':
         except Exception as e: import traceback; print('FEHLER',n,traceback.format_exc()[-400:]); continue
         x=x-x.mean(0); q=(x**2).mean(1); w=np.convolve(q,np.ones(8820)/8820,'same'); x*=.2/np.sqrt(w.max()+1e-12); p=np.abs(x).max()
         if p>.9: x=np.where(np.abs(x)>.6,np.sign(x)*(.6+.3*np.tanh((np.abs(x)-.6)/.3)),x)
-        x[-2205:]*=np.linspace(1,0,2205)[:,None]; np.save(f'/tmp/k_{n}.npy',x.astype('f4')); subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar','44100','-ac','2','-i','-','-c:a','libmp3lame','-b:a','112k',f'{n}.mp3'],input=x.astype('<f4').tobytes(),check=True); print(n,f'{len(x)/SR:.1f}s Spitze vorher {p:.2f}',flush=True)
+        x*=LEISE.get(n,1); x[-2205:]*=np.linspace(1,0,2205)[:,None]; np.save(f'/tmp/k_{n}.npy',x.astype('f4')); subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar','44100','-ac','2','-i','-','-c:a','libmp3lame','-b:a','112k',f'{n}.mp3'],input=x.astype('<f4').tobytes(),check=True); print(n,f'{len(x)/SR:.1f}s Spitze vorher {p:.2f}',flush=True)
