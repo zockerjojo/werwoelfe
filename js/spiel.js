@@ -63,7 +63,8 @@ export function darfSenden(p, ich, an) {
   const m = (p.mod || {})[ich] || {}, host = ich === p.host, totI = !!p.tot[ich], totA = !!p.tot[an], nacht = p.phase === 'nacht';
   const wolf = nacht && p.ich.task === 'wolf' && !totI;
   let ton, bild;
-  if (host) { ton = true; bild = p.phase === 'lobby' || p.phase === 'ende' || (!nacht && p.tag); }
+  // Sprecher: Kamera immer für alle. Flüstern (leise): nachts hören ihn nur die, die wach sind.
+  if (host) { ton = !(nacht && p.leise) || !!(p.auf || {})[an]; bild = true; }
   else if (p.phase === 'lobby' || p.phase === 'ende') { ton = true; bild = true; }
   else { ton = totI ? totA : !nacht; bild = an === p.host || (nacht ? wolf && ((p.ich.pack || {})[an] || p.ich.auch === an) : p.tag); }
   return { ton: !!ton && !m.m, bild: !!bild && !m.c };
@@ -72,7 +73,7 @@ export function darfSenden(p, ich, an) {
 export function darfEmpfangen(p, ich, von) {
   const m = (p.mod || {})[von] || {}, host = ich === p.host, nacht = p.phase === 'nacht', frei = p.phase === 'lobby' || p.phase === 'ende', totI = !!p.tot[ich], totV = !!p.tot[von];
   let ton, bild;
-  if (von === p.host) { ton = true; bild = frei || (!nacht && p.tag); }
+  if (von === p.host) { ton = !(nacht && p.leise) || (!!p.ich.task && !totI); bild = true; }
   else if (frei) { ton = true; bild = true; }
   else { ton = totV ? totI : !nacht; bild = host || (nacht ? !totI && ((p.ich.task === 'wolf' && !!(p.ich.pack || {})[von]) || p.ich.task === 'maedchen') : p.tag); }
   return { ton: !!ton && !m.m, bild: !!bild && !m.c };

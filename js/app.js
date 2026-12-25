@@ -1,9 +1,9 @@
 import * as fb from './firebase.js';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=17';
-import { Netz } from './rtc.js?v=17';
-import { Klang } from './klang.js?v=17';
-import { KLAENGE, pegel } from './klaenge.js?v=17';
-import { SZENE, DEFS } from './bilder.js?v=17';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=18';
+import { Netz } from './rtc.js?v=18';
+import { Klang } from './klang.js?v=18';
+import { KLAENGE, pegel } from './klaenge.js?v=18';
+import { SZENE, DEFS } from './bilder.js?v=18';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -109,7 +109,7 @@ async function camUm() { if (L.cam) { L.cam = false; medien.bild?.stop(); medien
 function sagen() { if (L.raum) fb.update(pfad(`players/${ich}`), { mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild }).catch(() => {}); malen(); }
 // Enthaltung = Stimme für den Sprecher. Er steht nie zur Wahl, und die Datenbank erlaubt nur echte Mitspieler als Ziel.
 const stimmen = () => Object.fromEntries(Object.entries(R.votes).filter(([, an]) => an !== R.host)), enthalten = () => Object.entries(R.votes).filter(([u, an]) => an === R.host && !tot()[u]).length;
-const lage = () => ({ phase: phase(), tag: R.cfg?.tag !== false, host: R.host, tot: tot(), mod: R.pub?.mod, ich: { task: R.priv.task, pack: R.priv.pack, auch: R.priv.auch } });
+const lage = () => ({ phase: phase(), tag: R.cfg?.tag !== false, host: R.host, tot: tot(), mod: R.pub?.mod, leise: !!R.pub?.leise, auf: R.sec?.auf, ich: { task: R.priv.task, pack: R.priv.pack, auch: R.priv.auch } });
 
 // ---------- Aufgaben des Sprechers: sein Browser leitet das Spiel
 const auf = () => R.sec?.auf || {};
@@ -127,7 +127,7 @@ const H = {
     u.sec = { rollen: a.rollen, mitte: a.mitte, heil: R.cfg.heil ?? 1, gift: R.cfg.gift ?? 1, step: null }; u.act = null; u.votes = null; u.wchat = null;
     u.pub = { phase: 'karte', round: 0, spiel: Date.now(), mod: R.pub.mod || null }; schreib(u);
   },
-  nacht() { const u = { 'pub/phase': 'nacht', 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/seher': null }; schlafAlle(u); schreib(u); },
+  nacht() { const u = { 'pub/phase': 'nacht', 'pub/leise': null, 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/seher': null }; schlafAlle(u); schreib(u); },
   wolfEnde() { // true = kann weitergehen
     if (R.sec.step !== 'wolf' || R.sec.fertig?.wolf) return true; const st = {}; mitRolle('Werwolf').forEach((x) => { if (R.act[x]?.v) st[x] = R.act[x].v; }); const { top } = auszaehlen(st);
     if (top.length !== 1 && !L.warn && mitRolle('Werwolf').length) { L.warn = true; melde(top.length ? 'Die Wölfe sind sich nicht einig. Nochmal klicken: Zufall entscheidet.' : 'Die Wölfe haben noch kein Opfer. Nochmal klicken: Es gibt keins.'); return false; }
@@ -143,7 +143,8 @@ const H = {
   einzeln(x) { if (phase() !== 'nacht' || tot()[x]) return; const u = {}; if (auf()[x]) schlaf(u, x); else { const t = AUFGABE[R.sec.rollen[x]]; const ok = t && t !== 'maedchen' && !R.sec.fertig?.[t] && !(R.pub.round > 1 && SCHRITTE.find((q) => q.id === t)?.nur1); wecken(u, x, ok ? t : 'frei', ok ? H.daten(t, R.sec.opfer) : null); if (ok) u['sec/step'] = t; } schreib(u); },
   toeten(u, liste) { const alle = mitLiebe(liste, R.sec.love, tot()).filter((x) => R.sec.rollen[x]); alle.forEach((x) => { u[`pub/dead/${x}`] = R.sec.rollen[x]; if (R.sec.rollen[x] === 'Jaeger') wecken(u, x, 'jaeger', { da: true }); }); const c = R.pub.cap; if (c && alle.includes(c) && R.sec.rollen[c] !== 'Jaeger') wecken(u, c, 'erbe', { da: true }); return alle.map((x) => ({ u: x, r: R.sec.rollen[x] })); },
   neuig(u, kind, liste) { u['pub/news'] = { id: Date.now(), kind, liste: liste.length ? liste : null }; },
-  morgen() { const w = H.wolfEnde(); if (!w) return; const u = {}; schlafAlle(u); const op = w.opfer !== undefined ? w.opfer : R.sec.opfer; const l = [R.sec.gerettet ? null : op, R.sec.giftAn].filter(Boolean); const tote = mitLiebe(l, R.sec.love, tot()).filter((x) => R.sec.rollen[x]); u['sec/tote'] = tote.length ? Object.fromEntries(tote.map((x) => [x, R.sec.rollen[x]])) : null; u['pub/news'] = { id: Date.now(), kind: 'nacht', offen: true }; u['pub/phase'] = 'morgen'; const j = tote.find((x) => R.sec.rollen[x] === 'Jaeger'); if (j) wecken(u, j, 'jaeger', { da: true, weg: tote }); schreib(u); },
+  leise() { if (phase() === 'nacht') schreib({ 'pub/leise': R.pub.leise ? null : true }); },
+  morgen() { const w = H.wolfEnde(); if (!w) return; const u = { 'pub/leise': null }; schlafAlle(u); const op = w.opfer !== undefined ? w.opfer : R.sec.opfer; const l = [R.sec.gerettet ? null : op, R.sec.giftAn].filter(Boolean); const tote = mitLiebe(l, R.sec.love, tot()).filter((x) => R.sec.rollen[x]); u['sec/tote'] = tote.length ? Object.fromEntries(tote.map((x) => [x, R.sec.rollen[x]])) : null; u['pub/news'] = { id: Date.now(), kind: 'nacht', offen: true }; u['pub/phase'] = 'morgen'; const j = tote.find((x) => R.sec.rollen[x] === 'Jaeger'); if (j) wecken(u, j, 'jaeger', { da: true, weg: tote }); schreib(u); },
   // Stirbt der Jäger nachts, schießt er zuerst. Solange kann der Sprecher noch niemanden zeigen.
   jaegerZielt: () => phase() === 'morgen' && Object.keys(auf()).find((x) => auf()[x] === 'jaeger'),
   ohneSchuss() { const x = H.jaegerZielt(); if (!x) return; const u = {}; schlaf(u, x); schreib(u); },
@@ -277,16 +278,22 @@ function waehlbar(u) {
   if (p === 'nacht' && !tot()[ich]) { if (t === 'amor') return true; if (t === 'seherin') return u !== ich && !d.seen && !L.klick; if (t === 'wolf') return !R.priv.pack?.[u]; if (t === 'hexe') return !!L.gift && u !== ich; }
   return p === 'tag' && !!R.pub.vote?.open && !tot()[ich] && (R.pub.vote.kind === 'cap' || u !== ich);
 }
+// Kamera des Sprechers: Wo gerade keine Kacheln zu sehen sind (Schlafen, eigene Karte, Morgen), steht sie klein in der Ecke
+function sprecherBild(ohneKachel, p) {
+  const e = $('#sprecher'), v = e.querySelector('video'), s = stroeme.get(R.host), an = L.raum && !bin() && ohneKachel && !!R.players[R.host]?.cam && !!s && !!s.getVideoTracks().length;
+  if (v.srcObject !== (an ? s : null)) { v.srcObject = an ? s : null; if (an) v.play().catch(() => {}); } e.hidden = !an || !v.videoWidth; e.classList.toggle('oben', p === 'karte'); e.querySelector('span').textContent = an ? nam(R.host) : '';
+}
 function kachelnMalen() {
   if (L.raum && !R.pub) { $('#kacheln').style.visibility = 'hidden'; return; }
   const p = pp(), box = $('#kacheln'); const da = L.raum && R.pub && (p !== 'morgen' || zielt()) && (p !== 'karte' || bin()) && !schlaeft() && !(R.priv.task === 'maedchen' && p === 'nacht') && !(R.priv.task === 'dieb' && p === 'nacht' && !R.priv.data?.fertig);
-  const liste = L.raum ? [...(p !== 'nacht' && R.players[R.host] ? [R.host] : []), ...spieler()] : [];
+  const liste = L.raum ? [...(R.players[R.host] && (p !== 'nacht' || (!bin() && R.players[R.host].cam)) ? [R.host] : []), ...spieler()] : [];
   for (const [u, k] of kach) if (!R.players[u]) { k.el.remove(); kach.delete(u); }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), W = innerWidth / rem, HH = innerHeight / rem; const chat = !$('#chat').hidden, hx = R.priv.task === 'hexe' && wach() && !R.priv.data?.fertig;
   const hd = handy(), pan = $('#leiste').firstElementChild, lu = hd ? (pan ? $('#leiste').offsetTop + pan.offsetHeight : 4.4 * rem) / rem : 0; if (hd) document.documentElement.style.setProperty('--lu', lu + 'rem');
   const hl = Math.min(HH * 0.42, liste.length > 8 ? 25 : liste.length > 4 ? 21 : 13), unten = hoch() && bin() && p !== 'lobby' ? 4.6 : .6; if (hd) document.documentElement.style.setProperty('--hl', 4.6 + hl + 'rem');
   const oben = hx ? 18.6 : bin() && p === 'nacht' ? Math.max(14, pan ? 4.8 + pan.offsetHeight / rem + 1.5 : 0) : 12.8;
   const fl = hoch() ? (p === 'lobby' ? { x: 1, y: 4.8, w: W - 2, h: hl - .4 } : { x: 1, y: lu + (chat ? 15.6 : 1.3), w: W - 2, h: HH - lu - (chat ? 15.6 : 1.3) - unten }) : hd && p !== 'lobby' ? { x: 1.5, y: lu + 1.2, w: W - (chat ? 25 : 3), h: HH - lu - 1.6 } : p === 'lobby' ? { x: 1.5, y: 5.8, w: W - 43, h: HH - 7 } : { x: 1.5, y: oben, w: W - (chat ? 25 : 3), h: HH - oben - .8 };
+  sprecherBild(!da, p);
   const n = liste.length; let best = { s: 0 }; for (let r = 1; r <= Math.min(n, hoch() ? 10 : 5); r++) { const c = Math.ceil(n / r), s = Math.min(fl.w / c - 1.3, fl.h / r - (hd ? 2.9 : 3.5), 16); if (s > best.s) best = { s, r, c }; }
   const L0 = lage(), zst = R.pub?.vote?.open ? auszaehlen(stimmen(), {}).z : R.priv.task === 'wolf' || (bin() && R.sec?.step === 'wolf' && !R.sec.fertig?.wolf && p === 'nacht') ? auszaehlen(bin() ? Object.fromEntries(Object.entries(R.act).map(([k, a]) => [k, a.v])) : { ...(R.priv.data?.st || {}), ...(L.sel[0] ? { [ich]: L.sel[0] } : {}) }).z : {};
   box.style.visibility = da ? 'visible' : 'hidden'; box.classList.toggle('viele', n > 8);
@@ -318,7 +325,9 @@ function kachelnMalen() {
   });
 }
 const kopf = (i, t) => `<div class="kopf">${ic(i)}<h1>${t}</h1></div>`;
-const leiste = (h) => `<div class="pan">${h}</div>`;
+// Hinweis, solange der Sprecher nur mit den Wachen spricht
+const fluestert = () => (R.pub?.leise && pp() === 'nacht' && !bin() ? `<span class="leise">${ic('fluester')}${wach() ? 'Nur wer wach ist, hört den Sprecher' : 'Der Sprecher flüstert mit den Wachen'}</span>` : '');
+const leiste = (h) => `<div class="pan">${h}${fluestert()}</div>`;
 // Ohne Zeitlimit (tAb) zählt die Uhr hoch, sonst herunter. tHalt = Uhr steht.
 const rest = () => { const n = R.pub.tHalt || jetzt(), s = Math.max(0, Math.round((R.pub.tAb ? n - R.pub.tAb : (R.pub.tEnd || 0) - n) / 1000)); return `${R.pub.tAb ? '∞ ' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function leisteHtml() {
@@ -332,7 +341,7 @@ function leisteHtml() {
   if (p === 'nacht') {
     if (bin()) { const st = SCHRITTE.filter((s) => !s.nur1 || R.pub.round === 1).filter((s) => (R.cfg.rollen[s.r] || s.r === 'Werwolf')), X = R.sec || {}, st2 = [];
       if (X.love) st2.push(['#ff86bf', 'Amor', 'Verliebt', X.love.map(nam).join(' + ')]); if (X.seher) st2.push(['#b39bff', 'Seherin', 'Von der Seherin angesehen', `${nam(X.seher)}: ${ROLLEN[X.rollen[X.seher]]?.n || ''}`]); if (X.opfer) st2.push(['#ff6a5c', 'paw', 'Opfer', nam(X.opfer)]); if (X.gerettet) st2.push(['#46d18b', 'Hexe', 'Geheilt', nam(X.opfer)]); if (X.giftAn) st2.push(['#c56bf0', 'skull', 'Vergiftet', nam(X.giftAn)]); if (X.fertig?.hexe && !X.gerettet && !X.giftAn) st2.push(['#46d18b', 'Hexe', 'Hexe', 'nichts benutzt']);
-      return leiste(`${kopf('moon', `Nacht ${R.pub.round}`)}<div class="schr">${st.map((s) => `<button type="button" data-a="schritt" data-v="${s.id}" style="--f:${ROLLEN[s.r].f}" class="${R.sec?.step === s.id ? 'an' : ''} ${R.sec?.fertig?.[s.id] ? 'fertig' : ''} ${R.sec && mitRolle(s.r).length ? '' : 'weg'}" title="${ROLLEN[s.r].n}${R.sec && mitRolle(s.r).length ? '' : ' (nicht mehr dabei)'}" aria-label="${ROLLEN[s.r].n} wecken">${ic(s.r)}</button>`).join('')}</div><div class="stand">${st2.map(([f, i, t2, n2]) => `<span style="--f:${f}" title="${t2}"${i === 'skull' ? ' class="gi"' : ''}>${ic(i)}${i === 'Amor' || i === 'paw' || i === 'Seherin' ? '' : `<b>${t2}:</b> `}${esc(n2)}</span>`).join('')}</div>${Object.keys(auf()).length ? gross('schlafen', 'eyex', 'Schlafen') + gross('morgen', 'sun', 'Morgen', 'leer') : gross('morgen', 'sun', 'Morgen')}`); }
+      return leiste(`${kopf('moon', `Nacht ${R.pub.round}`)}<div class="schr">${st.map((s) => `<button type="button" data-a="schritt" data-v="${s.id}" style="--f:${ROLLEN[s.r].f}" class="${R.sec?.step === s.id ? 'an' : ''} ${R.sec?.fertig?.[s.id] ? 'fertig' : ''} ${R.sec && mitRolle(s.r).length ? '' : 'weg'}" title="${ROLLEN[s.r].n}${R.sec && mitRolle(s.r).length ? '' : ' (nicht mehr dabei)'}" aria-label="${ROLLEN[s.r].n} wecken">${ic(s.r)}</button>`).join('')}</div><div class="stand">${st2.map(([f, i, t2, n2]) => `<span style="--f:${f}" title="${t2}"${i === 'skull' ? ' class="gi"' : ''}>${ic(i)}${i === 'Amor' || i === 'paw' || i === 'Seherin' ? '' : `<b>${t2}:</b> `}${esc(n2)}</span>`).join('')}</div>${gross('leise', 'fluester', R.pub.leise ? 'Nur Wache hören dich' : 'Flüstern', R.pub.leise ? 'gruen' : 'leer', `aria-pressed="${!!R.pub.leise}" title="${R.pub.leise ? 'Wieder für alle sprechen' : 'Nur wer wach ist, hört dich'}"`)}${Object.keys(auf()).length ? gross('schlafen', 'eyex', 'Schlafen') + gross('morgen', 'sun', 'Morgen', 'leer') : gross('morgen', 'sun', 'Morgen')}`); }
     if (tt) return leiste(`${kopf('skull', 'Du bist tot')}<p class="txt">Nur andere Tote hören dich.</p>`);
     if (d.fertig) { const wer = { seherin: 'Seherin', amor: 'Amor', wolf: 'Werwolf', hexe: 'Hexe', dieb: 'Dieb' }[t]; return leiste(`${kopf(wer, t === 'wolf' ? 'Werwölfe' : ROLLEN[wer].n)}<p class="txt">${d.seen ? `${esc(nam(d.seen.u))} ist ${ROLLEN[d.seen.r].n}.` : t === 'wolf' && s0 ? `Opfer: ${esc(nam(s0))}.` : t === 'dieb' ? `Du bist jetzt ${ROLLEN[R.priv.role].n}.` : 'Fertig.'} Der Sprecher schickt dich gleich schlafen.</p>`); }
     if (t === 'seherin') return leiste(`${kopf('Seherin', 'Seherin')}<p class="txt">Tippe auf eine Karte.</p>`);
@@ -357,8 +366,8 @@ function mitteHtml() {
     const r = R.priv.role; if (!r) return ''; return `<svg class="strahl ${L.um ? 'an' : ''}" viewBox="-300 -300 600 600" aria-hidden="true"><g fill="${ROLLEN[r].f}" opacity=".3">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => `<path d="M0 0L-26 -300H26Z" transform="rotate(${a})"/>`).join('')}</g></svg><button type="button" class="gk auf ${L.um ? 'um' : ''}" data-a="um" aria-label="Karte umdrehen" style="--f:${ROLLEN[r].f}"><div class="dreh"><div class="seite">${bild('back')}</div><div class="seite hin">${bild(r)}</div></div></button><div class="unter">${L.um ? `<h1>${ROLLEN[r].n}</h1><p class="be">${ROLLEN[r].t}</p>` : `<div class="r" style="width:4.6rem;height:4.6rem">${ic('hand')}</div>`}</div>`; }
   if (p === 'morgen') return zielt() ? '' : morgenHtml(n);
   if (n && n.kind !== 'nacht' && p !== 'nacht' && p !== 'ende' && p !== 'karte' && Date.now() < L.newsBis) return newsHtml(n, '');
-  if (schlaeft()) return `<div class="schlaf auf">${ic('eyex').replace('"ic"', '"ic aug"')}<h1>Du schläfst</h1>${R.priv.love ? `<p class="lieb">${ic('Amor')}Du bist verliebt in ${esc(nam(R.priv.love))}.</p>` : ''}<div style="display:flex;gap:1.3rem">${ic('micx')}${ic('camx')}</div></div>`;
-  if (wach() && R.priv.task === 'maedchen') return `<div class="packs">${Object.keys(d.pack || {}).map((u) => `<div class="sch" data-w="${u}"><svg viewBox="0 0 200 200"><path d="M62 88L94 100C86 112 66 108 62 88ZM138 88L106 100C114 112 134 108 138 88Z" fill="#ffdf4d"/></svg></div>`).join('')}</div><div class="unter" style="z-index:9"><h1 style="font-size:2.8rem">Kleines Mädchen</h1><p style="font-size:1.3rem">${L.blinzel ? 'Du siehst nur Umrisse.' : 'Blinzle vorsichtig, die Wölfe können es merken.'}</p>${gross('blinzel', L.blinzel ? 'eyex' : 'Seherin', L.blinzel ? 'Augen zu' : 'Blinzeln')}</div>`;
+  if (schlaeft()) return `<div class="schlaf auf">${ic('eyex').replace('"ic"', '"ic aug"')}<h1>Du schläfst</h1>${R.priv.love ? `<p class="lieb">${ic('Amor')}Du bist verliebt in ${esc(nam(R.priv.love))}.</p>` : ''}<div style="display:flex;gap:1.3rem">${ic('micx')}${ic('camx')}</div>${fluestert()}</div>`;
+  if (wach() && R.priv.task === 'maedchen') return `${R.pub.leise ? `<div class="mleise">${fluestert()}</div>` : ''}<div class="packs">${Object.keys(d.pack || {}).map((u) => `<div class="sch" data-w="${u}"><svg viewBox="0 0 200 200"><path d="M62 88L94 100C86 112 66 108 62 88ZM138 88L106 100C114 112 134 108 138 88Z" fill="#ffdf4d"/></svg></div>`).join('')}</div><div class="unter" style="z-index:9"><h1 style="font-size:2.8rem">Kleines Mädchen</h1><p style="font-size:1.3rem">${L.blinzel ? 'Du siehst nur Umrisse.' : 'Blinzle vorsichtig, die Wölfe können es merken.'}</p>${gross('blinzel', L.blinzel ? 'eyex' : 'Seherin', L.blinzel ? 'Augen zu' : 'Blinzeln')}</div>`;
   if (wach() && R.priv.task === 'dieb' && !d.fertig) return `<div class="zwei">${(d.mitte || []).map((r, i) => `<div class="${L.pick === i ? 'an' : ''}"><button type="button" class="karte" data-a="pick" data-v="${i}" style="--f:${ROLLEN[r].f}" aria-label="${ROLLEN[r].n} nehmen">${bild(r)}</button><h2>${ROLLEN[r].n}</h2></div>`).join('')}</div>`; return '';
 }
 // Morgen: Spieler warten, der Sprecher deckt die Toten in seiner Reihenfolge auf
@@ -423,7 +432,7 @@ const K = {
   testrunde: () => K.zu() || botsDazu(Math.max(1, 7 - spieler().length)), 'bot+': () => botsDazu(1), 'bot-'() { const x = bots().pop(); if (x) schreib({ [`players/${x}`]: null }); }, fest(e) { if (e.v) { if (!['Werwolf', 'Dorfbewohner'].includes(e.v)) for (const q of Object.keys(L.fest)) if (L.fest[q] === e.v) delete L.fest[q]; L.fest[e.u] = e.v; } else delete L.fest[e.u]; K.zu(); },
   enthalten() { if (R.pub.vote?.open && !tot()[ich] && !bin()) fb.set(pfad(`votes/${ich}`), R.host).catch(() => melde('Deine Enthaltung wurde nicht gespeichert.')); }, einst() { L.einst = !L.einst; },
   passt() { K.zu(); const n = spieler().filter((u) => R.players[u].on !== false).length; schreib({ cfg: passend(R.cfg, n) }); H.start(); },
-  start: H.start, nacht: H.nacht, morgen: H.morgen, tag: H.tag, zeit: H.zeit, halt: H.halt, zeigen: (e) => H.zeigen(e.u), ohneschuss: H.ohneSchuss, schlafen: H.schlafen, wahlcap: () => H.wahl('cap'), wahltag: () => H.wahl('tag'), zaehlen: H.zaehlen, neu: H.neu, ende: (e) => H.ende(e.v), schritt: (e) => H.schritt(e.v),
+  start: H.start, nacht: H.nacht, morgen: H.morgen, tag: H.tag, zeit: H.zeit, halt: H.halt, zeigen: (e) => H.zeigen(e.u), ohneschuss: H.ohneSchuss, schlafen: H.schlafen, leise: H.leise, wahlcap: () => H.wahl('cap'), wahltag: () => H.wahl('tag'), zaehlen: H.zaehlen, neu: H.neu, ende: (e) => H.ende(e.v), schritt: (e) => H.schritt(e.v),
   menu(e) { L.menu = L.menu === e.u ? null : e.u; L.frage = null; }, modc: (e) => H.mod(e.u, 'c'), modm: (e) => H.mod(e.u, 'm'), kick(e) { if (L.frage === e.u) { L.menu = L.frage = null; H.kick(e.u); } else L.frage = e.u; }, geben(e) { L.menu = null; schreib({ [`pub/mod/${e.u}`]: null }).then(() => fb.set(pfad('host'), e.u)); },
   um() { if (!L.um) { L.um = true; klang.sfx('flip'); if (R.players[ich]?.ges !== R.pub.spiel) fb.set(pfad(`players/${ich}/ges`), R.pub.spiel).catch(() => {}); } else L.um = false; }, zeig() { L.zeig = !L.zeig; clearTimeout(K.zt); if (L.zeig) K.zt = setTimeout(() => { L.zeig = false; malen(); }, 4000); },
   pick(e) { const i = +e.v; L.pick = L.pick === i ? -1 : i; }, heil() { L.heil = !L.heil; }, gift() { L.gift = !L.gift; L.sel = []; }, blinzel() { L.blinzel = !L.blinzel; if (L.blinzel) tue({ peek: Date.now() }); }, nix: () => tue({ u: null, k: true }),
@@ -456,6 +465,6 @@ async function neuesteFassung() { if (L.raum || L.laedt || document.hidden) retu
 neuesteFassung(); document.addEventListener('visibilitychange', neuesteFassung);
 let wachBild = null; async function wachBleiben() { if (!L.raum || document.hidden || !handy() || (wachBild && !wachBild.released)) return; try { wachBild = await navigator.wakeLock?.request('screen'); } catch { /* egal */ } }
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; wachBleiben(); if (!L.raum) return; klang.A?.resume?.(); if (medien.ton?.readyState === 'ended' && L.mic) await tonHolen(); if (medien.bild?.readyState === 'ended' && L.cam) await bildHolen(); for (const k of kach.values()) { if (k.a.srcObject) k.a.play().catch(() => {}); if (k.v.srcObject) k.v.play().catch(() => {}); } sagen(); });
-document.addEventListener('click', wachBleiben);
+document.addEventListener('click', wachBleiben); ['playing', 'resize'].forEach((x) => $('#sprecher video').addEventListener(x, malen));
 bilderFertig(); L.code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); malen();
 if (location.hostname === 'localhost') { const g = klang.geraeusch.bind(klang); klang.log = []; klang.geraeusch = (n, v) => { klang.log.push(n); g(n, v); }; } if (location.hostname === 'localhost') window.__t = { L, get R() { return R; }, get netz() { return netz; }, get ich() { return ich; }, kach, klang };
