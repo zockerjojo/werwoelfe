@@ -1,9 +1,9 @@
 import * as fb from './firebase.js';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=12';
-import { Netz } from './rtc.js?v=12';
-import { Klang } from './klang.js?v=12';
-import { KLAENGE } from './klaenge.js?v=12';
-import { SZENE, DEFS } from './bilder.js?v=12';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=13';
+import { Netz } from './rtc.js?v=13';
+import { Klang } from './klang.js?v=13';
+import { KLAENGE } from './klaenge.js?v=13';
+import { SZENE, DEFS } from './bilder.js?v=13';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
