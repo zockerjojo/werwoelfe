@@ -196,7 +196,10 @@ def glas2(): return echt('/tmp/esc/2-112213-A.wav',.5,2.7,.4)
 def glas3(): return echt('/tmp/esc/2-173559-A.wav',.05,4.9,.4)
 def fern(b,grenze,nass): b.x=np.stack([lp(b.x[:,c],grenze) for c in (0,1)],1); return b.hall(3,nass,2600,.06)
 def lache3(): return fern(lache1(),2400,.9)
-LEISE={'fluester2':.25,'lache3':.17}
+def glasf1(): return fern(glas1(),4200,.8)
+def glasf2(): return fern(glas2(),4200,.8)
+def glasf3(): return fern(glas3(),4200,.8)
+LEISE={'fluester2':.11,'lache3':.125,'tuer2':.16,'glasf1':.18,'glasf2':.18,'glasf3':.18}
 ALLE='glas1 glas2 wolf1 wolf2 fluester1 fluester2 blubb1 blubb2 lache1 lache2 eule1 eule2 donner1 donner2 tuer1 tuer2 schritt1 schritt2 herz1 herz2 kette1 kette2 kraehe1 kraehe2 uhr1 uhr2 wind1 wind2 feuer1 feuer2 klopf1 klopf2 dun1 dun2 geist1 geist2'.split()
 if __name__=='__main__':
     for n in sys.argv[1:] or ALLE:

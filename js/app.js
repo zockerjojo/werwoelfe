@@ -1,9 +1,9 @@
 import * as fb from './firebase.js';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=13';
-import { Netz } from './rtc.js?v=13';
-import { Klang } from './klang.js?v=13';
-import { KLAENGE } from './klaenge.js?v=13';
-import { SZENE, DEFS } from './bilder.js?v=13';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=14';
+import { Netz } from './rtc.js?v=14';
+import { Klang } from './klang.js?v=14';
+import { KLAENGE } from './klaenge.js?v=14';
+import { SZENE, DEFS } from './bilder.js?v=14';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -419,7 +419,7 @@ const K = {
   ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
   kopie() { const l = `${location.origin}${location.pathname}#${L.raum}`; navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
   rolle: (e) => H.cfg(`rollen/${e.v}`, !R.cfg.rollen[e.v]), 'w-': () => H.cfg('woelfe', Math.max(1, R.cfg.woelfe - 1)), 'w+': () => H.cfg('woelfe', Math.min(6, R.cfg.woelfe + 1)), chatum: () => H.cfg('chat', !R.cfg.chat), tagum: () => H.cfg('tag', !R.cfg.tag), weiter: () => H.cfg('weiter', !R.cfg.weiter),
-  'mm-': () => H.cfg('mm', Math.max(1, R.cfg.mm - 1)), 'mm+': () => H.cfg('mm', Math.min(20, R.cfg.mm + 1)), 'mc-': () => H.cfg('mc', Math.max(5, R.cfg.mc - 5)), 'mc+': () => H.cfg('mc', Math.min(200, R.cfg.mc + 5)), 'min-': () => H.cfg('min', R.cfg.min === 0 ? 30 : Math.max(1, (R.cfg.min ?? 5) - 1)), 'min+': () => { const m = R.cfg.min ?? 5; if (m) H.cfg('min', m >= 30 ? 0 : m + 1); }, kbox: () => { L.kbox = !L.kbox; }, klang: (e) => schreib({ 'pub/ton': { id: Date.now(), n: e.v } }), klangaus: () => schreib({ 'pub/ton': { id: Date.now() } }), hexlaut: () => H.cfg('hexlaut', !R.cfg.hexlaut), 'heil-': () => H.cfg('heil', Math.max(0, (R.cfg.heil ?? 1) - 1)), 'heil+': () => H.cfg('heil', Math.min(9, (R.cfg.heil ?? 1) + 1)), 'gift-': () => H.cfg('gift', Math.max(0, (R.cfg.gift ?? 1) - 1)), 'gift+': () => H.cfg('gift', Math.min(9, (R.cfg.gift ?? 1) + 1)), unend: () => H.cfg('min', R.cfg.min === 0 ? 5 : 0),
+  'mm-': () => H.cfg('mm', Math.max(1, R.cfg.mm - 1)), 'mm+': () => H.cfg('mm', Math.min(20, R.cfg.mm + 1)), 'mc-': () => H.cfg('mc', Math.max(5, R.cfg.mc - 5)), 'mc+': () => H.cfg('mc', Math.min(200, R.cfg.mc + 5)), 'min-': () => H.cfg('min', R.cfg.min === 0 ? 30 : Math.max(1, (R.cfg.min ?? 5) - 1)), 'min+': () => { const m = R.cfg.min ?? 5; if (m) H.cfg('min', m >= 30 ? 0 : m + 1); }, kbox: () => { L.kbox = !L.kbox; }, klang: (e) => { const w = KLAENGE.find((x) => `k:${x[0]}` === e.v)?.[3]; schreib({ 'pub/ton': { id: Date.now(), n: w ? e.v + (1 + Math.floor(Math.random() * w)) : e.v } }); }, klangaus: () => schreib({ 'pub/ton': { id: Date.now() } }), hexlaut: () => H.cfg('hexlaut', !R.cfg.hexlaut), 'heil-': () => H.cfg('heil', Math.max(0, (R.cfg.heil ?? 1) - 1)), 'heil+': () => H.cfg('heil', Math.min(9, (R.cfg.heil ?? 1) + 1)), 'gift-': () => H.cfg('gift', Math.max(0, (R.cfg.gift ?? 1) - 1)), 'gift+': () => H.cfg('gift', Math.min(9, (R.cfg.gift ?? 1) + 1)), unend: () => H.cfg('min', R.cfg.min === 0 ? 5 : 0),
   testrunde: () => K.zu() || botsDazu(Math.max(1, 7 - spieler().length)), 'bot+': () => botsDazu(1), 'bot-'() { const x = bots().pop(); if (x) schreib({ [`players/${x}`]: null }); }, fest(e) { if (e.v) { if (!['Werwolf', 'Dorfbewohner'].includes(e.v)) for (const q of Object.keys(L.fest)) if (L.fest[q] === e.v) delete L.fest[q]; L.fest[e.u] = e.v; } else delete L.fest[e.u]; K.zu(); },
   enthalten() { if (R.pub.vote?.open && !tot()[ich] && !bin()) fb.set(pfad(`votes/${ich}`), R.host).catch(() => melde('Deine Enthaltung wurde nicht gespeichert.')); }, einst() { L.einst = !L.einst; },
   passt() { K.zu(); const n = spieler().filter((u) => R.players[u].on !== false).length; schreib({ cfg: passend(R.cfg, n) }); H.start(); },
