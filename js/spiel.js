@@ -1,6 +1,6 @@
 // Spielregeln ohne Oberfläche und ohne Firebase, damit sie einzeln testbar sind.
 export const ROLLEN = {
-  Werwolf: { n: 'Werwolf', t: 'Wacht nachts mit den anderen Wölfen auf und wählt mit ihnen ein Opfer. Am Tag tust du so, als wärst du harmlos.', f: '#ff6a5c' }, Seherin: { n: 'Seherin', t: 'Jede Nacht darfst du die Karte eines Mitspielers ansehen.', f: '#b39bff' }, Hexe: { n: 'Hexe', t: 'Du hast zwei Tränke, jeden nur einmal: Einer rettet das Opfer der Wölfe, einer vergiftet jemanden.', f: '#46d18b' },
+  Werwolf: { n: 'Werwolf', t: 'Wacht nachts mit den anderen Wölfen auf und wählt mit ihnen ein Opfer. Am Tag tust du so, als wärst du harmlos.', f: '#ff6a5c' }, Seherin: { n: 'Seherin', t: 'Jede Nacht darfst du die Karte eines Mitspielers ansehen.', f: '#b39bff' }, Hexe: { n: 'Hexe', t: 'Du hast Heiltränke und Gifttränke. Heilen rettet das Opfer der Wölfe, Gift tötet jemanden.', f: '#46d18b' },
   Jaeger: { n: 'Jäger', t: 'Wenn du stirbst, darfst du sofort noch jemanden mitnehmen.', f: '#ffa640' }, Amor: { n: 'Amor', t: 'In der ersten Nacht machst du zwei Spieler verliebt. Stirbt einer von beiden, stirbt der andere auch.', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', t: 'Du darfst heimlich blinzeln, während die Wölfe wach sind. Pass auf, dass sie es nicht merken.', f: '#7ee0e6' },
   Dieb: { n: 'Dieb', t: 'In der ersten Nacht darfst du deine Karte gegen eine von zwei Karten aus der Mitte tauschen.', f: '#d7e07a' }, Hauptmann: { n: 'Hauptmann', t: 'Wird vom Dorf gewählt. Seine Stimme zählt doppelt, und bei Gleichstand entscheidet er.', f: '#ffd24a' }, Dorfbewohner: { n: 'Dorfbewohner', t: 'Du hast keine Sonderkraft. Finde am Tag heraus, wer die Werwölfe sind, und stimme gegen sie.', f: '#6cb8ff' },
 };
@@ -12,7 +12,7 @@ export const SCHRITTE = [
   { id: 'hexe', r: 'Hexe' },
 ];
 export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
-export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, mm: 2, mc: 10, min: 5 };
+export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, heil: 1, gift: 1, hexlaut: false, laut: 70, mm: 2, mc: 10, min: 5 };
 
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }

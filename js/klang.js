@@ -1,4 +1,5 @@
 // Musik und Geräusche entstehen direkt im Browser, es gibt keine Musikdateien.
+import { effekt } from './effekte.js?v=7';
 export class Klang {
 constructor() { this.an = true; this.vol = 0.25; }
 laut(v) { this.vol = v; if (this.out) this.out.gain.value = v; }
@@ -28,6 +29,9 @@ if (k === 'flip') { this.hiss(g, 0.4, 0.35, 900, 0.7); [69, 76, 81].forEach((n, 
 if (k === 'tap') this.tone(g, 62, 0.12, 0.25, 'triangle');
 if (k === 'kick') { this.tone(g, 40, 0.5, 0.5, 'sine', 28, 26); this.hiss(g, 0.3, 0.4, 200, 0.6); }
 }
+// Geräusch, das der Sprecher auslöst: unabhängig vom Musik-Schalter
+geraeusch(n, v) { const A = this.ctx(); if (!A) return; const g = A.createGain(); g.gain.value = v; g.connect(A.destination); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
+still() { for (const g of this.gs || []) g.gain.setTargetAtTime(0, this.A.currentTime, 0.05); }
 hush() { const o = this.grp; this.grp = null; if (!o) return; clearInterval(o.t); const t = this.A.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(Math.max(o.g.gain.value, 0.0001), t); o.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4); setTimeout(() => { o.n.forEach((x) => { try { x.stop(); } catch (e) {} }); o.g.disconnect(); }, 1600); }
 play(m) {
 const A = this.ctx(); if (!A || (this.grp && this.grp.m === m)) return; this.hush();

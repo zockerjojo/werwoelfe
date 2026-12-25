@@ -1,6 +1,6 @@
 # Werwölfe
 
-Browser-Spiel für bis zu 20 Freunde und einen Sprecher, nur für den PC.
+Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 
 - `index.html`, `stil.css`, `js/`: die Website (GitHub Pages)
 - `js/spiel.js`: Spielregeln, `js/app.js`: Oberfläche und Sprecher-Logik, `js/rtc.js`: Bild und Ton, `js/klang.js`: Musik
