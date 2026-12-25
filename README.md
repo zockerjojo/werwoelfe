@@ -12,3 +12,5 @@ Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert nur Räume,
 `musik/` und `klang/` enthalten eigene Musikstücke und Geräusche, erzeugt mit den Skripten in `werkzeug/`.
 
 `klang/glas1.mp3` bis `glas3.mp3` sind echte Aufnahmen (CC0) von freesound.org: 173607 und 173559 von gevaroy, 112213 von m1a2t3z4, bezogen über den Datensatz ESC-50.
+
+`klang/wolf.mp3` und `klang/schuss.mp3` hat der Betreiber beigesteuert.
