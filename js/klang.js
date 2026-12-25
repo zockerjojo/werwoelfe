@@ -1,5 +1,8 @@
-// Musik und Geräusche entstehen direkt im Browser, es gibt keine Musikdateien.
-import { effekt } from './effekte.js?v=11';
+// Morgen- und Abendmusik sowie die Extra-Geräusche sind eigene Dateien (musik/, klang/). Alles andere entsteht direkt im Browser.
+import { effekt } from './effekte.js?v=12';
+// Welche Stücke zu welcher Stimmung gehören. Jede Runde kommt ein anderes, alle im Raum hören dasselbe.
+const MUSIK = { tag: ['licht', 'markt', 'nebel', 'brunnen', 'aufbruch', 'hirte'], nacht: ['blutmond', 'schritte', 'spieluhr', 'rudel'] };
+const mischen = (l, s) => { l = [...l]; let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = l.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export class Klang {
 constructor() { this.an = true; this.vol = 0.25; }
 laut(v) { this.vol = v; if (this.out) this.out.gain.value = v; }
@@ -30,32 +33,41 @@ if (k === 'tap') this.tone(g, 62, 0.12, 0.25, 'triangle');
 if (k === 'kick') { this.tone(g, 40, 0.5, 0.5, 'sine', 28, 26); this.hiss(g, 0.3, 0.4, 200, 0.6); }
 }
 // Geräusch, das der Sprecher auslöst: unabhängig vom Musik-Schalter
-geraeusch(n, v) { const A = this.ctx(); if (!A) return; const g = A.createGain(); g.gain.value = v; g.connect(A.destination); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
-still() { for (const g of this.gs || []) g.gain.setTargetAtTime(0, this.A.currentTime, 0.05); }
-hush() { const o = this.grp; this.grp = null; if (!o) return; clearInterval(o.t); const t = this.A.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(Math.max(o.g.gain.value, 0.0001), t); o.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4); setTimeout(() => { o.n.forEach((x) => { try { x.stop(); } catch (e) {} }); o.g.disconnect(); }, 1600); }
-play(m) {
-const A = this.ctx(); if (!A || (this.grp && this.grp.m === m)) return; this.hush();
+geraeusch(n, v) { const A = this.ctx(); if (!A) return; if (n.startsWith('k:')) { this.datei(n.slice(2), v); return; } const g = A.createGain(); g.gain.value = v; g.connect(A.destination); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
+// Extra-Geräusche aus klang/: einmal laden, dann im Speicher behalten
+laden(n) { const d = this.dateien ||= {}; return d[n] ||= fetch(`klang/${n}.mp3`).then((a) => { if (!a.ok) throw new Error(a.status); return a.arrayBuffer(); }).then((b) => this.A.decodeAudioData(b)).catch((e) => { delete d[n]; console.warn('Geräusch', n, e); return null; }); }
+async datei(n, v) { const A = this.A, nr = this.stopNr; const b = await this.laden(n); if (!b || nr !== this.stopNr) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(A.destination); (this.gs ||= new Set()).add(g); s.onended = () => { g.disconnect(); this.gs.delete(g); }; s.start(); }
+still() { this.stopNr = (this.stopNr || 0) + 1; for (const g of this.gs || []) g.gain.setTargetAtTime(0, this.A.currentTime, 0.05); }
+// Spielt das Stück der Runde. Nach einer Unterbrechung geht es an derselben Stelle weiter, am Ende folgt das nächste.
+async stueck(m, raum, runde) {
+const A = this.A, l = mischen(MUSIK[m], raum + m), key = raum + runde, st = this.pos ||= {}; if (st[m]?.key !== key) st[m] = { key, i: (Math.max(1, runde || 1) - 1) % l.length, t: 0 };
+const p = st[m], g = A.createGain(); g.gain.value = 0.0001; g.connect(this.out); const me = this.grp = { g, n: [], m, t: 0 }, name = l[p.i];
+try {
+if (this.band?.name !== name) { const a = await fetch(`musik/${name}.mp3`); if (!a.ok) throw new Error(a.status); const roh = await a.arrayBuffer(); if (this.grp !== me) return; this.band = null; const b = await new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 32000).decodeAudioData(roh); this.band = { name, b }; }
+} catch (e) { console.warn('Musik', name, e); return; }
+if (this.grp !== me) return; const s = A.createBufferSource(); s.buffer = this.band.b; if (p.t > s.buffer.duration - 5) p.t = 0; const los = A.currentTime + 0.05 - p.t; s.connect(g); s.start(A.currentTime + 0.05, p.t); g.gain.setValueAtTime(0.0001, A.currentTime); g.gain.exponentialRampToValueAtTime(1.15, A.currentTime + 1.8); me.n.push(s); me.name = name;
+me.merken = () => { p.t = Math.max(0, A.currentTime - los); }; s.onended = () => { if (this.grp !== me) return; p.i = (p.i + 1) % l.length; p.t = 0; g.disconnect(); this.stueck(m, raum, runde); };
+}
+hush() { const o = this.grp; this.grp = null; if (!o) return; o.merken?.(); clearInterval(o.t); const t = this.A.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(Math.max(o.g.gain.value, 0.0001), t); o.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4); setTimeout(() => { o.n.forEach((x) => { try { x.stop(); } catch (e) {} }); o.g.disconnect(); }, 1600); }
+play(m, raum = '', runde = 1) {
+const A = this.ctx(); if (!A || (this.grp && this.grp.m === m)) return; this.hush(); if (MUSIK[m]) { this.stueck(m, raum, runde); return; }
 const K = 1, T = 'sine', V = 'C', t0 = A.currentTime, g = A.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(1, t0 + 2.2); g.connect(this.bus);
 const S = {
 lobby: { p: [45, 52, 57, 60], ms: 360, s: [69, 72, 76, 72, 71, 0, 67, 0, 65, 69, 72, 69, 64, 0, 68, 0], w: 0.02 },
 karte: { p: [45, 51, 57], ms: 270, s: [57, 60, 63, 66, 69, 72, 75, 78, 75, 72, 69, 66, 63, 60, 0, 0], w: 0.03, heart: 4 },
-nacht: { p: [38, 45, 50], ms: 680, s: [74, 0, 0, 69, 0, 0, 77, 0, 0, 0, 76, 0, 0, 0, 0, 0], w: 0.09, owl: 13 },
 wolf: { p: [36, 42, 43], ms: 420, s: [48, 0, 49, 0, 51, 0, 49, 0, 48, 0, 54, 0, 51, 0, 0, 0], w: 0.07, heart: 2, howl: 26 },
-tod: { p: [33, 40, 45, 48], ms: 900, s: [0, 0, 64, 0, 63, 0, 60, 0], w: 0.05, bell: 4 },
-tag: { p: [50, 57, 62], ms: 290, s: [74, 77, 81, 79, 77, 76, 74, 72, 74, 0, 69, 72, 74, 0, 0, 0], w: 0.01, bird: 7 } }[m];
-const n = []; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = m === 'tag' ? 900 : 420; lp.connect(g);
+tod: { p: [33, 40, 45, 48], ms: 900, s: [0, 0, 64, 0, 63, 0, 60, 0], w: 0.05, bell: 4 } }[m];
+const n = []; const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420; lp.connect(g);
 const lfo = A.createOscillator(), la = A.createGain(); lfo.frequency.value = 0.09; la.gain.value = 160; lfo.connect(la); la.connect(lp.frequency); lfo.start(); n.push(lfo);
 S.p.forEach((q) => [-6, 6].forEach((d) => { const o = A.createOscillator(), e = A.createGain(); o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (q + K - 69) / 12); o.detune.value = d; e.gain.value = 0.035; o.connect(e); e.connect(lp); o.start(); n.push(o); }));
 const ws = A.createBufferSource(), wf = A.createBiquadFilter(), we = A.createGain(); ws.buffer = this.noise; ws.loop = true; wf.type = 'bandpass'; wf.frequency.value = 420; wf.Q.value = 1.4; const wa = A.createGain(); wa.gain.value = 220; lfo.connect(wa); wa.connect(wf.frequency); we.gain.value = S.w * 1.6; ws.connect(wf); wf.connect(we); we.connect(g); ws.start(); n.push(ws);
 let i = 0;
 const tick = () => {
 if (A.state !== 'running') return;
-const q = S.s[i % S.s.length]; if (q) this.tone(g, q + K, T === 'sawtooth' ? 0.09 : 0.13, m === 'tag' ? 0.8 : 1.7, T);
+const q = S.s[i % S.s.length]; if (q) this.tone(g, q + K, T === 'sawtooth' ? 0.09 : 0.13, 1.7, T);
 if (S.heart && i % (S.heart * 2) < 2) this.tone(g, 34, i % (S.heart * 2) ? 0.35 : 0.55, 0.28, 'sine', 28, 26);
-if (S.owl && i % S.owl === 5) { this.tone(g, 64, 0.1, 0.4, 'sine', 65, 63); setTimeout(() => this.grp && this.grp.m === m && this.tone(g, 64, 0.12, 0.9, 'sine', 65, 61), 520); }
 if (S.howl && i % S.howl === 3) { this.tone(g, 57, 0.16, 3.4, 'triangle', 69, 60); this.tone(g, 57.2, 0.06, 3.6, 'sawtooth', 69.2, 60); }
 if (S.bell && i % S.bell === 0) [45, 57, 64.2, 69.4, 76].forEach((b, j) => this.tone(g, b, 0.2 / (j + 1), 4 - j * 0.5, 'sine'));
-if (S.bird && i % S.bird === 2) [0, 1, 2].forEach((j) => setTimeout(() => this.grp && this.grp.m === m && this.tone(g, 98 + j * 2, 0.03, 0.12, 'sine', 101 + j, 97), j * 130));
 if (V === 'B' && i % 2 === 0) this.hiss(g, 0.05 + Math.random() * 0.06, 0.05, 1800 + Math.random() * 1500, 2);
 i++;
 };
