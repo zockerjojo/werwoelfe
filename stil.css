@@ -110,3 +110,8 @@ button:disabled{opacity:.4;cursor:default}
 #dialog .breit{width:56rem;max-height:92vh;overflow:auto}.hl{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.6rem}.hz{display:flex;gap:.9rem;align-items:center}.hz .karte{flex:none}.hz p{font-size:1.15rem}.hz b{font-size:1.35rem}.ich .karte{width:8rem;height:8rem}.ich p{font-size:1.4rem}.ich b{font-size:1.8rem}
 #leiste .g{font-size:1.45rem;padding:0 1.1rem;min-height:3.1rem;gap:.5rem}#leiste .g .ic{width:1.6rem;height:1.6rem}#leiste .kl2{font-size:1.25rem;min-height:2.6rem;padding:0 .9rem;margin:0}.stand .gi .ic{color:#fff}.stand span{font-size:1.1rem;padding:.22rem .8rem}
 #dialog .breit .kn{position:sticky;bottom:-1.8rem;background:#2a0c40;margin:0 -2rem -1.8rem;padding:.8rem 2rem}
+#wisch{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50;contain:strict}#wisch img{position:absolute;border-radius:8%;will-change:transform;backface-visibility:hidden}
+.uhr.steht{opacity:.55}.unend{margin-left:auto;font-size:1.6rem;line-height:1}.unend:not(.an){background:transparent;color:var(--cr);box-shadow:inset 0 0 0 .13rem var(--cr)}
+.trenn{margin-left:auto}.kas{column-gap:.55rem}
+.lob .kas{padding:.25rem .8rem}.nk.alt .q,.nk.alt .dreh{animation:none}.nk.wahl{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;width:17rem}.nk.wahl .q{margin:auto}.nk.wahl .seite{transition:transform .15s}.nk.wahl:hover .seite,.nk.wahl:focus-visible .seite{transform:scale(1.05)}.gr{font-size:1.4rem;font-weight:700;display:flex;gap:.4rem;align-items:center;justify-content:center}
+.nk.alt .dreh{transform:rotateY(180deg)}.lob{gap:.35rem}

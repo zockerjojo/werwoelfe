@@ -12,7 +12,7 @@ export const SCHRITTE = [
   { id: 'hexe', r: 'Hexe' },
 ];
 export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
-export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, mm: 5, mc: 60, min: 5 };
+export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, mm: 2, mc: 10, min: 5 };
 
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }
@@ -23,10 +23,22 @@ export function kartenListe(cfg, anzahl) {
   const dorf = brauch - extra.length - cfg.woelfe;
   return { brauch, dorf, ok: dorf >= 0 && anzahl >= 3 && cfg.woelfe * 2 < anzahl, karten: dorf >= 0 ? [...Array(cfg.woelfe).fill('Werwolf'), ...extra, ...Array(dorf).fill('Dorfbewohner')] : [] };
 }
-export function austeilen(cfg, uids) {
+// fest = { uid: Rolle } nur für Testrunden: diese Spieler bekommen genau diese Rolle.
+export function austeilen(cfg, uids, fest = {}) {
   const { karten, ok } = kartenListe(cfg, uids.length); if (!ok) return null;
-  const m = mischen(karten); const rollen = {}; uids.forEach((u, i) => { rollen[u] = m[i]; });
-  return { rollen, mitte: m.slice(uids.length) };
+  const rest = mischen(karten), rollen = {}, fehlt = []; const f = uids.filter((u) => fest[u]);
+  f.forEach((u) => { rollen[u] = fest[u]; const i = rest.indexOf(fest[u]); if (i >= 0) rest.splice(i, 1); else fehlt.push(u); });
+  // Fehlt eine Karte im Stapel, fällt dafür eine andere weg: erst Dorfbewohner, dann Sonderrollen, der letzte Wolf zuletzt.
+  fehlt.forEach(() => { let i = rest.indexOf('Dorfbewohner'); if (i < 0) i = rest.findIndex((r) => r !== 'Werwolf'); if (i < 0) i = 0; rest.splice(i, 1); });
+  const offen = uids.filter((u) => !fest[u]); offen.forEach((u, i) => { rollen[u] = rest[i]; });
+  if (!Object.values(rollen).includes('Werwolf') && offen.length) rollen[offen[0]] = 'Werwolf';
+  return { rollen, mitte: rest.slice(offen.length), ohneWolf: !Object.values(rollen).includes('Werwolf') };
+}
+// Macht zu viele Rollen passend: erst weniger Wölfe, dann Sonderrollen von hinten ausschalten.
+export function passend(cfg, anzahl) {
+  const c = { ...cfg, rollen: { ...cfg.rollen } }; c.woelfe = Math.max(1, Math.min(c.woelfe, Math.ceil(anzahl / 2) - 1));
+  for (const r of ['Dieb', 'Maedchen', 'Amor', 'Jaeger', 'Hexe', 'Seherin']) { if (kartenListe(c, anzahl).ok) break; if (c.woelfe > 1 && anzahl < 7) c.woelfe = 1; if (kartenListe(c, anzahl).ok) break; if (c.rollen[r]) c.rollen[r] = false; }
+  return c;
 }
 // Wer hat die meisten Stimmen? Gibt alle Spitzenreiter zurück.
 export function auszaehlen(stimmen, gewicht = {}) {
@@ -39,11 +51,12 @@ export function mitLiebe(liste, liebe, tot) {
   if (liebe && liebe.length === 2) { const [a, b] = liebe; if (alle.includes(a) && !alle.includes(b) && !tot[b]) alle.push(b); else if (alle.includes(b) && !alle.includes(a) && !tot[a]) alle.push(a); }
   return alle;
 }
-export function sieger(rollen, tot, liebe) {
+// weiter = auch bei Überzahl der Wölfe weiterspielen, bis nur noch Wölfe leben
+export function sieger(rollen, tot, liebe, weiter = false) {
   const leb = Object.keys(rollen).filter((u) => !tot[u]); const w = leb.filter((u) => rollen[u] === 'Werwolf');
   if (!leb.length) return 'niemand';
   if (liebe && leb.length === 2 && liebe.every((u) => leb.includes(u)) && w.length === 1) return 'liebe';
-  if (!w.length) return 'dorf'; if (w.length * 2 >= leb.length) return 'wolf'; return null;
+  if (!w.length) return 'dorf'; if (weiter ? w.length === leb.length : w.length * 2 >= leb.length) return 'wolf'; return null;
 }
 // Wer darf wem Ton und Bild schicken? p = { phase, tag(Kamera erlaubt), host, tot, ich:{task,pack,auch}, mod }
 export function darfSenden(p, ich, an) {
