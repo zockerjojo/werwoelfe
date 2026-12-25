@@ -1,0 +1,66 @@
+// Spielregeln ohne Oberfläche und ohne Firebase, damit sie einzeln testbar sind.
+export const ROLLEN = {
+  Werwolf: { n: 'Werwolf', f: '#ff6a5c' }, Seherin: { n: 'Seherin', f: '#b39bff' }, Hexe: { n: 'Hexe', f: '#46d18b' },
+  Jaeger: { n: 'Jäger', f: '#ffa640' }, Amor: { n: 'Amor', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', f: '#7ee0e6' },
+  Dieb: { n: 'Dieb', f: '#d7e07a' }, Hauptmann: { n: 'Hauptmann', f: '#ffd24a' }, Dorfbewohner: { n: 'Dorfbewohner', f: '#6cb8ff' },
+};
+export const SCHRITTE = [
+  { id: 'dieb', r: 'Dieb', nur1: true, t: 'Dieb, wach auf. Willst du deine Karte tauschen?' },
+  { id: 'amor', r: 'Amor', nur1: true, t: 'Amor, wach auf und wähle zwei Verliebte.' },
+  { id: 'seherin', r: 'Seherin', t: 'Seherin, wach auf und sieh dir eine Karte an.' },
+  { id: 'wolf', r: 'Werwolf', t: 'Werwölfe, wacht auf und sucht euer Opfer.' },
+  { id: 'hexe', r: 'Hexe', t: 'Hexe, wach auf. Willst du heilen oder vergiften?' },
+];
+export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
+export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, mm: 5, mc: 60, min: 5 };
+
+const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+
+export function kartenListe(cfg, anzahl) {
+  const extra = Object.keys(cfg.rollen || {}).filter((r) => cfg.rollen[r] && r !== 'Hauptmann');
+  const brauch = anzahl + (cfg.rollen?.Dieb ? 2 : 0);
+  const dorf = brauch - extra.length - cfg.woelfe;
+  return { brauch, dorf, ok: dorf >= 0 && anzahl >= 3 && cfg.woelfe * 2 < anzahl, karten: dorf >= 0 ? [...Array(cfg.woelfe).fill('Werwolf'), ...extra, ...Array(dorf).fill('Dorfbewohner')] : [] };
+}
+export function austeilen(cfg, uids) {
+  const { karten, ok } = kartenListe(cfg, uids.length); if (!ok) return null;
+  const m = mischen(karten); const rollen = {}; uids.forEach((u, i) => { rollen[u] = m[i]; });
+  return { rollen, mitte: m.slice(uids.length) };
+}
+// Wer hat die meisten Stimmen? Gibt alle Spitzenreiter zurück.
+export function auszaehlen(stimmen, gewicht = {}) {
+  const z = {}; Object.entries(stimmen || {}).forEach(([von, an]) => { if (an) z[an] = (z[an] || 0) + (gewicht[von] || 1); });
+  const max = Math.max(0, ...Object.values(z)); return { z, max, top: Object.keys(z).filter((u) => z[u] === max && max > 0) };
+}
+// Liebeskummer: stirbt einer, stirbt der andere mit.
+export function mitLiebe(liste, liebe, tot) {
+  const alle = [...new Set(liste)].filter((u) => u && !tot[u]);
+  if (liebe && liebe.length === 2) { const [a, b] = liebe; if (alle.includes(a) && !alle.includes(b) && !tot[b]) alle.push(b); else if (alle.includes(b) && !alle.includes(a) && !tot[a]) alle.push(a); }
+  return alle;
+}
+export function sieger(rollen, tot, liebe) {
+  const leb = Object.keys(rollen).filter((u) => !tot[u]); const w = leb.filter((u) => rollen[u] === 'Werwolf');
+  if (!leb.length) return 'niemand';
+  if (liebe && leb.length === 2 && liebe.every((u) => leb.includes(u)) && w.length === 1) return 'liebe';
+  if (!w.length) return 'dorf'; if (w.length * 2 >= leb.length) return 'wolf'; return null;
+}
+// Wer darf wem Ton und Bild schicken? p = { phase, tag(Kamera erlaubt), host, tot, ich:{task,pack,auch}, mod }
+export function darfSenden(p, ich, an) {
+  const m = (p.mod || {})[ich] || {}, host = ich === p.host, totI = !!p.tot[ich], totA = !!p.tot[an], nacht = p.phase === 'nacht';
+  const wolf = nacht && p.ich.task === 'wolf' && !totI;
+  let ton, bild;
+  if (host) { ton = true; bild = p.phase === 'lobby' || p.phase === 'ende' || (!nacht && p.tag); }
+  else if (p.phase === 'lobby' || p.phase === 'ende') { ton = true; bild = true; }
+  else { ton = totI ? totA : !nacht; bild = an === p.host || (nacht ? wolf && ((p.ich.pack || {})[an] || p.ich.auch === an) : p.tag); }
+  return { ton: !!ton && !m.m, bild: !!bild && !m.c };
+}
+// Wen darf ich gerade sehen und hören?
+export function darfEmpfangen(p, ich, von) {
+  const m = (p.mod || {})[von] || {}, host = ich === p.host, nacht = p.phase === 'nacht', frei = p.phase === 'lobby' || p.phase === 'ende', totI = !!p.tot[ich], totV = !!p.tot[von];
+  let ton, bild;
+  if (von === p.host) { ton = true; bild = frei || (!nacht && p.tag); }
+  else if (frei) { ton = true; bild = true; }
+  else { ton = totV ? totI : !nacht; bild = host || (nacht ? !totI && ((p.ich.task === 'wolf' && !!(p.ich.pack || {})[von]) || p.ich.task === 'maedchen') : p.tag); }
+  return { ton: !!ton && !m.m, bild: !!bild && !m.c };
+}
