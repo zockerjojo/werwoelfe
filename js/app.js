@@ -80,7 +80,7 @@ async function betreten() {
   ab.push(fb.onValue(fb.ref(db, '.info/connected'), (s) => { if (!s.val() || !L.raum) return; fb.onDisconnect(pfad(`players/${ich}/on`)).set(false); if (R.players[ich]) fb.update(mein, { on: true, sid }); }));
 }
 function raus(t) {
-  if (!L.raum) return; const war = L.raum; ab.forEach((f) => f()); ab = []; netz?.ende(); netz = null; L.raum = null; L.phase = null; L.sel = []; L.menu = null; L.code = war; R = leer(); kach.forEach((k) => k.el.remove()); kach.clear(); history.replaceState(null, '', location.pathname + location.search); $('#lider').className = ''; if (t) melde(t); malen();
+  if (!L.raum) return; medien.ton?.stop(); medien.ton = null; medien.bild?.stop(); medien.bild = null; medien.eigen = null; L.cam = false; const war = L.raum; ab.forEach((f) => f()); ab = []; netz?.ende(); netz = null; L.raum = null; L.phase = null; L.sel = []; L.menu = null; L.code = war; R = leer(); kach.forEach((k) => k.el.remove()); kach.clear(); history.replaceState(null, '', location.pathname + location.search); $('#lider').className = ''; if (t) melde(t); malen();
 }
 async function verlassen() { const r = L.raum, h = bin(); try { await fb.onDisconnect(pfad(`players/${ich}/on`)).cancel(); if (h) { const p = fb.ref(db, `rooms/${r}`); raus(); await fb.remove(p); } else { const p = pfad(`players/${ich}`); raus(); await fb.remove(p); } } catch (e) { console.warn(e); } }
 
@@ -89,7 +89,7 @@ const gum = (c) => navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices
 async function tonHolen() { try { medien.ton?.stop(); const s = await gum({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(medien.tonId ? { deviceId: medien.tonId } : {}) } }); medien.ton = s.getAudioTracks()[0]; L.mic = true; } catch (e) { medien.ton = null; L.mic = false; melde('Mikrofon nicht verfügbar. Erlaube es im Browser oben links neben der Adresse.'); } tracks(); }
 async function bildHolen() { try { medien.bild?.stop(); const s = await gum({ video: { width: { ideal: 320 }, height: { ideal: 320 }, aspectRatio: { ideal: 1 }, frameRate: { ideal: 20, max: 24 }, ...(medien.bildId ? { deviceId: medien.bildId } : {}) } }); medien.bild = s.getVideoTracks()[0]; L.cam = true; } catch (e) { medien.bild = null; L.cam = false; melde('Kamera nicht verfügbar. Erlaube sie im Browser oben links neben der Adresse.'); } tracks(); }
 function tracks() { if (medien.ton) medien.ton.enabled = L.mic; medien.eigen = medien.bild ? new MediaStream([medien.bild]) : null; if (netz) { netz.ton = medien.ton; netz.bild = L.cam ? medien.bild : null; netz.anwenden(); } }
-async function micUm() { if (!medien.ton) await tonHolen(); else { L.mic = !L.mic; tracks(); } sagen(); }
+async function micUm() { if (!medien.ton && L.mic && !L.raum) L.mic = false; else if (!medien.ton) await tonHolen(); else { L.mic = !L.mic; tracks(); } sagen(); }
 async function camUm() { if (L.cam) { L.cam = false; medien.bild?.stop(); medien.bild = null; tracks(); } else await bildHolen(); sagen(); }
 function sagen() { if (L.raum) fb.update(pfad(`players/${ich}`), { mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild }).catch(() => {}); malen(); }
 const lage = () => ({ phase: phase(), tag: R.cfg?.tag !== false, host: R.host, tot: tot(), mod: R.pub?.mod, ich: { task: R.priv.task, pack: R.priv.pack, auch: R.priv.auch } });
