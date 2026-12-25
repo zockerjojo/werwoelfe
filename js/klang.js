@@ -1,5 +1,5 @@
 // Musik und Geräusche entstehen direkt im Browser, es gibt keine Musikdateien.
-import { effekt } from './effekte.js?v=9';
+import { effekt } from './effekte.js?v=10';
 export class Klang {
 constructor() { this.an = true; this.vol = 0.25; }
 laut(v) { this.vol = v; if (this.out) this.out.gain.value = v; }

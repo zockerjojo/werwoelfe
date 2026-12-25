@@ -144,3 +144,4 @@ button:disabled{opacity:.4;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}.chips span{display:flex;gap:.4rem;align-items:center;background:rgba(23,12,56,.75);border-radius:2rem;padding:.3rem .9rem;min-height:2.5rem;font-weight:700}.chips .fla{height:1.7rem;width:1.25rem}
 .hoch .dabei{grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem .3rem;margin:0}.hoch .dabei .karte{width:4.8rem;height:4.8rem}.hoch .dabei>div{font-size:.95rem}.hoch .lob{gap:.7rem}.quer .dabei{grid-template-columns:repeat(6,minmax(0,1fr));margin:0}.quer .dabei .karte{width:4.8rem;height:4.8rem}.quer .dabei>div{font-size:1rem}.quer .lob{gap:.5rem}
 .hoch .lob:not(.einst),.quer .lob:not(.einst){bottom:auto;max-height:calc(100% - var(--hl,28rem) - .8rem)}.quer .lob:not(.einst){max-height:calc(100% - 5rem)}
+.stand{flex:1 1 20rem}.hoch .k.gross .feld{transform:scale(1.18)}
