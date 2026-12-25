@@ -21,10 +21,12 @@ function werkzeug(A, ziel, nass) {
 const blasen = (k, von, bis, n, tief = 1) => { for (let i = 0; i < n; i++) { const t = z(von, bis), f = z(170, 520) * tief, d = z(0.06, 0.16); k.o(t, d, { f: [[0, f], [d, f * z(1.8, 2.8)]], v: z(0.1, 0.32), an: 0.012 }); } };
 const glocke = (k, t, f, v, d) => [[0.5, 0.5, 1], [1, 1, 0.8], [1.19, 0.6, 0.6], [1.5, 0.35, 0.5], [2, 0.5, 0.45], [2.51, 0.25, 0.3], [3.01, 0.15, 0.22]].forEach(([m, a, l]) => k.o(t, d * l, { f: f * m, v: v * a, an: 0.004 }));
 const funkeln = (k, t, f, v = 0.12, d = 1.3) => { k.o(t, d, { f, v, an: 0.004 }); k.o(t, d * 0.5, { f: f * 2.76, v: v * 0.3, an: 0.002 }); };
+const knall = (k, t, v = 1) => { k.r(t, 0.05, { typ: 'highpass', f: 2500, v: 0.9 * v, an: 0.001 }); k.r(t, 0.45, { typ: 'lowpass', f: 7000, f2: 250, v: 1.1 * v, an: 0.001 }); k.o(t, 0.4, { f: [[0, 170], [0.09, 65], [0.4, 36]], v: 1.2 * v, an: 0.002 }); };
 const klick = (k, t, f = 2400, v = 0.4) => { k.r(t, 0.035, { f, q: 3, v, an: 0.001 }); k.o(t, 0.04, { w: 'square', f: f * 0.3, v: v * 0.25, an: 0.001 }); };
 const holz = (k, t, v = 0.8) => { k.o(t, 0.13, { f: [[0, 420], [0.03, 230], [0.13, 170]], v, an: 0.001 }); k.r(t, 0.05, { f: 1100, q: 1.2, v: v * 0.8, an: 0.001 }); };
 
 export const EFFEKTE = {
+  schuss1: [0.5, 2.2, (k) => { knall(k, 0); k.r(0.3, 0.5, { typ: 'lowpass', f: 900, f2: 200, v: 0.22 }); k.r(0.62, 0.6, { typ: 'lowpass', f: 600, f2: 150, v: 0.1 }); }],
   heilen1: [0.35, 3, (k) => { k.r(0, 1.7, { typ: 'lowpass', f: 420, v: 0.1, an: 0.3 }); blasen(k, 0, 1.6, 26); [72, 76, 79, 84, 88, 91].forEach((n, i) => funkeln(k, 1.45 + i * 0.09, 440 * 2 ** ((n - 69) / 12), 0.14)); }],
   gift1: [0.3, 3, (k) => { k.r(0, 2, { typ: 'lowpass', f: 300, v: 0.16, an: 0.4 }); blasen(k, 0, 1.8, 24, 0.55); k.r(1.2, 1.5, { f: 5200, f2: 2600, q: 0.7, v: 0.13, an: 0.25 }); [45, 51, 57].forEach((n) => k.o(1.2, 1.7, { w: 'sawtooth', f: [[0, 440 * 2 ** ((n - 69) / 12)], [1.7, 440 * 2 ** ((n - 72) / 12)]], v: 0.09, an: 0.3, lp: 700 })); }],
   trank: [0.35, 2, (k) => { k.o(0, 0.09, { f: [[0, 260], [0.09, 640]], v: 0.6 }); k.r(0, 0.05, { f: 900, q: 2, v: 0.4, an: 0.001 }); for (let i = 0; i < 5; i++) { const t = 0.35 + i * 0.2; k.o(t, 0.14, { f: [[0, 190 + i * 16], [0.07, 330 + i * 18], [0.14, 210]], v: 0.4, an: 0.02 }); k.r(t, 0.12, { f: 500, v: 0.09, an: 0.03 }); } [2350, 3920, 5600].forEach((f, i) => k.o(1.5, 0.4 - i * 0.1, { f, v: 0.16 / (i + 1), an: 0.001 })); }],
@@ -40,5 +42,5 @@ export const EFFEKTE = {
   wahl2: [0.5, 2.4, (k) => [0, 0.45, 0.9, 1.05].forEach((t, i) => { k.o(t, 0.5, { f: [[0, 120], [0.08, 72], [0.5, 50]], v: i === 2 ? 0.7 : 1, an: 0.003 }); k.r(t, 0.06, { typ: 'lowpass', f: 900, v: 0.4, an: 0.001 }); })],
 };
 // Gleicht die Lautstärken untereinander an
-const LAUT = { nacht1: 0.57, trank: 1.75, heilen1: 1.55, gift1: 1.76, wolf2: 0.87, seherin2: 1.58, amor1: 1.05, maedchen2: 2.11, dieb2: 1.57, haupt1: 1.32, morgen2: 0.89, tod2: 1.43, wahl2: 0.54 };
+const LAUT = { nacht1: 0.57, trank: 1.75, schuss1: 0.49, heilen1: 1.55, gift1: 1.76, wolf2: 0.87, seherin2: 1.58, amor1: 1.05, maedchen2: 2.11, dieb2: 1.57, haupt1: 1.32, morgen2: 0.89, tod2: 1.43, wahl2: 0.54 };
 export function effekt(A, ziel, name) { const e = EFFEKTE[name]; if (!e) return 0; const g = A.createGain(); g.gain.value = LAUT[name] ?? 1; g.connect(ziel); e[2](werkzeug(A, g, e[0])); return e[1]; }
