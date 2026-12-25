@@ -1,15 +1,15 @@
 // Spielregeln ohne Oberfläche und ohne Firebase, damit sie einzeln testbar sind.
 export const ROLLEN = {
-  Werwolf: { n: 'Werwolf', f: '#ff6a5c' }, Seherin: { n: 'Seherin', f: '#b39bff' }, Hexe: { n: 'Hexe', f: '#46d18b' },
-  Jaeger: { n: 'Jäger', f: '#ffa640' }, Amor: { n: 'Amor', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', f: '#7ee0e6' },
-  Dieb: { n: 'Dieb', f: '#d7e07a' }, Hauptmann: { n: 'Hauptmann', f: '#ffd24a' }, Dorfbewohner: { n: 'Dorfbewohner', f: '#6cb8ff' },
+  Werwolf: { n: 'Werwolf', t: 'Wacht nachts mit den anderen Wölfen auf und wählt mit ihnen ein Opfer. Am Tag tust du so, als wärst du harmlos.', f: '#ff6a5c' }, Seherin: { n: 'Seherin', t: 'Jede Nacht darfst du die Karte eines Mitspielers ansehen.', f: '#b39bff' }, Hexe: { n: 'Hexe', t: 'Du hast zwei Tränke, jeden nur einmal: Einer rettet das Opfer der Wölfe, einer vergiftet jemanden.', f: '#46d18b' },
+  Jaeger: { n: 'Jäger', t: 'Wenn du stirbst, darfst du sofort noch jemanden mitnehmen.', f: '#ffa640' }, Amor: { n: 'Amor', t: 'In der ersten Nacht machst du zwei Spieler verliebt. Stirbt einer von beiden, stirbt der andere auch.', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', t: 'Du darfst heimlich blinzeln, während die Wölfe wach sind. Pass auf, dass sie es nicht merken.', f: '#7ee0e6' },
+  Dieb: { n: 'Dieb', t: 'In der ersten Nacht darfst du deine Karte gegen eine von zwei Karten aus der Mitte tauschen.', f: '#d7e07a' }, Hauptmann: { n: 'Hauptmann', t: 'Wird vom Dorf gewählt. Seine Stimme zählt doppelt, und bei Gleichstand entscheidet er.', f: '#ffd24a' }, Dorfbewohner: { n: 'Dorfbewohner', t: 'Du hast keine Sonderkraft. Finde am Tag heraus, wer die Werwölfe sind, und stimme gegen sie.', f: '#6cb8ff' },
 };
 export const SCHRITTE = [
-  { id: 'dieb', r: 'Dieb', nur1: true, t: 'Dieb, wach auf. Willst du deine Karte tauschen?' },
-  { id: 'amor', r: 'Amor', nur1: true, t: 'Amor, wach auf und wähle zwei Verliebte.' },
-  { id: 'seherin', r: 'Seherin', t: 'Seherin, wach auf und sieh dir eine Karte an.' },
-  { id: 'wolf', r: 'Werwolf', t: 'Werwölfe, wacht auf und sucht euer Opfer.' },
-  { id: 'hexe', r: 'Hexe', t: 'Hexe, wach auf. Willst du heilen oder vergiften?' },
+  { id: 'dieb', r: 'Dieb', nur1: true },
+  { id: 'amor', r: 'Amor', nur1: true },
+  { id: 'seherin', r: 'Seherin' },
+  { id: 'wolf', r: 'Werwolf' },
+  { id: 'hexe', r: 'Hexe' },
 ];
 export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
 export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, mm: 5, mc: 60, min: 5 };
