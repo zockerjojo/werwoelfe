@@ -21,7 +21,7 @@
         "players": {
           ".read": "auth != null",
           "$u": {
-            ".write": "auth != null && ((auth.uid === $u && !root.child('rooms/' + $c + '/ban/' + $u).exists() && (data.exists() || !newData.exists() || root.child('rooms/' + $c + '/host').val() === auth.uid || root.child('rooms/' + $c + '/pub/phase').val() === 'lobby')) || (!newData.exists() && root.child('rooms/' + $c + '/host').val() === auth.uid))",
+            ".write": "auth != null && ((auth.uid === $u && !root.child('rooms/' + $c + '/ban/' + $u).exists() && (data.exists() || !newData.exists() || root.child('rooms/' + $c + '/host').val() === auth.uid || root.child('rooms/' + $c + '/pub/phase').val() === 'lobby')) || ((!newData.exists() || $u.beginsWith('bot')) && root.child('rooms/' + $c + '/host').val() === auth.uid))",
             ".validate": "newData.hasChild('name') && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 14"
           }
         },
