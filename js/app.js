@@ -1,8 +1,8 @@
 import * as fb from './firebase.js';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=5';
-import { Netz } from './rtc.js?v=5';
-import { Klang } from './klang.js?v=5';
-import { SZENE, DEFS } from './bilder.js?v=5';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=6';
+import { Netz } from './rtc.js?v=6';
+import { Klang } from './klang.js?v=6';
+import { SZENE, DEFS } from './bilder.js?v=6';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -18,7 +18,7 @@ async function bilderFertig() {
     const sz = SZENE.replace(/^<svg /, `<svg ${x} width="1920" height="1200" `).replace('style="position: absolute; inset: 0; width: 100%; height: 100%"', '');
     const [n, t] = await Promise.all([['0', '1', '0', '620'], ['1', '0', '720', '0']].map(([a, b, m, o]) => zeichne(sz.replaceAll('var(--tag)', a).replaceAll('var(--nacht)', b).replaceAll('var(--mond)', m + 'px').replaceAll('var(--sonne)', o + 'px').replaceAll('class="bat1"', 'transform="translate(860 90)"').replaceAll('class="bat2"', 'transform="translate(330 130)"'), 1920, 1200)));
     const bx = $('#szene'); bx.innerHTML = `<img src="${n}" alt=""><img src="${t}" alt="" class="tg">`;
-    for (const k of [...Object.keys(ROLLEN), 'back']) fertigBild[k] = await zeichne(`<svg ${x} width="480" height="480" viewBox="0 0 200 200"><defs>${defs}</defs><use href="#k-${k}"/></svg>`, 480, 480); malen();
+    for (const k of [...Object.keys(ROLLEN), 'back']) fertigBild[k] = await zeichne(`<svg ${x} width="480" height="480" viewBox="0 0 200 200"><defs>${defs}</defs><use href="#k-${k}"/></svg>`, 480, 480); malen(); bahnenBauen();
   } catch (e) { console.warn('Bilder', e); }
 }
 const knopf = (a, i, t, k = '', x = '') => `<button type="button" class="r ${k}" data-a="${a}" title="${t}" aria-label="${t}" ${x}>${ic(i)}</button>`;
@@ -209,17 +209,29 @@ let geplant = false;
 function geaendert() { if (netz && R.pub) netz.abgleich(R.players); if (geplant) return; geplant = true; requestAnimationFrame(() => { geplant = false; wechsel(); malen(); }); }
 let letzteAufgabe = null;
 function wechsel() {
-  const p = phase(); if (L.phase !== p && R.pub) { const erst = L.phase === null; L.sel = []; L.menu = null; L.warn = false; if (erst) { L.phase = p; L.um = false; } else if (L.ziel !== p) { L.ziel = p; klang.sfx('swish'); const weiter = () => { if (!L.raum || !L.ziel) return; L.phase = L.ziel; L.ziel = null; L.um = false; malen(); }; if (kartenregen()) setTimeout(weiter, 520); else weiter(); } }
+  const p = phase(); if (L.phase !== p && R.pub) { const erst = L.phase === null; L.sel = []; L.menu = null; L.warn = false; if (erst) { L.phase = p; L.um = false; } else if (L.ziel !== p) { L.ziel = p; klang.sfx('swish'); const weiter = () => { if (!L.raum || !L.ziel) return; L.phase = L.ziel; L.ziel = null; L.um = false; malen(); }; kartenregen(weiter); } }
   const t = R.priv.task || null; if (t !== letzteAufgabe) { letzteAufgabe = t; L.sel = []; L.gift = false; L.heil = false; L.blinzel = false; L.klick = false; }
   const n = R.pub?.news; if (n && L.news !== n.id) { L.news = n.id; L.newsBis = Date.now() + (n.kind === 'cap' ? 4200 : 6000); setTimeout(malen, 6100); if (n.liste) klang.sfx('flip'); }
   const seen = R.priv.data?.seen?.u; if (seen && L.seen !== seen) { klang.sfx('flip'); } L.seen = seen; stimmung();
 }
 function stimmung() { if (!klang.an || !klang.A) return; const p = L.phase || 'lobby', n = R.pub?.news, frisch = n && n.kind !== 'cap' && Date.now() < L.newsBis; klang.play(!L.raum || p === 'lobby' ? 'lobby' : p === 'karte' ? 'karte' : p === 'nacht' ? (['wolf', 'maedchen'].includes(R.priv.task) || (bin() && R.sec?.step === 'wolf') ? 'wolf' : 'nacht') : p === 'morgen' ? (n?.liste ? 'tod' : 'tag') : frisch ? 'tod' : 'tag'); }
-function kartenregen() {
-  if (!fertigBild.back || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return false; const w = $('#wisch'), sp = 6, s = Math.ceil(innerWidth / sp), zl = Math.ceil(innerHeight / s); w.replaceChildren();
-  for (let y = 0; y < zl; y++) for (let x = 0; x < sp; x++) { const i = new Image(); i.src = fertigBild.back; i.alt = ''; i.style.cssText = `left:${x * s - 4}px;top:${y * s - 4}px;width:${s + 8}px;height:${s + 8}px`; w.append(i); const d = x * 28 + (zl - 1 - y) * 45, g = (x % 2 ? 1 : -1) * 14, o = innerHeight + s;
-    i.animate([{ transform: `translate3d(0,${-o}px,0) rotate(${g}deg)`, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'none', offset: 0.36 }, { transform: 'none', offset: 0.6, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: `translate3d(0,${o}px,0) rotate(${-g}deg)` }], { duration: 950, delay: d, fill: 'both' }); }
-  clearTimeout(kartenregen.t); kartenregen.t = setTimeout(() => w.replaceChildren(), 1400); return true;
+// Fünf fertige Kartenbahnen, einmal gezeichnet und immer wieder benutzt. Beim Wechsel bewegen sich nur diese fünf Flächen.
+// Der Bildwechsel passiert, während alles verdeckt ist und stillsteht. So sieht man keinen Hänger.
+let bahnen = [], bahnMass = '';
+async function bahnenBauen() {
+  if (!fertigBild.back) return; const mass = `${innerWidth}x${innerHeight}`; if (mass === bahnMass || regen) return; bahnMass = mass;
+  const i = new Image(); i.src = fertigBild.back; await i.decode(); const s = Math.ceil(innerWidth / 5), zl = Math.ceil(innerHeight / s) + 1;
+  bahnen = [0, 1, 2, 3, 4].map((x) => { const c = document.createElement('canvas'); c.width = 256; c.height = 256 * zl; const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#170c38'; g.fillRect(0, 0, 256, c.height); for (let y = 0; y < zl; y++) g.drawImage(i, 5, y * 256 + 5, 246, 246); c.style.cssText = `left:${x * s}px;top:${x % 2 ? -Math.round(s / 2) : 0}px;width:${s + 1}px;height:${s * zl}px`; return c; }); $('#wisch').replaceChildren(...bahnen);
+}
+let regen = false; const regenAn = () => lager.g('regen') !== '0';
+async function kartenregen(wechseln) {
+  if (regen || !bahnen.length || !regenAn() || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { wechseln(); return; }
+  regen = true; const h = Math.round(innerHeight * 1.05 + innerWidth / 5), folge = [0, 3, 1, 4, 2]; let bilder = 0, zeit = 0, misst = true, vor = 0;
+  const messen = (t) => { if (!misst) return; if (vor) { bilder++; zeit += t - vor; } vor = t; requestAnimationFrame(messen); }; requestAnimationFrame(messen);
+  const fahrt = (von, bis, d, e) => { const an = bahnen.map((c, x) => c.animate([{ transform: `translate3d(0,${von}px,0)` }, { transform: `translate3d(0,${bis}px,0)` }], { duration: d, delay: folge[x] * 40, easing: e, fill: 'both' })); return [an, Promise.race([Promise.all(an.map((a) => a.finished)).catch(() => {}), new Promise((ok) => setTimeout(ok, d + 700))])]; };
+  $('#wisch').classList.add('an'); const [rein, da] = fahrt(-h, 0, 380, 'cubic-bezier(.25,.8,.35,1)'); await da; misst = false; if (bilder > 3 && document.hasFocus()) { const zu = zeit / bilder > 45; lager.s('zaeh', zu ? String((+lager.g('zaeh') || 0) + 1) : '0'); if (zu && +lager.g('zaeh') >= 3) lager.s('regen', '0'); }
+  try { wechseln(); } catch (e) { console.warn(e); } await new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 90))); setTimeout(ok, 500); });
+  const [raus2, weg] = fahrt(0, h, 360, 'cubic-bezier(.55,0,.85,.5)'); await weg; $('#wisch').classList.remove('an'); [...rein, ...raus2].forEach((a) => a.cancel()); regen = false; bahnenBauen();
 }
 const kach = new Map(), stroeme = new Map();
 function strom(u, s) { if (s) stroeme.set(u, s); else stroeme.delete(u); const k = kach.get(u); if (k) haengen(k, u); malen(); }
@@ -366,7 +378,7 @@ const tue = (x) => fb.set(pfad(`act/${ich}`), { task: R.priv.task, ...x }).catch
 const K = {
   mic: micUm, cam: camUm, rein: () => rein(false), neuraum: () => rein(true),
   raus() { dialog(`<h1>Raum verlassen?</h1><p>${bin() ? 'Du bist der Sprecher. Der Raum wird für alle geschlossen.' : 'Mitten in der Runde kommst du mit dem Code wieder rein, solange dieser Tab offen bleibt.'}</p><div class="kn">${gross('rausja', 'leave', 'Verlassen', 'rot')}${gross('zu', 'x', 'Bleiben', 'leer')}</div>`); }, rausja() { K.zu(); verlassen(); }, zu() { $('#dialog').hidden = true; },
-  async geraete() { let g = []; try { g = await navigator.mediaDevices.enumerateDevices(); } catch { /* leer */ } const o = (k, w) => g.filter((x) => x.kind === k).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === w ? 'selected' : ''}>${esc(x.label || `Gerät ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>'; dialog(`<h1>Geräte</h1><label>Mikrofon<select id="dton">${o('audioinput', medien.ton?.getSettings().deviceId)}</select></label><label>Kamera<select id="dbild">${o('videoinput', medien.bild?.getSettings().deviceId)}</select></label><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`); },
+  async geraete() { let g = []; try { g = await navigator.mediaDevices.enumerateDevices(); } catch { /* leer */ } const o = (k, w) => g.filter((x) => x.kind === k).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === w ? 'selected' : ''}>${esc(x.label || `Gerät ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>'; dialog(`<h1>Einstellungen</h1><label>Mikrofon<select id="dton">${o('audioinput', medien.ton?.getSettings().deviceId)}</select></label><label>Kamera<select id="dbild">${o('videoinput', medien.bild?.getSettings().deviceId)}</select></label><label class="hak"><input type="checkbox" id="dregen" ${regenAn() ? 'checked' : ''}> Karten-Animation beim Wechsel (aus, falls es bei dir ruckelt)</label><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`); },
   hilfe() { const m = R.priv.role, da = Object.keys(ROLLEN).filter((x) => x !== m && (x === 'Werwolf' || x === 'Dorfbewohner' || R.cfg.rollen[x])); const z = (x) => `<div class="hz"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><p><b>${ROLLEN[x].n}</b><br>${ROLLEN[x].t}</p></div>`; dialog(`${m && !bin() ? `<h1>Deine Rolle</h1><div class="ich">${z(m)}</div>` : ''}<h1>${m && !bin() ? 'Andere Rollen' : 'Alle Rollen'}</h1><div class="hl">${da.map(z).join('')}</div><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`, 'breit'); },
   ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
   kopie() { const l = `${location.origin}${location.pathname}#${L.raum}`; navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
@@ -384,9 +396,9 @@ const K = {
 function dialog(h, k = '') { const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
 document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { K.zu(); return; } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
 document.addEventListener('input', (e) => { if (e.target.id === 'name') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } if (e.target.id === 'vol') klang.laut(e.target.value / 100); });
-document.addEventListener('change', async (e) => { if (e.target.id === 'dton') { medien.tonId = e.target.value; await tonHolen(); sagen(); } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
+document.addEventListener('change', async (e) => { if (e.target.id === 'dregen') { lager.s('regen', e.target.checked ? '1' : '0'); lager.s('zaeh', '0'); } if (e.target.id === 'dton') { medien.tonId = e.target.value; await tonHolen(); sagen(); } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { K.zu(); L.menu = null; malen(); } if (e.key === 'Enter' && (e.target.id === 'name' || e.target.id === 'code')) rein(false); });
-addEventListener('resize', malen); const FASSUNG = new URL(import.meta.url).searchParams.get('v');
+addEventListener('resize', () => { malen(); clearTimeout(bahnenBauen.t); bahnenBauen.t = setTimeout(bahnenBauen, 300); }); const FASSUNG = new URL(import.meta.url).searchParams.get('v');
 async function neuesteFassung() { if (L.raum || L.laedt || document.hidden) return; try { const t = await (await fetch('index.html', { cache: 'no-store' })).text(), v = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (v && FASSUNG && +v > +FASSUNG && !L.raum && lager.g('geladen') !== v) { lager.s('geladen', v); location.replace(`${location.pathname}?n=${v}${location.hash}`); } } catch { /* egal */ } }
 neuesteFassung(); document.addEventListener('visibilitychange', neuesteFassung);
 bilderFertig(); L.code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); malen();
