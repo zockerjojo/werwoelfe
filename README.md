@@ -8,3 +8,5 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `database.rules.json`: Regeln der Realtime Database (in der Firebase-Konsole unter Realtime Database > Regeln)
 
 Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert nur Räume, Rollen und Stimmen.
+
+`musik/` und `klang/` enthalten eigene Musikstücke und Geräusche, erzeugt mit den Skripten in `werkzeug/`.
