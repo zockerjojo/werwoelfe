@@ -1,0 +1,326 @@
+import * as fb from './firebase.js';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js';
+import { Netz } from './rtc.js';
+import { Klang } from './klang.js';
+import { SZENE, DEFS } from './bilder.js';
+
+const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
+const MAX = 20;
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const bild = (r) => `<svg viewBox="0 0 200 200" aria-hidden="true"><use href="#k-${r}"/></svg>`;
+const knopf = (a, i, t, k = '', x = '') => `<button type="button" class="r ${k}" data-a="${a}" title="${t}" aria-label="${t}" ${x}>${ic(i)}</button>`;
+const gross = (a, i, t, k = '', x = '') => `<button type="button" class="g ${k}" data-a="${a}" ${x}>${ic(i)}<span>${t}</span></button>`;
+$('#defs').innerHTML = DEFS; $('#szene').innerHTML = SZENE;
+
+const klang = new Klang();
+const lager = { g: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, s: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
+let db, ich = null, netz = null, sid = null, ab = [], uhrVersatz = 0;
+let R = leer(); // Daten des Raums
+const L = { raum: null, name: lager.g('name') || '', code: '', mic: true, cam: false, sel: [], menu: null, frage: null, phase: null, um: false, news: null, newsBis: 0, blinzel: false, zeig: false, warn: false, laedt: false };
+const medien = { ton: null, bild: null, tonId: '', bildId: '' };
+function leer() { return { host: null, cfg: null, players: {}, pub: null, votes: {}, priv: {}, sec: null, act: {}, wchat: {} }; }
+
+const pfad = (p) => fb.ref(db, `rooms/${L.raum}/${p}`);
+const schreib = (u) => fb.update(fb.ref(db, `rooms/${L.raum}`), entwirr(u)).catch((e) => { console.error(e); melde('Das hat nicht geklappt. Prüfe deine Verbindung.'); });
+const bin = () => R.host === ich, tot = () => R.pub?.dead || {}, phase = () => R.pub?.phase || 'lobby';
+const spieler = () => Object.keys(R.players).filter((u) => u !== R.host).sort((a, b) => (R.players[a].t || 0) - (R.players[b].t || 0) || (a < b ? -1 : 1));
+const lebend = () => spieler().filter((u) => !tot()[u] && (phase() === 'lobby' || !R.sec || R.sec.rollen?.[u]));
+const nam = (u) => R.players[u]?.name || '?';
+const jetzt = () => Date.now() + uhrVersatz;
+let mt; function melde(t) { const m = $('#meldung'); m.textContent = t; m.classList.add('da'); clearTimeout(mt); mt = setTimeout(() => m.classList.remove('da'), 4200); }
+
+// ---------- Verbindung zu Firebase
+async function verbinden() {
+  if (db) return; const app = fb.initializeApp(KONFIG); const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
+  const auth = fb.initializeAuth(app, { persistence: [fb.browserSessionPersistence, fb.inMemoryPersistence] });
+  const d = fb.getDatabase(app); if (emu) { fb.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); fb.connectDatabaseEmulator(d, '127.0.0.1', 9000); }
+  await auth.authStateReady(); ich = (auth.currentUser || (await fb.signInAnonymously(auth)).user).uid; db = d;
+  fb.onValue(fb.ref(db, '.info/serverTimeOffset'), (s) => { uhrVersatz = s.val() || 0; });
+}
+const neuerCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map((x) => z[x % z.length]).join(''); };
+async function rein(neu) {
+  if (L.laedt) return; L.name = L.name.trim().slice(0, 14); if (!L.name) { melde('Gib zuerst deinen Namen ein.'); $('#name')?.focus(); return; }
+  const c = L.code.trim().toUpperCase(); if (!neu && !/^[A-Z0-9]{5}$/.test(c)) { melde('Der Raum-Code hat 5 Zeichen.'); $('#code')?.focus(); return; }
+  L.laedt = true; malen(); lager.s('name', L.name);
+  try {
+    await verbinden(); if (L.mic && !medien.ton) await tonHolen();
+    if (neu) {
+      let code; for (let i = 0; i < 6; i++) { code = neuerCode(); if (!(await fb.get(fb.ref(db, `rooms/${code}/host`))).exists()) break; }
+      L.raum = code; await fb.set(pfad('host'), ich); await fb.update(fb.ref(db, `rooms/${code}`), { cfg: STANDARD, pub: { phase: 'lobby', round: 0 } });
+    } else {
+      const g = async (p) => (await fb.get(fb.ref(db, `rooms/${c}/${p}`))).val(); const [host, ban, leute, ph] = await Promise.all([g('host'), g(`ban/${ich}`), g('players'), g('pub/phase')]);
+      if (!host) throw new Error('Diesen Raum gibt es nicht.'); if (ban) throw new Error('Du wurdest aus diesem Raum entfernt.');
+      if (!leute?.[ich] && ph !== 'lobby') throw new Error('Die Runde läuft schon. Warte auf die nächste.'); if (!leute?.[ich] && Object.keys(leute || {}).filter((u) => u !== host).length >= MAX) throw new Error('Der Raum ist voll.');
+      L.raum = c;
+    }
+    await betreten();
+  } catch (e) { console.error(e); L.raum = null; melde(/^[A-ZÄÖÜ].*\.$/.test(e.message) && !e.code ? e.message : 'Verbindung hat nicht geklappt. Versuch es nochmal.'); }
+  L.laedt = false; malen();
+}
+async function betreten() {
+  sid = Math.random().toString(36).slice(2, 10); R = leer(); L.phase = null; L.news = null;
+  const mein = pfad(`players/${ich}`); const da = () => ({ name: L.name, mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild, on: true, sid, t: R.players[ich]?.t || fb.serverTimestamp() });
+  await fb.set(mein, da()); history.replaceState(null, '', `${location.pathname}${location.search}#${L.raum}`);
+  netz = new Netz({ ich, sid, senden: (u, m) => fb.set(pfad(`sig/${u}/${ich}`), m).catch(() => {}), onStream: strom });
+  netz.regel = (u) => (R.pub ? darfSenden(lage(), ich, u) : { ton: false, bild: false }); tracks();
+  const h = (p, f) => { const s = fb.onValue(pfad(p), (x) => { f(x.val()); geaendert(); }, (e) => console.warn(p, e.code)); ab.push(s); return s; };
+  let extra = [], war = false, warWolf = false;
+  const mehr = () => {
+    const w = bin() || !!R.priv.wolf; if (bin() === war && w === warWolf) return; war = bin(); warWolf = w; extra.forEach((f) => f()); extra = []; if (!war) { R.sec = null; R.act = {}; }
+    const e = (p, f) => extra.push(fb.onValue(pfad(p), (x) => { f(x.val()); geaendert(); }, (er) => console.warn(p, er.code)));
+    if (war) { e('sec', (v) => { R.sec = v; }); e('act', (v) => { R.act = v || {}; handeln(); }); } if (w) e('wchat', (v) => { R.wchat = v || {}; chatMalen(); }); else R.wchat = {};
+  };
+  ab.push(() => extra.forEach((f) => f()));
+  h('host', (v) => { if (R.host && !v) { raus('Der Sprecher hat den Raum geschlossen.'); return; } R.host = v; mehr(); }); h('cfg', (v) => { R.cfg = v; });
+  h('players', (v) => { const drin = R.players[ich]; R.players = v || {}; if (drin && !R.players[ich] && R.host) raus('Der Sprecher hat dich entfernt.'); });
+  h('pub', (v) => { R.pub = v; }); h('votes', (v) => { R.votes = v || {}; }); h(`priv/${ich}`, (v) => { R.priv = v || {}; mehr(); }); h(`ban/${ich}`, (v) => { if (v) raus('Der Sprecher hat dich entfernt.'); });
+  h(`sig/${ich}`, (v) => { if (!v || !netz) return; for (const [u, m] of Object.entries(v)) { fb.remove(pfad(`sig/${ich}/${u}`)).catch(() => {}); netz.empfangen(u, m); } });
+  ab.push(fb.onValue(fb.ref(db, '.info/connected'), (s) => { if (!s.val() || !L.raum) return; fb.onDisconnect(pfad(`players/${ich}/on`)).set(false); if (R.players[ich]) fb.update(mein, { on: true, sid }); }));
+}
+function raus(t) {
+  if (!L.raum) return; const war = L.raum; ab.forEach((f) => f()); ab = []; netz?.ende(); netz = null; L.raum = null; L.phase = null; L.sel = []; L.menu = null; L.code = war; R = leer(); kach.forEach((k) => k.el.remove()); kach.clear(); history.replaceState(null, '', location.pathname + location.search); $('#lider').className = ''; if (t) melde(t); malen();
+}
+async function verlassen() { const r = L.raum, h = bin(); try { await fb.onDisconnect(pfad(`players/${ich}/on`)).cancel(); if (h) { const p = fb.ref(db, `rooms/${r}`); raus(); await fb.remove(p); } else { const p = pfad(`players/${ich}`); raus(); await fb.remove(p); } } catch (e) { console.warn(e); } }
+
+// ---------- Mikrofon und Kamera
+const gum = (c) => navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices.getUserMedia(c) : Promise.reject(new Error('nicht möglich'));
+async function tonHolen() { try { medien.ton?.stop(); const s = await gum({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(medien.tonId ? { deviceId: medien.tonId } : {}) } }); medien.ton = s.getAudioTracks()[0]; L.mic = true; } catch (e) { medien.ton = null; L.mic = false; melde('Mikrofon nicht verfügbar. Erlaube es im Browser oben links neben der Adresse.'); } tracks(); }
+async function bildHolen() { try { medien.bild?.stop(); const s = await gum({ video: { width: { ideal: 320 }, height: { ideal: 320 }, aspectRatio: { ideal: 1 }, frameRate: { ideal: 20, max: 24 }, ...(medien.bildId ? { deviceId: medien.bildId } : {}) } }); medien.bild = s.getVideoTracks()[0]; L.cam = true; } catch (e) { medien.bild = null; L.cam = false; melde('Kamera nicht verfügbar. Erlaube sie im Browser oben links neben der Adresse.'); } tracks(); }
+function tracks() { if (medien.ton) medien.ton.enabled = L.mic; medien.eigen = medien.bild ? new MediaStream([medien.bild]) : null; if (netz) { netz.ton = medien.ton; netz.bild = L.cam ? medien.bild : null; netz.anwenden(); } }
+async function micUm() { if (!medien.ton) await tonHolen(); else { L.mic = !L.mic; tracks(); } sagen(); }
+async function camUm() { if (L.cam) { L.cam = false; medien.bild?.stop(); medien.bild = null; tracks(); } else await bildHolen(); sagen(); }
+function sagen() { if (L.raum) fb.update(pfad(`players/${ich}`), { mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild }).catch(() => {}); malen(); }
+const lage = () => ({ phase: phase(), tag: R.cfg?.tag !== false, host: R.host, tot: tot(), mod: R.pub?.mod, ich: { task: R.priv.task, pack: R.priv.pack, auch: R.priv.auch } });
+
+// ---------- Aufgaben des Sprechers: sein Browser leitet das Spiel
+const auf = () => R.sec?.auf || {};
+const schlafAlle = (u) => { for (const x of Object.keys(auf())) { u[`priv/${x}/task`] = null; u[`priv/${x}/data`] = null; u[`priv/${x}/auch`] = null; } u['sec/auf'] = null; u.act = null; };
+const schlaf = (u, x) => { u[`priv/${x}/task`] = null; u[`priv/${x}/data`] = null; u[`priv/${x}/auch`] = null; u[`sec/auf/${x}`] = null; u[`act/${x}`] = null; };
+const wecken = (u, x, task, data = null) => { u[`priv/${x}/task`] = task; u[`priv/${x}/data`] = data; u[`sec/auf/${x}`] = task; u[`act/${x}`] = null; };
+const mitRolle = (r) => lebend().filter((x) => R.sec.rollen[x] === r);
+const H = {
+  start() {
+    const u = {}; spieler().filter((x) => R.players[x].on === false).forEach((x) => { u[`players/${x}`] = null; }); const da = spieler().filter((x) => R.players[x].on !== false);
+    const a = austeilen(R.cfg, da); if (!a) { melde('Zu wenige Spieler für diese Rollen.'); return; } const w = da.filter((x) => a.rollen[x] === 'Werwolf'), pack = Object.fromEntries(w.map((x) => [x, true]));
+    u.priv = Object.fromEntries(da.map((x) => [x, { role: a.rollen[x], ...(a.rollen[x] === 'Werwolf' ? { wolf: true, pack } : {}) }]));
+    u.sec = { rollen: a.rollen, mitte: a.mitte, heil: true, gift: true, step: null }; u.act = null; u.votes = null; u.wchat = null;
+    u.pub = { phase: 'karte', round: 0, mod: R.pub.mod || null }; schreib(u);
+  },
+  nacht() { const u = { 'pub/phase': 'nacht', 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null }; schlafAlle(u); schreib(u); },
+  wolfEnde() { // true = kann weitergehen
+    if (R.sec.step !== 'wolf' || R.sec.fertig?.wolf) return true; const st = {}; mitRolle('Werwolf').forEach((x) => { if (R.act[x]?.v) st[x] = R.act[x].v; }); const { top } = auszaehlen(st);
+    if (top.length !== 1 && !L.warn && mitRolle('Werwolf').length) { L.warn = true; melde(top.length ? 'Die Wölfe sind sich nicht einig. Nochmal klicken: Zufall entscheidet.' : 'Die Wölfe haben noch kein Opfer. Nochmal klicken: Es gibt keins.'); return false; }
+    L.warn = false; return { opfer: top.length ? top[Math.floor(Math.random() * top.length)] : null };
+  },
+  schritt(id) {
+    const w = H.wolfEnde(); if (!w) return; const u = {}; const s = SCHRITTE.find((x) => x.id === id); schlafAlle(u); const opfer = w.opfer !== undefined ? w.opfer : R.sec.opfer || null; if (w.opfer !== undefined) { u['sec/opfer'] = opfer; u['sec/fertig/wolf'] = true; }
+    u['sec/step'] = id; const leute = mitRolle(s.r); if (!R.sec.fertig?.[id]) leute.forEach((x) => wecken(u, x, id, H.daten(id, opfer)));
+    if (id === 'wolf' && !R.sec.fertig?.wolf) { const m = mitRolle('Maedchen')[0]; if (m) { wecken(u, m, 'maedchen', { pack: Object.fromEntries(leute.map((x) => [x, true])) }); leute.forEach((x) => { u[`priv/${x}/auch`] = m; }); } } schreib(u);
+  },
+  daten(id, opfer) { return id === 'dieb' ? { mitte: R.sec.mitte } : id === 'hexe' ? { opfer: opfer || null, heil: !!R.sec.heil, gift: !!R.sec.gift, da: true } : { da: true }; },
+  einzeln(x) { if (phase() !== 'nacht' || tot()[x]) return; const u = {}; if (auf()[x]) schlaf(u, x); else { const t = AUFGABE[R.sec.rollen[x]]; const ok = t && t !== 'maedchen' && !R.sec.fertig?.[t] && !(R.pub.round > 1 && SCHRITTE.find((q) => q.id === t)?.nur1); wecken(u, x, ok ? t : 'frei', ok ? H.daten(t, R.sec.opfer) : null); if (ok) u['sec/step'] = t; } schreib(u); },
+  toeten(u, liste) { const alle = mitLiebe(liste, R.sec.love, tot()).filter((x) => R.sec.rollen[x]); alle.forEach((x) => { u[`pub/dead/${x}`] = R.sec.rollen[x]; if (R.sec.rollen[x] === 'Jaeger') wecken(u, x, 'jaeger', { da: true }); }); const c = R.pub.cap; if (c && alle.includes(c) && R.sec.rollen[c] !== 'Jaeger') wecken(u, c, 'erbe', { da: true }); return alle.map((x) => ({ u: x, r: R.sec.rollen[x] })); },
+  neuig(u, kind, liste) { u['pub/news'] = { id: Date.now(), kind, liste: liste.length ? liste : null }; },
+  morgen() { const w = H.wolfEnde(); if (!w) return; const u = {}; schlafAlle(u); const op = w.opfer !== undefined ? w.opfer : R.sec.opfer; const l = [R.sec.gerettet ? null : op, R.sec.giftAn].filter(Boolean); H.neuig(u, 'nacht', H.toeten(u, l)); u['pub/phase'] = 'morgen'; schreib(u); },
+  tag() { schreib({ 'pub/phase': 'tag', 'pub/tEnd': jetzt() + (R.cfg.min || 5) * 60000 }); },
+  zeit() { schreib({ 'pub/tEnd': Math.max(jetzt(), R.pub.tEnd || 0) + 60000 }); },
+  wahl(kind) { schreib({ votes: null, 'pub/vote': { open: true, kind } }); },
+  zaehlen() {
+    const k = R.pub.vote?.kind, g = k === 'tag' && R.pub.cap && !tot()[R.pub.cap] ? { [R.pub.cap]: 2 } : {}, { top } = auszaehlen(R.votes, g), u = { 'pub/vote': null };
+    if (!top.length) melde('Es gab keine Stimmen.'); else if (top.length > 1) { if (k === 'cap') melde('Gleichstand. Startet die Wahl nochmal.'); else if (R.pub.cap && !tot()[R.pub.cap]) { wecken(u, R.pub.cap, 'stich', { unter: top }); melde('Gleichstand. Der Hauptmann entscheidet.'); } else melde('Gleichstand. Niemand stirbt, oder ihr stimmt nochmal ab.'); }
+    else if (k === 'cap') { u['pub/cap'] = top[0]; H.neuig(u, 'cap', [{ u: top[0], r: 'Hauptmann' }]); } else H.neuig(u, 'tag', H.toeten(u, top)); schreib(u);
+  },
+  ende(w) { const u = { 'pub/phase': 'ende', 'pub/win': w, 'pub/alle': R.sec.rollen, 'pub/love': R.sec.love || null, 'pub/vote': null, 'pub/news': null }; schlafAlle(u); schreib(u); },
+  neu() { schreib({ pub: { phase: 'lobby', round: 0, mod: R.pub.mod || null }, sec: null, priv: null, act: null, votes: null, wchat: null }); },
+  kick(x) { const u = { [`players/${x}`]: null, [`ban/${x}`]: true, [`votes/${x}`]: null }; if (R.sec?.rollen?.[x]) { if (!tot()[x]) u[`pub/dead/${x}`] = R.sec.rollen[x]; schlaf(u, x); if (R.pub.cap === x) u['pub/cap'] = null; } klang.sfx('kick'); schreib(u); },
+  mod(x, k) { schreib({ [`pub/mod/${x}/${k}`]: R.pub.mod?.[x]?.[k] ? null : true }); },
+  cfg(p, v) { schreib({ [`cfg/${p}`]: v }); },
+};
+// Firebase erlaubt in einem Rutsch keinen Pfad zusammen mit seinem Unterpfad.
+function entwirr(u) { if (u.act === null) for (const k of Object.keys(u)) if (k.startsWith('act/')) delete u[k]; if (u['sec/auf'] === null) { const s = {}; for (const k of Object.keys(u)) if (k.startsWith('sec/auf/')) { if (u[k]) s[k.slice(8)] = u[k]; delete u[k]; } if (Object.keys(s).length) u['sec/auf'] = s; } if (u['sec/fertig'] === null) for (const k of Object.keys(u)) if (k.startsWith('sec/fertig/')) delete u[k]; return u; }
+let dran = false;
+function handeln() {
+  if (dran || !bin() || !R.sec) return; dran = true; try {
+    for (const [x, a] of Object.entries(R.act)) {
+      const t = auf()[x]; if (!t || a.task !== t) continue; const u = {}, leb = lebend();
+      if (t === 'dieb') { const m = R.sec.mitte || []; if (a.pick === 0 || a.pick === 1) { const neu = m[a.pick]; u[`sec/rollen/${x}`] = neu; u[`sec/mitte/${a.pick}`] = 'Dieb'; u[`priv/${x}/role`] = neu; if (neu === 'Werwolf') { u[`priv/${x}/wolf`] = true; const w = [...mitRolle('Werwolf'), x], pack = Object.fromEntries(w.map((q) => [q, true])); w.forEach((q) => { u[`priv/${q}/pack`] = pack; }); } } u['sec/fertig/dieb'] = true; schlaf(u, x); }
+      else if (t === 'amor') { const [p, q] = a.love || []; if (!p || !q || p === q || !leb.includes(p) || !leb.includes(q)) continue; u['sec/love'] = [p, q]; u[`priv/${p}/love`] = q; u[`priv/${q}/love`] = p; u['sec/fertig/amor'] = true; schlaf(u, x); }
+      else if (t === 'seherin') { if (a.ok) { schlaf(u, x); } else if (a.look && !R.sec.fertig?.seherin && R.sec.rollen[a.look]) { u[`priv/${x}/data/seen`] = { u: a.look, r: R.sec.rollen[a.look] }; u['sec/fertig/seherin'] = true; u[`act/${x}`] = null; } else continue; }
+      else if (t === 'hexe') { if (a.heil && R.sec.heil && R.sec.opfer) { u['sec/gerettet'] = true; u['sec/heil'] = false; } if (a.gift && R.sec.gift && leb.includes(a.gift)) { u['sec/giftAn'] = a.gift; u['sec/gift'] = false; } u['sec/fertig/hexe'] = true; schlaf(u, x); }
+      else if (t === 'maedchen') { u[`act/${x}`] = null; if (Math.random() < 0.2) mitRolle('Werwolf').forEach((w) => { if (auf()[w] === 'wolf') u[`priv/${w}/data/merk`] = Date.now(); }); }
+      else if (t === 'jaeger') { schlaf(u, x); if (a.u && leb.includes(a.u)) { const l = H.toeten(u, [a.u]); H.neuig(u, 'jaeger', l); } const c = R.pub.cap; if (c && tot()[c]) wecken(u, c, 'erbe', { da: true }); }
+      else if (t === 'erbe') { if (!leb.includes(a.u)) continue; u['pub/cap'] = a.u; H.neuig(u, 'cap', [{ u: a.u, r: 'Hauptmann' }]); schlaf(u, x); }
+      else if (t === 'stich') { if (!leb.includes(a.u)) continue; schlaf(u, x); H.neuig(u, 'tag', H.toeten(u, [a.u])); }
+      else continue; schreib(u);
+    }
+    const w = mitRolle('Werwolf').filter((x) => auf()[x] === 'wolf'); if (w.length) {
+      const st = {}; w.forEach((x) => { if (R.act[x]?.v) st[x] = R.act[x].v; }); const j = JSON.stringify(st); const u = {};
+      if (w.length === mitRolle('Werwolf').length && w.every((x) => R.act[x]?.ok && st[x] === st[w[0]])) { u['sec/opfer'] = st[w[0]]; u['sec/fertig/wolf'] = true; w.forEach((x) => schlaf(u, x)); mitRolle('Maedchen').forEach((x) => { if (auf()[x] === 'maedchen') schlaf(u, x); }); H.letzte = ''; schreib(u); }
+      else if (j !== H.letzte) { H.letzte = j; w.forEach((x) => { u[`priv/${x}/data/st`] = st; }); schreib(u); }
+    }
+  } finally { dran = false; }
+}
+
+// ---------- Anzeige
+let geplant = false;
+function geaendert() { if (netz && R.pub) netz.abgleich(R.players); if (geplant) return; geplant = true; requestAnimationFrame(() => { geplant = false; wechsel(); malen(); }); }
+let letzteAufgabe = null;
+function wechsel() {
+  const p = phase(); if (L.phase !== p && R.pub) { const erst = L.phase === null; L.sel = []; L.menu = null; L.warn = false; if (erst) { L.phase = p; L.um = false; } else if (L.ziel !== p) { L.ziel = p; wischen(); klang.sfx('swish'); setTimeout(() => { L.phase = L.ziel; L.um = false; malen(); }, 700); } }
+  const t = R.priv.task || null; if (t !== letzteAufgabe) { letzteAufgabe = t; L.sel = []; L.gift = false; L.heil = false; L.blinzel = false; L.klick = false; }
+  const n = R.pub?.news; if (n && L.news !== n.id) { L.news = n.id; L.newsBis = Date.now() + (n.kind === 'cap' ? 4200 : 6000); setTimeout(malen, 6100); if (n.liste) klang.sfx('flip'); }
+  const seen = R.priv.data?.seen?.u; if (seen && L.seen !== seen) { klang.sfx('flip'); } L.seen = seen; stimmung();
+}
+function stimmung() { if (!klang.an || !klang.A) return; const p = L.phase || 'lobby', n = R.pub?.news, frisch = n && n.kind !== 'cap' && Date.now() < L.newsBis; klang.play(!L.raum || p === 'lobby' ? 'lobby' : p === 'karte' ? 'karte' : p === 'nacht' ? (['wolf', 'maedchen'].includes(R.priv.task) || (bin() && R.sec?.step === 'wolf') ? 'wolf' : 'nacht') : p === 'morgen' ? (n?.liste ? 'tod' : 'tag') : frisch ? 'tod' : 'tag'); }
+function wischen() { const w = $('#wisch'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const cols = 7, rows = Math.ceil(innerHeight / (innerWidth / cols)) + 1, s = innerWidth / cols + 2; let h = ''; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) h += `<svg viewBox="0 0 200 200" style="left:${x * innerWidth / cols}px;top:${y * innerWidth / cols}px;width:${s}px;height:${s}px;animation-delay:${(x + y) * 35}ms"><use href="#k-back"/></svg>`; w.innerHTML = h; clearTimeout(wischen.t); wischen.t = setTimeout(() => { w.innerHTML = ''; }, 1800); }
+
+const kach = new Map(), stroeme = new Map();
+function strom(u, s) { if (s) stroeme.set(u, s); else stroeme.delete(u); const k = kach.get(u); if (k) haengen(k, u); malen(); }
+function haengen(k, u) { const s = u === ich ? medien.eigen : stroeme.get(u); if (k.v.srcObject !== (s || null)) { k.v.srcObject = s || null; if (s) k.v.play().catch(() => {}); } if (u !== ich && k.a.srcObject !== (s || null)) { k.a.srcObject = s || null; if (s) k.a.play().catch(() => {}); } }
+function kachel(u) {
+  let k = kach.get(u); if (k) return k; const el = document.createElement('div'); el.className = 'k neu'; el.dataset.u = u;
+  el.innerHTML = `<button type="button" class="feld" data-a="kachel" data-u="${u}"><div class="dreh"><div class="seite vorn"><span class="kb"></span><video autoplay playsinline muted></video></div><div class="seite hin"></div></div></button><div class="zu"></div><div class="name"></div><audio autoplay></audio>`;
+  k = { el, v: el.querySelector('video'), a: el.querySelector('audio'), kb: el.querySelector('.kb'), hin: el.querySelector('.hin'), zu: el.querySelector('.zu'), nm: el.querySelector('.name'), f: el.querySelector('.feld') };
+  k.v.addEventListener('resize', malen); k.v.addEventListener('playing', malen); $('#kacheln').append(el); kach.set(u, k); setTimeout(() => el.classList.remove('neu'), 900); return k;
+}
+const setz = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+const pp = () => L.phase || phase();
+const wach = () => pp() === 'nacht' && !!R.priv.task && !tot()[ich];
+const schlaeft = () => pp() === 'nacht' && !bin() && !tot()[ich] && !R.priv.task;
+function rolleVon(u) { const d = tot()[u]; if (d) return d; if (R.pub?.alle) return R.pub.alle[u]; if (bin()) return R.sec?.rollen?.[u]; if (u === ich) return R.priv.role; if (R.priv.data?.seen?.u === u) return null; if (wach() && R.priv.task === 'wolf' && R.priv.pack?.[u]) return 'Werwolf'; return null; }
+function waehlbar(u) {
+  const t = R.priv.task, d = R.priv.data || {}, p = pp(); if (!R.players[u] || u === R.host) return false; if (bin()) return p === 'nacht' && !tot()[u]; if (tot()[u]) return false;
+  if (t === 'jaeger' || t === 'erbe') return u !== ich; if (t === 'stich') return (d.unter || []).includes(u);
+  if (p === 'nacht' && !tot()[ich]) { if (t === 'amor') return true; if (t === 'seherin') return u !== ich && !d.seen && !L.klick; if (t === 'wolf') return !R.priv.pack?.[u]; if (t === 'hexe') return !!L.gift && u !== ich; }
+  return p === 'tag' && !!R.pub.vote?.open && !tot()[ich] && (R.pub.vote.kind === 'cap' || u !== ich);
+}
+function kachelnMalen() {
+  if (L.raum && !R.pub) { $('#kacheln').style.visibility = 'hidden'; return; }
+  const p = pp(), box = $('#kacheln'); const da = L.raum && R.pub && !['karte', 'morgen'].includes(p) && !schlaeft() && !(R.priv.task === 'maedchen' && p === 'nacht') && !(R.priv.task === 'dieb' && p === 'nacht');
+  const liste = L.raum ? [...(p !== 'nacht' && R.players[R.host] ? [R.host] : []), ...spieler()] : [];
+  for (const [u, k] of kach) if (!R.players[u]) { k.el.remove(); kach.delete(u); }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), W = innerWidth / rem, HH = innerHeight / rem; const chat = !$('#chat').hidden, hx = R.priv.task === 'hexe' && wach();
+  const fl = p === 'lobby' ? { x: 1.5, y: 5.8, w: W - 43, h: HH - 7 } : { x: 1.5, y: hx ? 18.6 : 12.8, w: W - (chat ? 25 : 3), h: HH - (hx ? 19.4 : 13.6) };
+  const n = liste.length; let best = { s: 0 }; for (let r = 1; r <= Math.min(n, 5); r++) { const c = Math.ceil(n / r), s = Math.min(fl.w / c - 1.3, fl.h / r - 3.5, 16); if (s > best.s) best = { s, r, c }; }
+  const L0 = lage(), zst = R.pub?.vote?.open ? auszaehlen(R.votes, {}).z : R.priv.task === 'wolf' || (bin() && R.sec?.step === 'wolf' && !R.sec.fertig?.wolf && p === 'nacht') ? auszaehlen(bin() ? Object.fromEntries(Object.entries(R.act).map(([k, a]) => [k, a.v])) : { ...(R.priv.data?.st || {}), ...(L.sel[0] ? { [ich]: L.sel[0] } : {}) }).z : {};
+  box.style.visibility = da ? 'visible' : 'hidden';
+  for (const [u, k] of kach) k.el.hidden = !liste.includes(u);
+  liste.forEach((u, i) => {
+    const k = kachel(u), q = R.players[u], d = tot()[u], r = rolleVon(u), host = u === R.host, m = R.pub.mod?.[u] || {}; haengen(k, u);
+    const emp = u === ich ? { ton: false, bild: !m.c && (p !== 'nacht' || bin() || R.priv.task === 'wolf') } : darfEmpfangen(L0, ich, u); k.a.muted = !emp.ton || u === ich;
+    const cam = emp.bild && q.cam && !!k.v.srcObject && k.v.videoWidth > 0 && (u === ich ? L.cam : true);
+    const zei = Math.floor(i / best.c), sp = i % best.c, inZ = Math.min(best.c, n - zei * best.c), sx = fl.w / best.c, x = fl.x + (fl.w - inZ * sx) / 2 + sp * sx + (sx - best.s) / 2, hz = Math.min(fl.h / best.r, best.s + 4.2), a = sp - (inZ - 1) / 2, y = fl.y + (fl.h - hz * best.r) / 2 + zei * hz + .6 + a * a * .05;
+    const t = R.priv.task, seen = R.priv.data?.seen?.u === u, sel = L.sel.includes(u) || (bin() && !!auf()[u] && p === 'nacht') || (R.pub.vote?.open && R.votes[ich] === u);
+    k.el.style.setProperty('--s', best.s + 'rem'); k.el.style.transform = `translate(${x}rem,${y}rem) rotate(${sel || seen ? 0 : a * .6}deg)`;
+    const eigen = u === ich && p !== 'lobby'; const rand = d ? '#8d8d99' : host ? '#ffb7a0' : (eigen || bin() || R.pub.alle || (wach() && t === 'wolf')) && r ? ROLLEN[r].f : '#5a3a9a'; k.el.style.setProperty('--rand', rand); k.el.style.setProperty('--sf', t === 'amor' ? '#ff86bf' : t === 'hexe' ? '#c56bf0' : '#ffe08a');
+    // Tot ohne Kamera: echte Rolle. Lebend ohne Kamera: immer der Dorfbewohner. Nur der Sprecher sieht die Rolle.
+    const front = host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || 'Dorfbewohner'; setz(k.kb, bild(front)); if (seen) setz(k.hin, bild(R.priv.data.seen.r));
+    const c = k.el.classList; const an = (x2, w) => c.toggle(x2, !!w); an('bild', cam); an('ich', u === ich); an('tot', d); an('sel', sel && !seen); an('um', seen); an('gross', seen); an('wahl', waehlbar(u)); an('weg', q.on === false); an('ruht', bin() && p === 'nacht' && !d && !auf()[u]);
+    k.f.setAttribute('aria-label', nam(u) + (d ? ', tot' : waehlbar(u) ? ' auswählen' : '')); k.f.disabled = false;
+    let z = ''; const zeigR = d || R.pub.alle?.[u] || (bin() && p !== 'lobby') || (wach() && t === 'wolf' && r) || eigen;
+    if (zeigR && r) z += `<span class="ab or" style="background:${d ? '#a5a5b0' : ROLLEN[r].f}" title="${ROLLEN[r].n}">${ic(r)}</span>`; if (host) z += `<span class="ab or" style="background:var(--acc)" title="Sprecher">${ic('horn')}</span>`;
+    if (d) z += `<span class="ab ol" style="background:#c9c9d2;color:#62626e" title="Tot">${ic('skull')}</span>`; else if (bin() && p === 'nacht' && !auf()[u]) z += `<span class="ab ol" style="background:#3a2a78;color:var(--cr)" title="Schläft">${ic('eyex')}</span>`; else if (q.on === false) z += `<span class="ab ol" style="background:#ff8f84" title="Verbindung weg">${ic('wifi')}</span>`;
+    if (R.pub.cap === u) z += `<span class="ab om" style="background:#ffd24a" title="Hauptmann">${ic('Hauptmann')}</span>`;
+    if (R.priv.love === u || (t === 'amor' && L.sel.includes(u)) || (R.priv.love && u === ich) || (bin() && p !== 'lobby' && R.sec?.love?.includes(u)) || R.pub.love?.includes(u)) z += `<span class="ab ur" style="background:#ff86bf" title="Verliebt">${ic('Amor')}</span>`;
+    if (zst[u]) z += `<span class="st ${L.sel.includes(u) || R.votes[ich] === u ? 'm' : ''}">${ic(R.pub.vote?.open ? 'hand' : 'paw')}${zst[u]}</span>`;
+    if ((t === 'jaeger' || (t === 'stich')) && L.sel.includes(u)) z += `<span class="ziel">${ic('Jaeger')}</span>`;
+    if (bin() && L.menu === u && !host) z += `<div class="men">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' ? knopf('geben', 'horn', 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>`; setz(k.zu, z);
+    setz(k.nm, `<span>${ic(q.mic && !m.m ? 'mic' : 'micx')}${esc(q.name)}</span>${bin() && !host ? `<button type="button" data-a="menu" data-u="${u}" title="Verwalten" aria-label="${esc(q.name)} verwalten">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}`);
+  });
+}
+const kopf = (i, t) => `<div class="kopf">${ic(i)}<h1>${t}</h1></div>`;
+const leiste = (h) => `<div class="pan">${h}</div>`;
+const rest = () => { const s = Math.max(0, Math.round(((R.pub.tEnd || 0) - jetzt()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function leisteHtml() {
+  if (!L.raum || !R.pub) return ''; const p = pp(), t = R.priv.task, d = R.priv.data || {}, s0 = L.sel[0], tt = tot()[ich]; const zeig = R.priv.role && !tt ? knopf('zeig', 'cards', 'Meine Karte ansehen') : '';
+  if (p === 'lobby' || p === 'karte' || p === 'morgen') return '';
+  if (p === 'ende') { const w = { dorf: ['Dorfbewohner', 'Das Dorf gewinnt'], wolf: ['Werwolf', 'Die Werwölfe gewinnen'], liebe: ['Amor', 'Das Liebespaar gewinnt'], niemand: ['skull', 'Niemand überlebt'] }[R.pub.win] || ['skull', 'Ende']; return leiste(`${kopf(w[0], 'Ende')}<div class="gg txt" style="font-size:3rem">${w[1]}</div>${bin() ? gross('neu', 'go', 'Neue Runde') : ''}`); }
+  if (t === 'jaeger') return leiste(`${kopf('Jaeger', 'Letzter Schuss')}<p class="txt">${s0 ? `Du zielst auf ${esc(nam(s0))}.` : 'Du bist tot. Wen nimmst du mit?'}</p>${gross('tu', 'Jaeger', 'Schießen', 'rot', s0 ? '' : 'disabled')}${gross('nix', 'x', 'Keinen', 'leer')}`);
+  if (t === 'erbe') return leiste(`${kopf('Hauptmann', 'Nachfolger')}<p class="txt">${s0 ? `${esc(nam(s0))} wird Hauptmann.` : 'Wer wird der neue Hauptmann?'}</p>${gross('tu', 'Hauptmann', 'Ernennen', '', s0 ? '' : 'disabled')}`);
+  if (t === 'stich') return leiste(`${kopf('Hauptmann', 'Hauptmann')}<p class="txt">${s0 ? `Du entscheidest gegen ${esc(nam(s0))}.` : 'Gleichstand! Deine Stimme entscheidet.'}</p>${gross('tu', 'hand', 'Entscheiden', '', s0 ? '' : 'disabled')}`);
+  if (p === 'nacht') {
+    if (bin()) { const st = SCHRITTE.filter((s) => !s.nur1 || R.pub.round === 1).filter((s) => (R.cfg.rollen[s.r] || s.r === 'Werwolf')), cur = SCHRITTE.find((s) => s.id === R.sec?.step), w = R.sec?.opfer;
+      return leiste(`${kopf('moon', `Nacht ${R.pub.round}`)}<div class="schr">${st.map((s) => `<button type="button" data-a="schritt" data-v="${s.id}" style="--f:${ROLLEN[s.r].f}" class="${R.sec?.step === s.id ? 'an' : ''} ${R.sec?.fertig?.[s.id] ? 'fertig' : ''} ${R.sec && mitRolle(s.r).length ? '' : 'weg'}" title="${ROLLEN[s.r].n}${R.sec && mitRolle(s.r).length ? '' : ' (nicht mehr dabei)'}" aria-label="${ROLLEN[s.r].n} wecken">${ic(s.r)}</button>`).join('')}</div><div class="lies">${ic('horn')}<span>${cur ? cur.t : 'Das Dorf schläft ein. Klicke an, wer aufwacht.'}${w && R.sec.step === 'hexe' ? ` <b>Opfer: ${esc(nam(w))}</b>` : ''}</span></div>${gross('morgen', 'sun', 'Morgen')}`); }
+    if (tt) return leiste(`${kopf('skull', 'Du bist tot')}<p class="txt">Nur andere Tote hören dich.</p>`);
+    if (t === 'seherin') return leiste(`${kopf('Seherin', 'Seherin')}<p class="txt">${d.seen ? `${esc(nam(d.seen.u))} ist ${ROLLEN[d.seen.r].n}.` : 'Tippe auf eine Karte.'}</p>${gross('fertig', 'eyex', 'Schlafen', '', d.seen ? '' : 'disabled')}`);
+    if (t === 'amor') return leiste(`${kopf('Amor', 'Amor')}<p class="txt">${L.sel.length === 2 ? `${esc(nam(L.sel[0]))} und ${esc(nam(L.sel[1]))}` : 'Wähle zwei Verliebte.'}</p>${gross('tu', 'Amor', 'Verlieben', '', L.sel.length === 2 ? '' : 'disabled')}`);
+    if (t === 'wolf') { const merk = d.merk && jetzt() - d.merk < 8000; return leiste(`${kopf('Werwolf', 'Werwölfe')}<p class="txt">${merk ? 'Da blinzelt jemand!' : L.fest ? 'Warte auf die anderen Wölfe.' : s0 ? `Opfer: ${esc(nam(s0))}` : 'Wählt gemeinsam ein Opfer.'}</p><span class="kn" title="Ihr seht euch, hört euch aber nicht">${ic('cam')}${ic('micx')}</span>${gross('tu', 'paw', 'Fressen', 'rot', s0 ? '' : 'disabled')}`); }
+    if (t === 'hexe') { const op = d.opfer; return leiste(`${kopf('Hexe', 'Hexe')}<div class="hexe"><div class="opf"><div class="karte">${op ? bild('Dorfbewohner') + (L.heil ? '' : '<svg viewBox="0 0 200 290"><use href="#cut"/></svg>') : bild('back')}</div><span>${op ? esc(nam(op)) : 'Kein Opfer'}</span></div><button type="button" class="trank ${L.heil ? 'an' : ''}" data-a="heil" ${d.heil && op ? '' : 'disabled'}><svg class="fl" viewBox="0 0 120 162"><use href="#flk" color="#35d07c"/></svg>Heilen</button><button type="button" class="trank ${L.gift ? 'an' : ''}" data-a="gift" ${d.gift ? '' : 'disabled'}><svg class="fl" viewBox="0 0 120 162"><use href="#flk" color="#b04be0"/></svg>Vergiften</button><p class="txt">${L.gift ? (s0 ? `${esc(nam(s0))} wird vergiftet.` : 'Wen vergiftest du? Tippe auf eine Karte.') : L.heil ? `Du rettest ${esc(nam(op))}.` : op ? `Die Werwölfe wollen ${esc(nam(op))}.` : 'Heute Nacht gibt es kein Opfer.'}</p></div>${gross('tu', 'eyex', 'Schlafen', '', L.gift && !s0 ? 'disabled' : '')}`); }
+    if (t === 'dieb') { const zw = (d.mitte || []).every((x) => x === 'Werwolf'); return leiste(`${kopf('Dieb', 'Dieb')}<p class="txt">${L.pick >= 0 ? `Du wirst ${ROLLEN[d.mitte[L.pick]].n}.` : zw ? 'Zwei Werwölfe: Du musst eine Karte nehmen.' : 'Nimm eine Karte oder bleib Dieb.'}</p>${gross('tu', L.pick >= 0 ? 'cards' : 'eyex', L.pick >= 0 ? 'Tauschen' : 'Behalten', '', zw && !(L.pick >= 0) ? 'disabled' : '')}`); }
+    if (t === 'frei') return leiste(`${kopf('Seherin', 'Du bist wach')}<p class="txt">Der Sprecher hat dich geweckt.</p>`); return '';
+  }
+  // Tag
+  const v = R.pub.vote, off = Object.entries(auf()).map(([u, x]) => `${esc(nam(u))}: ${{ jaeger: 'schießt', erbe: 'bestimmt Nachfolger', stich: 'entscheidet' }[x] || x}`).join(', '); const uhr = `<div class="uhr" id="uhr">${rest()}</div>`; const alleN = lebend().length, ab2 = Object.keys(R.votes).filter((u) => !tot()[u]).length;
+  if (bin()) { const sg = R.sec ? sieger(Object.fromEntries(Object.entries(R.sec.rollen || {}).filter(([u]) => R.players[u] || tot()[u])), tot(), R.sec.love) : null;
+    return leiste(`${kopf('sun', `Tag ${R.pub.round}`)}${uhr}${knopf('zeit', 'plus', 'Eine Minute mehr')}<p class="txt">${off || (v?.open ? `${v.kind === 'cap' ? 'Hauptmann-Wahl' : 'Abstimmung'}: ${ab2} von ${alleN}` : sg ? { dorf: 'Alle Werwölfe sind tot!', wolf: 'Die Werwölfe haben die Mehrheit!', liebe: 'Nur das Liebespaar lebt noch!', niemand: 'Niemand lebt mehr.' }[sg] : 'Das Dorf diskutiert.')}</p>${off ? '' : v?.open ? gross('zaehlen', 'ok', 'Auszählen') : sg ? gross('ende', 'Hauptmann', 'Spiel beenden', '', `data-v="${sg}"`) : `${R.cfg.rollen.Hauptmann && !R.pub.cap ? gross('wahlcap', 'Hauptmann', 'Hauptmann', 'leer') : ''}${gross('wahltag', 'hand', 'Abstimmen')}${gross('nacht', 'moon', 'Nacht', 'leer')}`}`); }
+  const meine = R.votes[ich]; return leiste(`${kopf(tt ? 'skull' : 'sun', tt ? 'Du bist tot' : `Tag ${R.pub.round}`)}${uhr}<p class="txt">${tt ? 'Nur andere Tote hören dich.' : v?.open ? (v.kind === 'cap' ? (meine ? `Deine Wahl: ${esc(nam(meine))}` : 'Wer soll Hauptmann werden?') : meine ? `Du verdächtigst ${esc(nam(meine))}.` : 'Wer ist ein Werwolf? Tippe auf eine Karte.') : 'Diskutiert, wer ein Werwolf ist.'}</p>${zeig}`);
+}
+function mitteHtml() {
+  if (!L.raum) return `<div class="start auf"><h1>Werwölfe</h1><div class="vor"><div class="qu">${bild('Dorfbewohner')}<video id="vorschau" autoplay playsinline muted ${L.cam ? '' : 'hidden'}></video></div><div style="display:flex;flex-direction:column;gap:1rem">${knopf('mic', L.mic ? 'mic' : 'micx', L.mic ? 'Mikrofon ausschalten' : 'Mikrofon einschalten', L.mic ? '' : 'aus')}${knopf('cam', L.cam ? 'cam' : 'camx', L.cam ? 'Kamera ausschalten' : 'Kamera einschalten', L.cam ? '' : 'aus')}</div></div><label class="ein" title="Dein Name">${ic('user')}<span class="vs">Dein Name</span><input id="name" maxlength="14" placeholder="Dein Name" autocomplete="off"></label><label class="ein" title="Raum-Code">${ic('key')}<span class="vs">Raum-Code</span><input id="code" class="code" maxlength="5" placeholder="Code" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:.9rem;width:100%">${gross('rein', 'go', L.laedt ? 'Moment …' : 'Beitreten', '', `style="flex:1" ${L.laedt ? 'disabled' : ''}`)}${gross('neuraum', 'plus', 'Neu', 'leer', L.laedt ? 'disabled title="Neue Lobby erstellen"' : 'title="Neue Lobby erstellen"')}</div></div>`;
+  if (!R.pub || !R.cfg) return ''; const p = pp(), d = R.priv.data || {}, n = R.pub.news;
+  if (p === 'lobby') return lobbyHtml();
+  if (L.zeig && R.priv.role && !schlaeft()) return `<div class="news" data-a="zeig" style="cursor:pointer"><div class="nk farbe" style="--f:${ROLLEN[R.priv.role].f}"><div class="q"><div class="seite" style="border-color:var(--f)">${bild(R.priv.role)}</div></div><h2>${ROLLEN[R.priv.role].n}</h2></div></div>`;
+  if (p === 'karte') { if (bin()) return `<div class="schlaf" style="pointer-events:auto"><div class="aug" style="width:auto;height:auto;color:var(--acc)">${ic('cards')}</div><h1>Karten sind verteilt</h1><p class="txt" style="flex:none">Jeder sieht jetzt nur seine eigene Karte.</p>${gross('nacht', 'moon', 'Nacht beginnt')}</div>`;
+    const r = R.priv.role; if (!r) return ''; return `<svg class="strahl ${L.um ? 'an' : ''}" viewBox="-300 -300 600 600" aria-hidden="true"><g fill="${ROLLEN[r].f}" opacity=".3">${[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => `<path d="M0 0L-26 -300H26Z" transform="rotate(${a})"/>`).join('')}</g></svg><button type="button" class="gk auf ${L.um ? 'um' : ''}" data-a="um" aria-label="Karte umdrehen" style="--f:${ROLLEN[r].f}"><div class="dreh"><div class="seite">${bild('back')}</div><div class="seite hin">${bild(r)}</div></div></button><div class="unter">${L.um ? `<h1 class="auf">${ROLLEN[r].n}</h1><p>Warte, bis der Sprecher die Nacht beginnt.</p>` : `<div class="r" style="width:4.6rem;height:4.6rem;animation:schweb 2s infinite">${ic('hand')}</div>`}</div>`; }
+  if (p === 'morgen') return newsHtml(n, bin() ? gross('tag', 'sun', 'Tag beginnt') : '');
+  if (n && p !== 'nacht' && p !== 'ende' && Date.now() < L.newsBis) return newsHtml(n, '');
+  if (schlaeft()) return `<div class="schlaf auf">${ic('eyex').replace('"ic"', '"ic aug"')}<h1>Du schläfst</h1><div style="display:flex;gap:1.3rem">${ic('micx')}${ic('camx')}</div></div>`;
+  if (wach() && R.priv.task === 'maedchen') return `<div class="packs">${Object.keys(d.pack || {}).map((u) => `<div class="sch" data-w="${u}"><svg viewBox="0 0 200 200"><path d="M62 88L94 100C86 112 66 108 62 88ZM138 88L106 100C114 112 134 108 138 88Z" fill="#ffdf4d"/></svg></div>`).join('')}</div><div class="unter" style="z-index:9"><h1 style="font-size:2.8rem">Kleines Mädchen</h1><p style="font-size:1.3rem">${L.blinzel ? 'Du siehst nur Umrisse.' : 'Blinzle vorsichtig, die Wölfe können es merken.'}</p>${gross('blinzel', L.blinzel ? 'eyex' : 'Seherin', L.blinzel ? 'Augen zu' : 'Blinzeln')}</div>`;
+  if (wach() && R.priv.task === 'dieb') return `<div class="zwei">${(d.mitte || []).map((r, i) => `<div class="${L.pick === i ? 'an' : ''}"><button type="button" class="karte" data-a="pick" data-v="${i}" style="--f:${ROLLEN[r].f}" aria-label="${ROLLEN[r].n} nehmen">${bild(r)}</button><h2>${ROLLEN[r].n}</h2></div>`).join('')}</div>`; return '';
+}
+function newsHtml(n, k) { const l = n?.liste || []; const cap = n?.kind === 'cap'; return `<div class="news">${l.length ? `<h1>${cap ? 'Neuer Hauptmann' : n.kind === 'nacht' ? 'In der Nacht gestorben' : n.kind === 'jaeger' ? 'Der Jäger hat geschossen' : 'Das Dorf hat entschieden'}</h1><div class="reihe">${l.map((x) => `<div class="nk ${cap ? 'farbe' : ''}"><div class="q"><div class="dreh"><div class="seite">${bild('Dorfbewohner')}</div><div class="seite hin">${bild(x.r)}</div></div></div><h2>${esc(nam(x.u))}</h2><p style="font-size:1.4rem;font-weight:700">${ROLLEN[x.r].n}</p></div>`).join('')}</div>` : `<div style="color:var(--acc)">${ic('sun').replace('"ic"', '"ic" style="width:9rem;height:9rem"')}</div><h1>Niemand ist gestorben</h1>`}${k}</div>`; }
+function lobbyHtml() {
+  const c = R.cfg, sp = spieler().filter((u) => R.players[u].on !== false).length, kl = kartenListe(c, sp), h = bin(), dis = h ? '' : 'disabled'; const z = (a, w, t, i) => `<span class="z" title="${t}">${ic(i)}${t}<span class="zahl">${h ? knopf(a + '-', 'minus', t + ' weniger') : ''}<b>${w}</b>${h ? knopf(a + '+', 'plus', t + ' mehr') : ''}</span></span>`;
+  const rl = ['Seherin', 'Hexe', 'Jaeger', 'Amor', 'Maedchen', 'Dieb', 'Hauptmann'];
+  return `<div class="lob pan auf"><div style="display:flex;align-items:center;gap:.8rem"><span style="color:var(--acc)">${ic('key')}</span><b style="font-size:2.3rem;letter-spacing:.35rem;flex:1;line-height:1.1" id="raumcode">${L.raum}</b><span style="display:flex;gap:.4rem;align-items:center;font-weight:800;font-size:1.4rem">${ic('users')}${spieler().length}/${MAX}</span>${knopf('kopie', 'copy', 'Einladungs-Link kopieren')}</div>
+<div class="rol"><div><div class="karte" style="--f:${ROLLEN.Werwolf.f}">${bild('Werwolf')}</div><span class="zahl">${h ? knopf('w-', 'minus', 'Weniger Werwölfe') : ''}<b>${c.woelfe}</b>${h ? knopf('w+', 'plus', 'Mehr Werwölfe') : ''}</span></div><div title="Dorfbewohner füllen automatisch auf"><div class="karte ${kl.dorf > 0 ? '' : 'aus'}" style="--f:${ROLLEN.Dorfbewohner.f}">${bild('Dorfbewohner')}</div><span class="zahl"><b>${Math.max(0, kl.dorf)}</b></span></div>${rl.map((r) => `<div><button type="button" class="karte ${c.rollen[r] ? '' : 'aus'}" style="--f:${ROLLEN[r].f}" data-a="rolle" data-v="${r}" ${dis} aria-pressed="${!!c.rollen[r]}" title="${ROLLEN[r].n}">${bild(r)}</button>${ROLLEN[r].n}</div>`).join('')}</div>
+<div class="kas"><button type="button" class="r kl ${c.chat ? 'an' : 'aus'}" data-a="chatum" ${dis} title="Wolf-Chat ${c.chat ? 'an' : 'aus'}" aria-label="Wolf-Chat ${c.chat ? 'ausschalten' : 'einschalten'}">${ic(c.chat ? 'chat' : 'chatx')}</button><b>Wolf-Chat</b>${c.chat ? z('mm', c.mm, 'Nachrichten', 'chat') + z('mc', c.mc, 'Zeichen', 'abc') : ''}</div>
+<div class="kas"><button type="button" class="r kl ${c.tag ? 'an' : 'aus'}" data-a="tagum" ${dis} title="Kameras am Tag ${c.tag ? 'erlaubt' : 'aus'}" aria-label="Kameras am Tag ${c.tag ? 'verbieten' : 'erlauben'}">${ic(c.tag ? 'cam' : 'camx')}</button><b>Kamera am Tag</b>${z('min', c.min || 5, 'Minuten', 'time')}</div>
+<div style="margin-top:auto;display:flex;align-items:center;gap:1rem">${h ? `<p style="flex:1;font-weight:700">${kl.ok ? 'Du bist der Sprecher.' : sp < 3 ? 'Mindestens 3 Spieler und du als Sprecher.' : kl.dorf < 0 ? 'Zu viele Rollen für so wenige Spieler.' : 'Zu viele Werwölfe.'}</p>${gross('start', 'cards', 'Start', '', kl.ok ? '' : 'disabled')}` : `<p style="flex:1;font-weight:700">Sprecher ist ${esc(nam(R.host))}. Gleich geht es los.</p>`}</div></div>`;
+}
+let chatDa = false;
+function chatMalen() {
+  const el = $('#chat'), z = !!L.raum && R.cfg?.chat && pp() === 'nacht' && !tot()[ich] && ((R.priv.task === 'wolf') || (bin() && R.sec?.step === 'wolf')); el.hidden = !z; if (!z) { chatDa = false; el.innerHTML = ''; return; }
+  if (!chatDa) { chatDa = true; el.className = 'pan auf'; el.innerHTML = `<div class="kf">${ic('chat')}<span>Wolf-Chat</span><span class="z"></span></div><div class="ms"></div>${bin() ? '' : `<form>${''}<label class="vs" for="wt">Nachricht</label><input id="wt" autocomplete="off" placeholder="Nachricht"><button class="r" title="Senden" aria-label="Senden">${ic('send')}</button></form><div class="fu"><span>${ic('chat')}<i class="rn" style="font-style:normal"></i></span><span>${ic('abc')}<i class="rz" style="font-style:normal"></i></span></div>`}`; el.querySelector('form')?.addEventListener('submit', (e) => { e.preventDefault(); chatSenden(); }); el.querySelector('input')?.addEventListener('input', chatMalen); }
+  const r = R.wchat['r' + R.pub.round] || {}; const ms = Object.entries(r).flatMap(([u, m]) => Object.values(m).map((x) => ({ u, ...x }))).sort((a, b) => a.t - b.t); const box = el.querySelector('.ms'), h = ms.map((m) => `<div class="${m.u === ich ? 'i' : ''}"><b>${esc(nam(m.u))}</b>${esc(m.x)}</div>`).join(''); if (box._h !== h) { box._h = h; box.innerHTML = h; box.scrollTop = 1e6; }
+  if (bin()) return; const n = Object.keys(r[ich] || {}).length, i = el.querySelector('input'), rest2 = Math.max(0, R.cfg.mm - n); i.maxLength = R.cfg.mc; i.disabled = !rest2; i.placeholder = rest2 ? 'Nachricht' : 'Limit erreicht'; el.querySelector('.rn').textContent = `noch ${rest2}`; el.querySelector('.rz').textContent = `${i.value.length} / ${R.cfg.mc}`;
+}
+function chatSenden() { const i = $('#wt'), t = i.value.trim().slice(0, R.cfg.mc); if (!t) return; const n = Object.keys(R.wchat['r' + R.pub.round]?.[ich] || {}).length; if (n >= R.cfg.mm) return; i.value = ''; fb.set(pfad(`wchat/r${R.pub.round}/${ich}/m${n}`), { i: n, x: t, t: fb.serverTimestamp() }).catch(() => melde('Nachricht wurde nicht gesendet.')); }
+function malen() {
+  document.body.classList.toggle('tag', !!L.raum && ['morgen', 'tag', 'ende'].includes(pp()));
+  const alt = { n: $('#name') === document.activeElement, c: $('#code') === document.activeElement }; const m = $('#mitte'), h = mitteHtml(); const gl = m._h === h; if (!gl) { const klassen = m._art; m._art = (h.match(/class="([a-z]+)/) || [])[1]; setz(m, h); if (klassen === m._art) m.querySelectorAll('.auf').forEach((x) => x.classList.remove('auf')); }
+  if (!L.raum) { const n = $('#name'), c = $('#code'); if (n.value !== L.name) n.value = L.name; if (c.value !== L.code) c.value = L.code; if (!gl) { if (alt.n) n.focus(); if (alt.c) c.focus(); } const v = $('#vorschau'); if (v && v.srcObject !== medien.eigen) v.srcObject = medien.eigen || null; }
+  const le = $('#leiste'), lh = leisteHtml().replace(/(id="uhr">)[^<]*/, '$1'); if (le._h !== lh) { const erst = !le._h; setz(le, lh); if (!erst) le.firstElementChild?.style.setProperty('animation', 'none'); } uhrMalen(); chatMalen(); kachelnMalen();
+  const li = $('#lider'), g = wach() && R.priv.task === 'maedchen'; li.className = schlaeft() ? 'zu' : g ? (L.blinzel ? 'zu' : 'zu ganz') : ''; document.querySelector('.packs')?.classList.toggle('auf2', !!L.blinzel);
+  document.querySelectorAll('.sch').forEach((x) => { const s = stroeme.get(x.dataset.w); if (s && R.players[x.dataset.w]?.cam && !x.querySelector('video')) { const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = s; x.prepend(v); } });
+  setz($('#oben'), `${L.raum ? knopf('raus', 'leave', 'Raum verlassen') : ''}${knopf('ton', klang.an ? 'snd' : 'sndx', klang.an ? 'Musik ausschalten' : 'Musik einschalten')}<input type="range" id="vol" min="0" max="60" value="${Math.round(klang.vol * 100)}" aria-label="Lautstärke der Musik" title="Lautstärke der Musik">${L.raum ? knopf('mic', L.mic && medien.ton ? 'mic' : 'micx', L.mic && medien.ton ? 'Mikrofon ausschalten' : 'Mikrofon einschalten', L.mic && medien.ton ? '' : 'aus') + knopf('cam', L.cam ? 'cam' : 'camx', L.cam ? 'Kamera ausschalten' : 'Kamera einschalten', L.cam ? '' : 'aus') : ''}${knopf('geraete', 'set', 'Mikrofon und Kamera auswählen')}`);
+}
+function uhrMalen() { const u = $('#uhr'); if (!u || !R.pub) return; const t = rest(); if (u.textContent !== t) u.textContent = t; u.classList.toggle('knapp', (R.pub.tEnd || 0) - jetzt() < 30000); }
+setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lage(); for (const [u, k] of kach) k.el.classList.toggle('redet', u !== ich && netz.laut(u) > 0.02 && darfEmpfangen(p, ich, u).ton); }, 300); setInterval(() => { if (R.priv.data?.merk) malen(); }, 2000);
+
+// ---------- Klicks
+const tue = (x) => fb.set(pfad(`act/${ich}`), { task: R.priv.task, ...x }).catch(() => melde('Das hat nicht geklappt.'));
+const K = {
+  mic: micUm, cam: camUm, rein: () => rein(false), neuraum: () => rein(true),
+  raus() { dialog(`<h1>Raum verlassen?</h1><p>${bin() ? 'Du bist der Sprecher. Der Raum wird für alle geschlossen.' : 'Mitten in der Runde kommst du mit dem Code wieder rein, solange dieser Tab offen bleibt.'}</p><div class="kn">${gross('rausja', 'leave', 'Verlassen', 'rot')}${gross('zu', 'x', 'Bleiben', 'leer')}</div>`); }, rausja() { K.zu(); verlassen(); }, zu() { $('#dialog').hidden = true; },
+  async geraete() { let g = []; try { g = await navigator.mediaDevices.enumerateDevices(); } catch { /* leer */ } const o = (k, w) => g.filter((x) => x.kind === k).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === w ? 'selected' : ''}>${esc(x.label || `Gerät ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>'; dialog(`<h1>Geräte</h1><label>Mikrofon<select id="dton">${o('audioinput', medien.ton?.getSettings().deviceId)}</select></label><label>Kamera<select id="dbild">${o('videoinput', medien.bild?.getSettings().deviceId)}</select></label><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`); },
+  ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
+  kopie() { const l = `${location.origin}${location.pathname}#${L.raum}`; navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
+  rolle: (e) => H.cfg(`rollen/${e.v}`, !R.cfg.rollen[e.v]), 'w-': () => H.cfg('woelfe', Math.max(1, R.cfg.woelfe - 1)), 'w+': () => H.cfg('woelfe', Math.min(6, R.cfg.woelfe + 1)), chatum: () => H.cfg('chat', !R.cfg.chat), tagum: () => H.cfg('tag', !R.cfg.tag),
+  'mm-': () => H.cfg('mm', Math.max(1, R.cfg.mm - 1)), 'mm+': () => H.cfg('mm', Math.min(20, R.cfg.mm + 1)), 'mc-': () => H.cfg('mc', Math.max(10, R.cfg.mc - 10)), 'mc+': () => H.cfg('mc', Math.min(200, R.cfg.mc + 10)), 'min-': () => H.cfg('min', Math.max(1, (R.cfg.min || 5) - 1)), 'min+': () => H.cfg('min', Math.min(20, (R.cfg.min || 5) + 1)),
+  start: H.start, nacht: H.nacht, morgen: H.morgen, tag: H.tag, zeit: H.zeit, wahlcap: () => H.wahl('cap'), wahltag: () => H.wahl('tag'), zaehlen: H.zaehlen, neu: H.neu, ende: (e) => H.ende(e.v), schritt: (e) => H.schritt(e.v),
+  menu(e) { L.menu = L.menu === e.u ? null : e.u; L.frage = null; }, modc: (e) => H.mod(e.u, 'c'), modm: (e) => H.mod(e.u, 'm'), kick(e) { if (L.frage === e.u) { L.menu = L.frage = null; H.kick(e.u); } else L.frage = e.u; }, geben(e) { L.menu = null; schreib({ [`pub/mod/${e.u}`]: null }).then(() => fb.set(pfad('host'), e.u)); },
+  um() { if (!L.um) { L.um = true; klang.sfx('flip'); } else L.um = false; }, zeig() { L.zeig = !L.zeig; clearTimeout(K.zt); if (L.zeig) K.zt = setTimeout(() => { L.zeig = false; malen(); }, 4000); },
+  pick(e) { const i = +e.v; L.pick = L.pick === i ? -1 : i; }, heil() { L.heil = !L.heil; }, gift() { L.gift = !L.gift; L.sel = []; }, blinzel() { L.blinzel = !L.blinzel; if (L.blinzel) tue({ peek: Date.now() }); }, fertig: () => tue({ ok: true }), nix: () => tue({ u: null, k: true }),
+  tu() { const t = R.priv.task, s = L.sel[0]; if (t === 'amor') tue({ love: L.sel }); else if (t === 'wolf') { L.fest = true; tue({ v: s, ok: true }); } else if (t === 'hexe') tue({ ok: true, heil: !!L.heil, gift: L.gift ? s : null }); else if (t === 'dieb') { tue({ ok: true, pick: L.pick ?? -1 }); L.pick = -1; } else tue({ u: s }); },
+  kachel(e) { const u = e.u; if (!waehlbar(u)) return; const t = R.priv.task; if (bin()) { H.einzeln(u); return; } if (t === 'seherin') { L.klick = true; tue({ look: u }); return; } if (t === 'amor') { L.sel = L.sel.includes(u) ? L.sel.filter((x) => x !== u) : [...L.sel, u].slice(-2); return; } if (t === 'wolf') { L.sel = [u]; L.fest = false; tue({ v: u }); return; } if (t) { L.sel = L.sel[0] === u ? [] : [u]; return; } if (R.pub.vote?.open) fb.set(pfad(`votes/${ich}`), R.votes[ich] === u ? null : u).catch(() => melde('Deine Stimme wurde nicht gezählt.')); },
+};
+function dialog(h) { const d = $('#dialog'); d.innerHTML = `<div class="pan" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button,select')?.focus(); }
+document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { K.zu(); return; } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
+document.addEventListener('input', (e) => { if (e.target.id === 'name') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } if (e.target.id === 'vol') klang.laut(e.target.value / 100); });
+document.addEventListener('change', async (e) => { if (e.target.id === 'dton') { medien.tonId = e.target.value; await tonHolen(); sagen(); } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { K.zu(); L.menu = null; malen(); } if (e.key === 'Enter' && (e.target.id === 'name' || e.target.id === 'code')) rein(false); });
+addEventListener('resize', malen); L.code = (location.hash.slice(1) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); malen();
+if (location.hostname === 'localhost') window.__t = { L, get R() { return R; }, get netz() { return netz; }, get ich() { return ich; }, kach };
