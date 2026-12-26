@@ -1,5 +1,5 @@
 // Morgen- und Abendmusik sowie die Extra-Geräusche sind eigene Dateien (musik/, klang/). Alles andere entsteht direkt im Browser.
-import { effekt } from './effekte.js?v=21';
+import { effekt } from './effekte.js?v=22';
 // Welche Stücke zu welcher Stimmung gehören. Jede Runde kommt ein anderes, alle im Raum hören dasselbe.
 const MUSIK = { tag: ['licht', 'markt', 'nebel', 'brunnen', 'aufbruch', 'hirte'], nacht: ['blutmond', 'schritte', 'spieluhr', 'rudel'] };
 const mischen = (l, s) => { l = [...l]; let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = l.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -29,6 +29,7 @@ o.connect(l); l.connect(e); e.connect(g); o.start(t); o.stop(t + dur + 0.05);
 }
 hiss(g, vol, dur, freq, q) { const A = this.A, t = A.currentTime + 0.01, s = A.createBufferSource(), b = A.createBiquadFilter(), e = A.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.setValueAtTime(freq, t); b.frequency.exponentialRampToValueAtTime(freq * 2.4, t + dur); b.Q.value = q; e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4); e.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b); b.connect(e); e.connect(g); s.start(t); s.stop(t + dur); }
 sfx(k) {
+if (this.stumm || (this.ruhig && k !== 'swish')) return;
 if (!this.ctx() || !this.volG) return; this.fx(); if (!this.klein) { this.klein = this.A.createGain(); this.klein.gain.value = 0.3; this.klein.connect(this.gg); } const g = this.klein;
 if (k === 'swish') this.datei('uebergang', 0.7);
 if (k === 'flip') { this.hiss(g, 0.4, 0.35, 900, 0.7); [69, 76, 81].forEach((n, i) => setTimeout( () => this.tone(g, n, 0.12, 1.6, 'sine'), 500 + i * 90)); }
@@ -36,14 +37,14 @@ if (k === 'tap') this.tone(g, 62, 0.12, 0.25, 'triangle');
 if (k === 'kick') { this.tone(g, 40, 0.5, 0.5, 'sine', 28, 26); this.hiss(g, 0.3, 0.4, 200, 0.6); }
 }
 // Geräusch, das der Sprecher auslöst: unabhängig vom Musik-Schalter
-geraeusch(n, v) { const A = this.ctx(); if (!A) return; if (n.startsWith('k:')) { this.datei(n.slice(2), v); return; } const g = A.createGain(); g.gain.value = v; g.connect(this.fx()); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
+geraeusch(n, v) { if (this.stumm) return; const A = this.ctx(); if (!A) return; if (n.startsWith('k:')) { this.datei(n.slice(2), v); return; } const g = A.createGain(); g.gain.value = v; g.connect(this.fx()); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
 // Begrenzer, damit nichts übersteuert
 fx() { if (!this.lim) { const c = this.lim = this.A.createDynamicsCompressor(); c.threshold.value = -3; c.knee.value = 3; c.ratio.value = 16; c.attack.value = 0.002; c.release.value = 0.1; c.connect(this.A.destination); this.gg = this.A.createGain(); this.gg.gain.value = this.volG; this.gg.connect(c); this.sg = this.A.createGain(); this.sg.gain.value = this.volS; this.sg.connect(c); } return this.gg; }
 // Aufnahme des automatischen Sprechers aus stimme/. Die Musik wird solange leiser.
-async stimme(n) { const A = this.ctx(); if (!A) return; const nr = this.stNr = (this.stNr || 0) + 1, b = await this.laden(n, 'stimme'); if (!b || nr !== this.stNr) return; this.fx(); this.st?.stop(); const s = this.st = A.createBufferSource(); s.buffer = b; s.connect(this.sg); const d = this.duck.gain; d.setTargetAtTime(this.volS ? 0.3 : 1, A.currentTime, 0.15); s.onended = () => { if (this.st === s) { this.st = null; d.setTargetAtTime(1, A.currentTime, 0.5); } }; s.start(A.currentTime + 0.08); }
+async stimme(n) { if (this.stumm) return; const A = this.ctx(); if (!A) return; const nr = this.stNr = (this.stNr || 0) + 1, b = await this.laden(n, 'stimme'); if (!b || nr !== this.stNr) return; this.fx(); this.st?.stop(); const s = this.st = A.createBufferSource(); s.buffer = b; s.connect(this.sg); const d = this.duck.gain; d.setTargetAtTime(this.volS ? 0.3 : 1, A.currentTime, 0.15); s.onended = () => { if (this.st === s) { this.st = null; d.setTargetAtTime(1, A.currentTime, 0.5); } }; s.start(A.currentTime + 0.08); }
 schweig() { this.stNr = (this.stNr || 0) + 1; try { this.st?.stop(); } catch { /* egal */ } }
 // Extra-Geräusche aus klang/: einmal laden, dann im Speicher behalten
-laden(n, ort = 'klang') { const d = this.dateien ||= {}, k = `${ort}/${n}`; return d[k] ||= fetch(`${k}.mp3?v=21`).then((a) => { if (!a.ok) throw new Error(a.status); return a.arrayBuffer(); }).then((b) => this.A.decodeAudioData(b)).catch((e) => { delete d[k]; console.warn('Geräusch', k, e); return null; }); }
+laden(n, ort = 'klang') { const d = this.dateien ||= {}, k = `${ort}/${n}`; return d[k] ||= fetch(`${k}.mp3?v=22`).then((a) => { if (!a.ok) throw new Error(a.status); return a.arrayBuffer(); }).then((b) => this.A.decodeAudioData(b)).catch((e) => { delete d[k]; console.warn('Geräusch', k, e); return null; }); }
 async datei(n, v) { const A = this.A, nr = this.stopNr; const b = await this.laden(n); if (!b || nr !== this.stopNr) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(this.fx()); (this.gs ||= new Set()).add(g); s.onended = () => { g.disconnect(); this.gs.delete(g); }; s.start(); }
 still() { this.stopNr = (this.stopNr || 0) + 1; for (const g of this.gs || []) g.gain.setTargetAtTime(0, this.A.currentTime, 0.05); }
 // Spielt das Stück der Runde. Nach einer Unterbrechung geht es an derselben Stelle weiter, am Ende folgt das nächste.
@@ -58,6 +59,7 @@ me.merken = () => { p.t = Math.max(0, A.currentTime - los); }; s.onended = () =>
 }
 hush() { const o = this.grp; this.grp = null; if (!o) return; o.merken?.(); clearInterval(o.t); const t = this.A.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setValueAtTime(Math.max(o.g.gain.value, 0.0001), t); o.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4); setTimeout(() => { o.n.forEach((x) => { try { x.stop(); } catch (e) {} }); o.g.disconnect(); }, 1600); }
 play(m, raum = '', runde = 1) {
+if (this.stumm) { this.hush(); return; }
 const A = this.ctx(); if (!A || (this.grp && this.grp.m === m)) return; this.hush(); if (MUSIK[m]) { this.stueck(m, raum, runde); return; }
 const K = 1, T = 'sine', V = 'C', t0 = A.currentTime, g = A.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(1, t0 + 2.2); g.connect(this.bus);
 const S = {
