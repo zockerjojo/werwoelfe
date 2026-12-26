@@ -25,11 +25,15 @@ export const TEXTE = {
   22: { t: 'Die Werwölfe haben gewonnen. Das Dorf gehört jetzt ihnen.', da: [] },
   23: { t: 'Nur die Liebenden sind noch am Leben. Die Liebe hat gewonnen.', da: [] },
   24: { t: 'Niemand hat überlebt. Im Dorf ist es still geworden.', da: [] },
+  // 25 bis 34 sind schon als Texte vergeben und kommen mit den Aufnahmen dazu
+  35: { t: 'Die Verliebten erwachen. Schaut euch tief in die Augen.', da: [] },
+  36: { t: 'Die Verliebten träumen voneinander und schlafen wieder ein.', da: [] },
+  37: { t: 'Nur noch ein Werwolf ist übrig. Doch der Jäger hat ihn schon im Visier. Das Dorf hat gewonnen!', da: [] },
 };
-export const WACH = { dieb: 12, amor: 14, seherin: 3, wolf: 5, hexe: 7 }, SCHLAF = { dieb: 13, amor: 15, seherin: 4, wolf: 6, hexe: 11 };
-export const SIEG = { dorf: 21, wolf: 22, liebe: 23, niemand: 24 };
+export const WACH = { dieb: 12, amor: 14, liebe: 35, seherin: 3, wolf: 5, hexe: 7 }, SCHLAF = { dieb: 13, amor: 15, liebe: 36, seherin: 4, wolf: 6, hexe: 11 };
+export const SIEG = { dorf: 21, jaeger: 37, wolf: 22, liebe: 23, niemand: 24 };
 // Welche Geräusche an welcher Stelle passen, und wie oft (0 bis 1). Nichts davon verrät, was jemand gerade tut.
 export const ATMO = {
-  nacht: [0.7, ['k:eule', 'k:wind', 'k:uhr', 'k:donner']], seherin: [0.35, ['seherin2']], wolf: [0.65, ['k:wolf', 'k:herz', 'k:fluester']], hexe: [0.5, ['k:blubb', 'k:lache']],
+  nacht: [0.7, ['k:eule', 'k:wind', 'k:uhr', 'k:donner']], liebe: [0.5, ['amor1']], seherin: [0.35, ['seherin2']], wolf: [0.65, ['k:wolf', 'k:herz', 'k:fluester']], hexe: [0.5, ['k:blubb', 'k:lache']],
   tote: [0.6, ['k:kraehe', 'k:dun']], tag: [0.6, ['k:tuer', 'k:kraehe', 'k:wind', 'k:klopf']], wahl: [0.5, ['k:dun', 'k:herz']],
 };

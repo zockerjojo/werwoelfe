@@ -1,18 +1,19 @@
 // Spielregeln ohne Oberfläche und ohne Firebase, damit sie einzeln testbar sind.
 export const ROLLEN = {
   Werwolf: { n: 'Werwolf', t: 'Wacht nachts mit den anderen Wölfen auf und wählt mit ihnen ein Opfer. Am Tag tust du so, als wärst du harmlos.', f: '#ff6a5c' }, Seherin: { n: 'Seherin', t: 'Jede Nacht darfst du die Karte eines Mitspielers ansehen.', f: '#b39bff' }, Hexe: { n: 'Hexe', t: 'Du hast Heiltränke und Gifttränke. Heilen rettet das Opfer der Wölfe, Gift tötet jemanden.', f: '#46d18b' },
-  Jaeger: { n: 'Jäger', t: 'Wenn du stirbst, darfst du sofort noch jemanden mitnehmen.', f: '#ffa640' }, Amor: { n: 'Amor', t: 'In der ersten Nacht machst du zwei Spieler verliebt. Stirbt einer von beiden, stirbt der andere auch.', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', t: 'Du darfst heimlich blinzeln, während die Wölfe wach sind. Pass auf, dass sie es nicht merken.', f: '#7ee0e6' },
+  Jaeger: { n: 'Jäger', t: 'Wenn du stirbst, darfst du sofort noch jemanden mitnehmen.', f: '#ffa640' }, Amor: { n: 'Amor', t: 'In der ersten Nacht machst du zwei Spieler verliebt. Stirbt einer von beiden, stirbt der andere auch. Du siehst immer, wer die beiden sind.', f: '#ff86bf' }, Maedchen: { n: 'Kleines Mädchen', t: 'Du darfst heimlich blinzeln, während die Wölfe wach sind. Pass auf, dass sie es nicht merken.', f: '#7ee0e6' },
   Dieb: { n: 'Dieb', t: 'In der ersten Nacht darfst du deine Karte gegen eine von zwei Karten aus der Mitte tauschen.', f: '#d7e07a' }, Hauptmann: { n: 'Hauptmann', t: 'Wird vom Dorf gewählt. Seine Stimme zählt doppelt, und bei Gleichstand entscheidet er.', f: '#ffd24a' }, Dorfbewohner: { n: 'Dorfbewohner', t: 'Du hast keine Sonderkraft. Finde am Tag heraus, wer die Werwölfe sind, und stimme gegen sie.', f: '#6cb8ff' },
 };
 export const SCHRITTE = [
   { id: 'dieb', r: 'Dieb', nur1: true },
   { id: 'amor', r: 'Amor', nur1: true },
+  { id: 'liebe', r: 'Amor', nur1: true }, // weckt die zwei Verliebten, nicht Amor
   { id: 'seherin', r: 'Seherin' },
   { id: 'wolf', r: 'Werwolf' },
   { id: 'hexe', r: 'Hexe' },
 ];
 export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
-export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, heil: 1, gift: 1, hexlaut: false, laut: 70, mm: 2, mc: 10, min: 5, auto: false, tisch: false, mikaus: false, einton: false };
+export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, heil: 1, gift: 1, hexlaut: false, laut: 70, mm: 2, mc: 10, min: 5, auto: false, tisch: false, mikaus: false, einton: false, nurwolf: false, jsieg: false };
 
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }
@@ -52,11 +53,12 @@ export function mitLiebe(liste, liebe, tot) {
   return alle;
 }
 // weiter = auch bei Überzahl der Wölfe weiterspielen, bis nur noch Wölfe leben
-export function sieger(rollen, tot, liebe, weiter = false) {
+// jsieg = Jäger und noch einer vom Dorf gegen den letzten Werwolf: Das Dorf gewinnt ('jaeger'), außer der Wolf gehört zum Liebespaar
+export function sieger(rollen, tot, liebe, weiter = false, jsieg = false) {
   const leb = Object.keys(rollen).filter((u) => !tot[u]); const w = leb.filter((u) => rollen[u] === 'Werwolf');
   if (!leb.length) return 'niemand';
   if (liebe && leb.length === 2 && liebe.every((u) => leb.includes(u)) && w.length === 1) return 'liebe';
-  if (!w.length) return 'dorf'; if (weiter ? w.length === leb.length : w.length * 2 >= leb.length) return 'wolf'; return null;
+  if (!w.length) return 'dorf'; if (jsieg && leb.length === 3 && w.length === 1 && leb.some((u) => rollen[u] === 'Jaeger') && !(liebe && liebe.includes(w[0]) && liebe.every((u) => leb.includes(u)))) return 'jaeger'; if (weiter ? w.length === leb.length : w.length * 2 >= leb.length) return 'wolf'; return null;
 }
 // Wer darf wem Ton und Bild schicken? p = { phase, tag(Kamera erlaubt), host, tot, ich:{task,pack,auch}, mod }
 export function darfSenden(p, ich, an) {
@@ -66,7 +68,7 @@ export function darfSenden(p, ich, an) {
   // Sprecher: Kamera immer für alle. Flüstern (leise): nachts hören ihn nur die, die wach sind.
   if (host) { ton = !(nacht && p.leise) || !!(p.auf || {})[an]; bild = true; }
   else if (p.phase === 'lobby' || p.phase === 'ende') { ton = true; bild = true; }
-  else { ton = totI ? totA : !nacht; bild = an === p.host || (nacht ? wolf && ((p.ich.pack || {})[an] || p.ich.auch === an) : p.tag); }
+  else { ton = totI ? totA : !nacht; bild = an === p.host || (nacht ? (wolf && ((p.ich.pack || {})[an] || p.ich.auch === an)) || (!totI && p.ich.task === 'liebe' && p.ich.love === an) : p.tag); }
   return { ton: !!ton && !m.m && !p.mikaus, bild: !!bild && !m.c };
 }
 // Wen darf ich gerade sehen und hören?
@@ -75,6 +77,6 @@ export function darfEmpfangen(p, ich, von) {
   let ton, bild;
   if (von === p.host) { ton = !(nacht && p.leise) || (!!p.ich.task && !totI); bild = true; }
   else if (frei) { ton = true; bild = true; }
-  else { ton = totV ? totI : !nacht; bild = host || (nacht ? !totI && ((p.ich.task === 'wolf' && !!(p.ich.pack || {})[von]) || p.ich.task === 'maedchen') : p.tag); }
+  else { ton = totV ? totI : !nacht; bild = host || (nacht ? !totI && ((p.ich.task === 'wolf' && !!(p.ich.pack || {})[von]) || p.ich.task === 'maedchen' || (p.ich.task === 'liebe' && p.ich.love === von)) : p.tag); }
   return { ton: !!ton && !m.m && !p.mikaus, bild: !!bild && !m.c };
 }

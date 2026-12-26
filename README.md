@@ -5,6 +5,7 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `index.html`, `stil.css`, `js/`: die Website (GitHub Pages)
 - `js/spiel.js`: Spielregeln, `js/app.js`: Oberfläche und Sprecher-Logik, `js/rtc.js`: Bild und Ton, `js/klang.js`: Musik
 - `js/firebase.js`: Firebase-SDK 12, fertig gebündelt
+- `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `js/bilder.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` hochzählen
 - `database.rules.json`: Regeln der Realtime Database (in der Firebase-Konsole unter Realtime Database > Regeln)
 
 Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert nur Räume, Rollen und Stimmen.
