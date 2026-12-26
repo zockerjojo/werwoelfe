@@ -14,3 +14,4 @@ Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert nur Räume,
 `klang/glas1.mp3` bis `glas3.mp3` sind echte Aufnahmen (CC0) von freesound.org: 173607 und 173559 von gevaroy, 112213 von m1a2t3z4, bezogen über den Datensatz ESC-50.
 
 `klang/wolf.mp3`, `schuss.mp3`, `fluester.mp3`, `lache.mp3` und `uebergang.mp3` hat der Betreiber beigesteuert.
+- `js/stimme.js` und `stimme/`: Texte und Aufnahmen des automatischen Sprechers (`stimme/<Nummer>-<Fassung>.mp3`, Längen in `js/stimme.js`), `werkzeug/stimme.py` säubert neue Aufnahmen
