@@ -188,3 +188,4 @@ button:disabled{opacity:.4;cursor:default}
 .hoch .lob.einst{top:4.7rem;background:#2a0c40;z-index:9}
 #dialog h2{font-size:1.7rem;margin-top:.4rem}#dialog .reg>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dialog .reg{grid-template-columns:9.5rem 1fr 2.8rem}#dialog .sp~.reg,#dialog h1+.reg:has([data-stimme]){grid-template-columns:auto 1fr 2.8rem}
 #dialog>div{max-height:calc(100dvh - 1.6rem);overflow-y:auto}#dialog>div:has([data-stimme])>.kn:last-child{position:sticky;bottom:-1.6rem;margin:0 -1.6rem -1.6rem;padding:.8rem 1.6rem 1.2rem;background:#2a0c40;z-index:2}
+.g .enthz{display:inline-block;min-width:1.7em;margin-left:.35em;padding:.22em .4em;border-radius:2em;background:var(--ink);color:#fff;font:800 1.15rem/1 inherit;font-family:inherit;text-align:center;vertical-align:middle}.g.leer .enthz{background:var(--acc);color:var(--ink)}
