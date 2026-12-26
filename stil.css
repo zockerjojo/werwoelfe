@@ -202,3 +202,4 @@ button:disabled{opacity:.4;cursor:default}
 @media(prefers-reduced-motion:reduce){.auf2 .sch video{animation:scharf 30s linear calc(0s - var(--seit,0s)) both!important}.auf2 .bs b{animation:taucht 6s ease-out calc(var(--d) - var(--seit,0s)) both!important}}
 .lob.einst{gap:.42rem}.handy .eh{min-height:4.4rem;padding:.6rem 1rem}
 .abr{pointer-events:none}.abr .ab{pointer-events:auto}.handy .zu,.handy .zu .ab{pointer-events:none}
+.men{gap:.55rem;padding:.55rem .8rem .75rem}.mt{display:flex;align-items:center;gap:.6rem}.mt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:1.2rem}.mt .r.kl{width:2rem;height:2rem;margin-right:-.3rem;background:transparent;color:var(--cr)}.k:has(.men) .name button{visibility:hidden}

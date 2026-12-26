@@ -1,10 +1,10 @@
 import * as fb from './firebase.js';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=30';
-import { Netz } from './rtc.js?v=30';
-import { Klang } from './klang.js?v=30';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=30';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=30';
-import { SZENE, DEFS } from './bilder.js?v=30';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=31';
+import { Netz } from './rtc.js?v=31';
+import { Klang } from './klang.js?v=31';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=31';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=31';
+import { SZENE, DEFS } from './bilder.js?v=31';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -446,7 +446,7 @@ function kachelnMalen() {
 setz(k.zu, z);
     // Fenster an der Karte (PC): Lautstärke für jeden, dazu die Knöpfe des Raum-Erstellers. Am Handy öffnet sich dafür ein Dialog.
     const mb = Math.max(best.s, 15.5), rechts = fl.x + fl.w + 1; k.el.style.setProperty('--mb', mb + 'rem'); k.el.style.setProperty('--mx', Math.min(Math.max(x + best.s / 2 - mb / 2, .8), rechts - mb) - x + 'rem');
-    setz(k.mz, L.menu !== u || u === ich ? '' : `<div class="men">${kannVol(u) ? `<label class="mv" title="Lautstärke">${ic('snd')}<input type="range" data-stimme="${u}" min="0" max="200" step="5" aria-label="Lautstärke von ${esc(q.name)}"><b></b></label>` : ''}${leitet() && !host ? `<div class="mk">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' && !q.bot ? knopf('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>` : ''}</div>`);
+    setz(k.mz, L.menu !== u || u === ich ? '' : `<div class="men"><div class="mt"><b>${esc(q.name)}</b>${knopf('menu', 'x', 'Schließen', 'kl', `data-u="${u}"`)}</div>${kannVol(u) ? `<label class="mv" title="Lautstärke">${ic('snd')}<input type="range" data-stimme="${u}" min="0" max="200" step="5" aria-label="Lautstärke von ${esc(q.name)}"><b>100</b></label>` : ''}${leitet() && !host ? `<div class="mk">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' && !q.bot ? knopf('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>` : ''}</div>`);
     { const r = k.mz.querySelector('input'); if (r && document.activeElement !== r) { r.value = volVon(u); r.nextElementSibling.textContent = volVon(u); } }
     setz(k.nm, `<span>${ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx')}${esc(q.name)}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
   });
