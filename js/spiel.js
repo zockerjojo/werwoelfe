@@ -12,7 +12,7 @@ export const SCHRITTE = [
   { id: 'hexe', r: 'Hexe' },
 ];
 export const AUFGABE = { Dieb: 'dieb', Amor: 'amor', Seherin: 'seherin', Werwolf: 'wolf', Hexe: 'hexe', Maedchen: 'maedchen' };
-export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, heil: 1, gift: 1, hexlaut: false, laut: 70, mm: 2, mc: 10, min: 5, auto: false, tisch: false };
+export const STANDARD = { woelfe: 2, rollen: { Seherin: true, Hexe: true, Jaeger: true, Amor: false, Maedchen: false, Dieb: false, Hauptmann: true }, tag: true, chat: true, weiter: false, heil: 1, gift: 1, hexlaut: false, laut: 70, mm: 2, mc: 10, min: 5, auto: false, tisch: false, mikaus: false, einton: false };
 
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = rnd(i + 1); [b[i], b[j]] = [b[j], b[i]]; } return b; }
@@ -67,7 +67,7 @@ export function darfSenden(p, ich, an) {
   if (host) { ton = !(nacht && p.leise) || !!(p.auf || {})[an]; bild = true; }
   else if (p.phase === 'lobby' || p.phase === 'ende') { ton = true; bild = true; }
   else { ton = totI ? totA : !nacht; bild = an === p.host || (nacht ? wolf && ((p.ich.pack || {})[an] || p.ich.auch === an) : p.tag); }
-  return { ton: !!ton && !m.m && !p.tisch, bild: !!bild && !m.c };
+  return { ton: !!ton && !m.m && !p.mikaus, bild: !!bild && !m.c };
 }
 // Wen darf ich gerade sehen und hören?
 export function darfEmpfangen(p, ich, von) {
@@ -76,5 +76,5 @@ export function darfEmpfangen(p, ich, von) {
   if (von === p.host) { ton = !(nacht && p.leise) || (!!p.ich.task && !totI); bild = true; }
   else if (frei) { ton = true; bild = true; }
   else { ton = totV ? totI : !nacht; bild = host || (nacht ? !totI && ((p.ich.task === 'wolf' && !!(p.ich.pack || {})[von]) || p.ich.task === 'maedchen') : p.tag); }
-  return { ton: !!ton && !m.m && !p.tisch, bild: !!bild && !m.c };
+  return { ton: !!ton && !m.m && !p.mikaus, bild: !!bild && !m.c };
 }
