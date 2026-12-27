@@ -2,13 +2,50 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "besitzer": { ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2" },
+    "rechte": {
+      ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && $u !== root.child('besitzer').val() && (root.child('rechte/' + auth.uid).val() === 2 || (auth.uid === $u && !newData.exists()))",
+        ".validate": "newData.val() === 1 || newData.val() === 2"
+      }
+    },
+    "leute": {
+      ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && (auth.uid === $u || root.child('rechte/' + auth.uid).val() === 2)",
+        ".validate": "newData.hasChild('name') && (!$u.beginsWith('dc') || root.child('rechte/' + auth.uid).val() === 2 || newData.child('name').val() === auth.token.dn)",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "bild": { ".validate": "$u.beginsWith('dc') && newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^data:image\\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+\\/=]+$/)" },
+        "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "vorab": { ".validate": "newData.val() === true" },
+        "$x": { ".validate": false }
+      }
+    },
+    "anfragen": {
+      ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && (root.child('rechte/' + auth.uid).val() === 2 || (auth.uid === $u && (!newData.exists() || (!data.exists() && newData.isNumber()))))",
+        ".validate": "newData.val() === false || (newData.isNumber() && newData.val() <= now && newData.parent().parent().child('leute/' + $u).exists())"
+      }
+    },
+    "raeume": {
+      ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
+      "$c": {
+        ".write": "auth != null && (root.child('rooms/' + $c + '/host').val() === auth.uid || (!newData.exists() && root.child('rechte/' + auth.uid).val() === 2))",
+        ".validate": "newData.val() === now"
+      }
+    },
     "rooms": {
       "$c": {
-        ".write": "auth != null && !newData.exists() && data.child('host').val() === auth.uid",
+        ".write": "auth != null && !newData.exists() && (data.child('host').val() === auth.uid || (root.child('rechte/' + auth.uid).val() === 2 && root.child('raeume/' + $c).val() < now - 86400000))",
         ".validate": "$c.matches(/^[A-Z0-9]{5}$/)",
         "host": {
           ".read": "auth != null",
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && root.child('rooms/' + $c + '/players/' + newData.val()).exists()) || (newData.val() === auth.uid && root.child('rooms/' + $c + '/players/' + auth.uid).exists() && !root.child('rooms/' + $c + '/ban/' + auth.uid).exists() && root.child('rooms/' + $c + '/players/' + data.val() + '/on').val() === false && root.child('rooms/' + $c + '/players/' + data.val() + '/weg').val() < now - 15000))",
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && root.child('rechte/' + auth.uid).exists()) || (data.val() === auth.uid && root.child('rooms/' + $c + '/players/' + newData.val()).exists()) || (newData.val() === auth.uid && root.child('rooms/' + $c + '/players/' + auth.uid).exists() && !root.child('rooms/' + $c + '/ban/' + auth.uid).exists() && root.child('rooms/' + $c + '/players/' + data.val() + '/on').val() === false && root.child('rooms/' + $c + '/players/' + data.val() + '/weg').val() < now - 15000))",
           ".validate": "newData.isString() && !newData.val().beginsWith('bot')"
         },
         "cfg": { ".read": "auth != null", ".write": "auth != null && root.child('rooms/' + $c + '/host').val() === auth.uid" },
@@ -22,7 +59,7 @@
           ".read": "auth != null",
           "$u": {
             ".write": "auth != null && ((auth.uid === $u && !root.child('rooms/' + $c + '/ban/' + $u).exists() && (data.exists() || !newData.exists() || root.child('rooms/' + $c + '/host').val() === auth.uid || root.child('rooms/' + $c + '/pub/phase').val() === 'lobby')) || ((!newData.exists() || $u.beginsWith('bot')) && root.child('rooms/' + $c + '/host').val() === auth.uid))",
-            ".validate": "newData.hasChild('name') && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 14"
+            ".validate": "newData.hasChild('name') && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 14 && (!newData.hasChild('bild') || ($u.beginsWith('dc') && newData.child('bild').isString() && newData.child('bild').val().length <= 20000 && newData.child('bild').val().matches(/^data:image\\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+\\/=]+$/)))"
           }
         },
         "priv": {
@@ -59,7 +96,7 @@
             ".read": "auth != null && auth.uid === $to",
             ".write": "auth != null && auth.uid === $to && !newData.exists()",
             "$from": {
-              ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+              ".write": "auth != null && ((auth.uid === $from && root.child('rooms/' + $c + '/players/' + $from).exists() && root.child('rooms/' + $c + '/players/' + $to).exists()) || (auth.uid === $to && !newData.exists()))",
               "$k": { ".write": "auth != null && auth.uid === $to && !newData.exists()" }
             }
           }
