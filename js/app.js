@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=46';
-import { Konto, gutesBild } from './konto.js?v=46';
-import { Bestenliste } from './bestenliste.js?v=46';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=46';
-import { Netz } from './rtc.js?v=46';
-import { Klang } from './klang.js?v=46';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=46';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=46';
-import { SYMBOLE } from './symbole.js?v=46';
-import { qrBild } from './qr.js?v=46';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=47';
+import { Konto, gutesBild } from './konto.js?v=47';
+import { Bestenliste } from './bestenliste.js?v=47';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=47';
+import { Netz } from './rtc.js?v=47';
+import { Klang } from './klang.js?v=47';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=47';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=47';
+import { SYMBOLE } from './symbole.js?v=47';
+import { qrBild } from './qr.js?v=47';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -692,7 +692,7 @@ function leisteHtml() {
     return leiste(`${kopf('sun', `Tag ${R.pub.round}`)}${uhr}${uhrKnoepfe()}<p class="txt">${off || (v?.open ? `${v.kind === 'cap' ? 'Hauptmann-Wahl' : 'Abstimmung'}: ${ab2} von ${alleN}, ${enthalten()} enthalten` : sg ? { dorf: 'Alle Werwölfe sind tot!', jaeger: 'Jäger, ein Dorfbewohner und der letzte Werwolf: Das Dorf gewinnt!', wolf: R.cfg.weiter ? 'Nur noch Werwölfe leben!' : 'Die Werwölfe haben die Mehrheit!', liebe: 'Nur das Liebespaar lebt noch!', niemand: 'Niemand lebt mehr.' }[sg] : '')}</p>${off ? '' : v?.open ? gross('zaehlen', 'ok', 'Auszählen') : sg ? gross('ende', 'Hauptmann', 'Spiel beenden', '', `data-v="${sg}"`) : `${R.cfg.rollen.Hauptmann && !R.pub.cap ? gross('wahlcap', 'Hauptmann', 'Hauptmann', 'leer') : ''}${gross('wahltag', 'hand', 'Abstimmen')}${gross('nacht', 'moon', 'Nacht', 'leer')}`}`); }
   const ohne = !!R.votes[ich] && istEnth(R.votes[ich]), meine = ohne ? null : R.votes[ich]; return leiste(`${kopf(tt ? 'skull' : 'sun', tt ? 'Du bist tot' : `Tag ${R.pub.round}`)}${uhr}<p class="txt">${tt ? `Nur andere Tote hören dich.${v?.open ? ` ${enthalten()} enthalten sich.`.replace(' 1 enthalten', ' 1 enthält') : ''}` : v?.open ? ohne ? 'Du enthältst dich. Tippe auf eine Karte, um doch zu wählen.' : (v.kind === 'cap' ? (meine ? `Deine Wahl: ${esc(nam(meine))}` : 'Wer soll Hauptmann werden?') : meine ? `Du verdächtigst ${esc(nam(meine))}.` : 'Wer ist ein Werwolf? Tippe auf eine Karte.') : R.pub.gewaehlt === R.pub.round + .5 ? 'Gleichstand. Der Hauptmann entscheidet.' : R.pub.gewaehlt === R.pub.round ? `Die Abstimmung ist vorbei.${auto() ? ' Gleich wird es Nacht.' : ''}` : 'Diskutiert, wer ein Werwolf ist.'}</p>${R.priv.love && !tt ? `<span class="lieb">${ic('liebe')}${esc(nam(R.priv.love))}</span>` : ''}${v?.open && !tt ? gross('enthalten', ohne ? 'ok' : 'x', `Enthalten${enthAnz(enthalten())}`, ohne ? '' : 'leer') : ''}${leitet() && auto() && !v?.open && !off && !R.sec?.regie?.tag && (!R.cfg.rollen.Hauptmann || R.pub.cap || R.sec?.regie?.cap) ? uhrKnoepfe() + gross('autowahl', 'hand', 'Jetzt abstimmen', 'leer') : ''}`);
 }
-// Kleines Mädchen: Von einem Wolf ohne Kamera tauchen langsam zwei Buchstaben seines Namens auf, in der richtigen Reihenfolge. Es sind immer zwei und sie stehen an zufälligen Stellen,
+// Kleines Mädchen: Von einem Wolf ohne Kamera leuchten zwei Buchstaben seines Namens, in der richtigen Reihenfolge. Erst sind sie nur unscharfe Flecken, damit man sieht, dass da etwas ist, dann werden sie langsam scharf. Es sind immer zwei und sie stehen an zufälligen Stellen,
 // damit niemand sieht, wie lang der Name ist. Der erste Buchstabe des Namens ist nie dabei. Welche es sind, bleibt eine Nacht lang gleich, sonst hätte man den Namen durch mehrmaliges Blinzeln schnell zusammen.
 const streu = (t) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); return (h ^ (h >>> 15)) >>> 0; };
 function buchstaben(u) {
@@ -712,7 +712,7 @@ function mitteHtml() {
   if (p === 'tag' && n && n.kind !== 'nacht' && Date.now() < L.newsBis) return newsHtml(n, '');
   if (schlaeft() && tisch()) return '';
   if (schlaeft()) return `<div class="schlaf auf">${ic('eyex').replace('"ic"', '"ic aug"')}<h1>Du schläfst</h1>${R.priv.love ? `<p class="lieb">${ic('liebe')}Du bist verliebt in ${esc(nam(R.priv.love))}.</p>` : ''}<div style="display:flex;gap:1.3rem">${ic('micx')}${ic('camx')}</div>${fluestert()}</div>`;
-  if (wach() && R.priv.task === 'maedchen') return `${R.pub.leise ? `<div class="mleise">${fluestert()}</div>` : ''}<div class="packs" style="--gr:${Object.keys(d.pack || {}).length > 4 ? 9.4 : 13}rem">${Object.keys(d.pack || {}).map((u) => `<div class="sch" data-w="${u}"><svg class="au" viewBox="0 0 200 200"><path d="M62 88L94 100C86 112 66 108 62 88ZM138 88L106 100C114 112 134 108 138 88Z" fill="#ffdf4d"/></svg>${buchstaben(u)}</div>`).join('')}</div><div class="unter" style="z-index:9"><h1 style="font-size:2.8rem">Kleines Mädchen</h1><p style="font-size:1.3rem">${L.blinzel ? 'Je länger du schaust, desto mehr erkennst du. Und desto eher merken es die Wölfe.' : 'Blinzle vorsichtig, die Wölfe können es merken.'}</p>${gross('blinzel', L.blinzel ? 'eyex' : 'Seherin', L.blinzel ? 'Augen zu' : 'Blinzeln')}</div>`;
+  if (wach() && R.priv.task === 'maedchen') return `${R.pub.leise ? `<div class="mleise">${fluestert()}</div>` : ''}<div class="packs" style="--gr:${Object.keys(d.pack || {}).length > 4 ? 9.4 : 13}rem">${Object.keys(d.pack || {}).map((u) => `<div class="sch" data-w="${u}"><svg class="au" viewBox="0 0 200 200"><path d="M62 88L94 100C86 112 66 108 62 88ZM138 88L106 100C114 112 134 108 138 88Z" fill="#ffdf4d"/></svg>${buchstaben(u)}</div>`).join('')}</div><div class="unter" style="z-index:9"><h1 style="font-size:2.8rem">Kleines Mädchen</h1><p style="font-size:1.3rem">${L.blinzel ? 'Schau genau hin, es wird langsam schärfer. Aber je länger du schaust, desto eher merken es die Wölfe.' : 'Blinzle vorsichtig, die Wölfe können es merken.'}</p>${gross('blinzel', L.blinzel ? 'eyex' : 'Seherin', L.blinzel ? 'Augen zu' : 'Blinzeln')}</div>`;
   if (wach() && R.priv.task === 'liebe') return `<div class="paar auf">${[ich, R.priv.love].map((u) => `<figure class="lp" data-w="${u}"><div class="lb">${bild('back')}</div><figcaption>${u === ich ? 'Du' : esc(nam(u))}</figcaption></figure>`).join(ic('liebe'))}</div>`;
   if (wach() && R.priv.task === 'dieb' && !d.fertig) return `<div class="zwei">${(d.mitte || []).map((r, i) => `<div class="${L.pick === i ? 'an' : ''}"><button type="button" class="karte" data-a="pick" data-v="${i}" style="--f:${ROLLEN[r].f}" aria-label="${ROLLEN[r].n} nehmen">${bild(r)}</button><h2>${ROLLEN[r].n}</h2></div>`).join('')}</div>`; return '';
 }
