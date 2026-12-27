@@ -32,8 +32,11 @@ export function austeilen(cfg, uids, fest = {}) {
   // Fehlt eine Karte im Stapel, fällt dafür eine andere weg: erst Dorfbewohner, dann Sonderrollen, der letzte Wolf zuletzt.
   fehlt.forEach(() => { let i = rest.indexOf('Dorfbewohner'); if (i < 0) i = rest.findIndex((r) => r !== 'Werwolf'); if (i < 0) i = 0; rest.splice(i, 1); });
   const offen = uids.filter((u) => !fest[u]); offen.forEach((u, i) => { rollen[u] = rest[i]; });
-  if (!Object.values(rollen).includes('Werwolf') && offen.length) rollen[offen[0]] = 'Werwolf';
-  return { rollen, mitte: rest.slice(offen.length), ohneWolf: !Object.values(rollen).includes('Werwolf') };
+  // Liegen beim Dieb alle Werwölfe in der Mitte, tauscht ein zufälliger Spieler seine Karte mit einer davon. So hat jeder dieselbe Chance und es bleibt bei der eingestellten Zahl.
+  const mitte = rest.slice(offen.length); if (!Object.values(rollen).includes('Werwolf')) {
+    const i = mitte.indexOf('Werwolf'), wer = offen.filter((u) => rollen[u] !== 'Dieb'), u = wer[rnd(wer.length || 1)]; if (u && i >= 0) [rollen[u], mitte[i]] = [mitte[i], rollen[u]]; else if (u) rollen[u] = 'Werwolf';
+  }
+  return { rollen, mitte, ohneWolf: !Object.values(rollen).includes('Werwolf') };
 }
 // Macht zu viele Rollen passend: erst weniger Wölfe, dann Sonderrollen von hinten ausschalten.
 export function passend(cfg, anzahl) {

@@ -4,7 +4,9 @@
 @font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-800-normal.woff2);font-weight:800;font-display:swap}
 :root{--ink:#1b1036;--cr:#fbf3d6;--acc:#ffb7a0;--pan:rgba(42,12,64,.93);--tag:0;--nacht:1;--mond:0px;--sonne:620px;color-scheme:dark}
 html{font-size:min(1.25vw,2.2222vh);height:100%}
-body{margin:0;height:100%;overflow:hidden;background:#170c38;color:var(--cr);font:500 1.15rem/1.3 Alegreya,sans-serif}
+/* Nichts im Spiel lässt sich versehentlich markieren, außer Eingaben und dem Raum-Code */
+body{margin:0;height:100%;overflow:hidden;background:#170c38;color:var(--cr);font:500 1.15rem/1.3 Alegreya,sans-serif;cursor:default;-webkit-user-select:none;user-select:none}
+input:not([type=range]),select,#raumcode{-webkit-user-select:text;user-select:text}#raumcode{cursor:text}img,svg,video{-webkit-user-drag:none}
 body.tag{--tag:1;--nacht:0;--mond:720px;--sonne:0px}
 *{box-sizing:border-box}[hidden]{display:none!important}
 h1,h2,.gg{font-family:Grenze,serif;font-weight:700;margin:0;line-height:1}
@@ -123,7 +125,7 @@ button:disabled{opacity:.4;cursor:default}
 .fla{height:2rem;width:1.5rem;flex:none}.pult{position:fixed;right:1rem;top:.9rem;z-index:20;display:flex;gap:.4rem;align-items:center;background:rgba(23,12,56,.92);border-radius:2rem;padding:.35rem .8rem;height:3.2rem}.pult .r{background:#3a2a78;color:var(--cr);position:relative}.pult .r.aus{background:#ff8f84;color:var(--ink)}.pult .r.da::after{content:"";position:absolute;right:-.15rem;top:-.15rem;width:.9rem;height:.9rem;border-radius:50%;background:#8df0b0;border:.15rem solid var(--ink)}.pult input{width:5.5rem;accent-color:var(--acc)}.pult .fla{height:1.8rem;width:1.35rem}
 .anz{position:absolute;right:-.5rem;top:-.6rem;min-width:1.9rem;height:1.9rem;border-radius:1rem;background:var(--cr);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:1.25rem}.lob .rol .karte{width:4.4rem;height:4.4rem}
 /* Handy */
-.handy body{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+.handy body{-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 .hoch{font-size:clamp(10.5px,3.15vw,17px)}.quer{font-size:clamp(9.5px,2.75vh,14px)}
 .handy input:not([type=range]),.handy select{font-size:max(16px,1.3rem)!important;-webkit-user-select:text;user-select:text}
 .handy #oben #vol{display:none}.handy .zahl .r{width:2.8rem;height:2.8rem}.handy .name span{font-size:1.05rem;max-width:calc(var(--s) + .6rem);overflow:hidden;text-overflow:ellipsis;display:block;padding:.1rem .5rem}.handy .name .ic{display:inline-block;vertical-align:-.12rem;margin-right:.2rem}.handy .name{top:calc(var(--s) + .4rem)}.handy .name:has(button) span{max-width:calc(var(--s) - 1.6rem)}.handy .name button{width:2.2rem;height:2.2rem}.handy .name button .ic{display:block;margin:0}
@@ -203,3 +205,6 @@ button:disabled{opacity:.4;cursor:default}
 .lob.einst{gap:.42rem}.handy .eh{min-height:4.4rem;padding:.6rem 1rem}
 .abr{pointer-events:none}.abr .ab{pointer-events:auto}.handy .zu,.handy .zu .ab{pointer-events:none}
 .men{gap:.55rem;padding:.55rem .8rem .75rem}.mt{display:flex;align-items:center;gap:.6rem}.mt b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:1.2rem}.mt .r.kl{width:2rem;height:2rem;margin-right:-.3rem;background:transparent;color:var(--cr)}.k:has(.men) .name button{visibility:hidden}
+/* Hinweis, wenn der Raum-Ersteller weg ist: gleiche freie Stelle wie die Untertitel */
+#weg{position:fixed;right:1rem;top:.6rem;z-index:34;max-width:calc(100vw - 32.5rem)}#weg:empty,.spricht #weg{display:none}#weg>div{display:flex;align-items:center;gap:.8rem;min-height:3.2rem;background:#4a1f2e;box-shadow:inset 0 0 0 .13rem #ff8f84;border-radius:1.4rem;padding:.35rem .6rem .35rem 1.2rem;font-weight:700;font-size:1.2rem;line-height:1.2}#weg>div>span{padding-right:.6rem}#weg>div>.ic{width:1.8rem;height:1.8rem;flex:none;color:#ff8f84}#weg .g{min-height:2.5rem;font-size:1.25rem;flex:none}
+.quer #weg{max-width:calc(100vw - 25.5rem)}.hoch #weg{left:.7rem;right:.7rem;top:auto;bottom:.7rem;max-width:none}.hoch #weg>div{justify-content:center;flex-wrap:wrap;gap:.4rem .8rem;padding:.6rem 1rem}.hoch #weg .g{min-height:2.9rem;flex:1 1 100%;margin:0;justify-content:center}

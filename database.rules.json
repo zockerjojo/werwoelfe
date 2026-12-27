@@ -8,8 +8,8 @@
         ".validate": "$c.matches(/^[A-Z0-9]{5}$/)",
         "host": {
           ".read": "auth != null",
-          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && root.child('rooms/' + $c + '/pub/phase').val() === 'lobby' && root.child('rooms/' + $c + '/players/' + newData.val()).exists()))",
-          ".validate": "newData.isString()"
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && root.child('rooms/' + $c + '/players/' + newData.val()).exists()) || (newData.val() === auth.uid && root.child('rooms/' + $c + '/players/' + auth.uid).exists() && !root.child('rooms/' + $c + '/ban/' + auth.uid).exists() && root.child('rooms/' + $c + '/players/' + data.val() + '/on').val() === false && root.child('rooms/' + $c + '/players/' + data.val() + '/weg').val() < now - 15000))",
+          ".validate": "newData.isString() && !newData.val().beginsWith('bot')"
         },
         "cfg": { ".read": "auth != null", ".write": "auth != null && root.child('rooms/' + $c + '/host').val() === auth.uid" },
         "pub": { ".read": "auth != null", ".write": "auth != null && root.child('rooms/' + $c + '/host').val() === auth.uid" },
