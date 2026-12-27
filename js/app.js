@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=40';
-import { Konto, gutesBild } from './konto.js?v=40';
-import { Bestenliste } from './bestenliste.js?v=40';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=40';
-import { Netz } from './rtc.js?v=40';
-import { Klang } from './klang.js?v=40';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=40';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=40';
-import { SYMBOLE } from './symbole.js?v=40';
-import { qrBild } from './qr.js?v=40';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=41';
+import { Konto, gutesBild } from './konto.js?v=41';
+import { Bestenliste } from './bestenliste.js?v=41';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=41';
+import { Netz } from './rtc.js?v=41';
+import { Klang } from './klang.js?v=41';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=41';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=41';
+import { SYMBOLE } from './symbole.js?v=41';
+import { qrBild } from './qr.js?v=41';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -100,7 +100,7 @@ async function mittendrin() {
 const dcFenster = (() => { const m = /^#dc=([a-f0-9]{24})$/.exec(location.hash); try { if (m) { history.replaceState(null, '', location.pathname + location.search); sessionStorage.setItem('dcf', m[1]); } return sessionStorage.getItem('dcf') || ''; } catch { return m?.[1] || ''; } })();
 function dcZeigen() { if (!dcFenster || !L.raum || R.host !== ich || L.dcr === L.raum) return; L.dcr = L.raum; fb.set(stelle(`aktiv/${dcFenster}`), { c: L.raum, t: fb.serverTimestamp() }).catch((e) => { console.warn('Discord-Fenster', e.code || e.message); }); }
 const DATEN = () => (location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu') ? 'http://127.0.0.1:9000' : KONFIG.databaseURL);
-const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, db: DATEN() });
+const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, verknuepfen: () => konto.verknuepfen(), db: DATEN() });
 const konto = Konto({ rangWeg: () => beste.weg(), rangNeu: () => beste.auffrischen(), ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
 const neuerCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map((x) => z[x % z.length]).join(''); };
 const gesperrt = () => { try { return JSON.parse(lager.g('gesperrt')) || []; } catch { return []; } }, letzterRaum = () => { const [c, t] = (lager.g('raum') || '').split('/'); return c && Date.now() - t < 6 * 3600000 ? c : ''; };
@@ -756,7 +756,7 @@ ${gr.map(([k, b, f, t, kurz, inhalt]) => { const auf = L.auf === k; return `<div
   return `<div class="lob pan auf"><div class="lk"><span style="color:var(--acc)">${ic('key')}</span><b id="raumcode">${L.raum}</b><span class="lz">${ic('users')}${spieler().length}/${MAX}</span>${knopf('einst', 'rad', 'Einstellungen für die Runde')}${knopf('kopie', 'copy', 'Einladungs-Link kopieren')}${knopf('qr', 'qr', 'QR-Code zum Mitspielen zeigen')}</div>
 <div class="dabei">${an.map(([x, w]) => `<div><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}${w || x === 'Dorfbewohner' ? `<b>${w}</b>` : ''}</div>${x === 'Maedchen' ? 'Mädchen' : ROLLEN[x].n}</div>`).join('')}</div>
 <div class="chips">${c.auto ? chip(ic('horn'), 'Eine Stimme leitet das Spiel', 'Automatischer Sprecher') : ''}${c.tisch ? chip(ic('gw'), 'Minispiel, während man schläft', 'Glühwürmchen') : ''}${c.mikaus ? chip(ic('micx'), 'Mikrofone sind für alle aus', 'Mikrofone aus') : ''}${c.einton ? chip(ic('snd'), 'Musik, Geräusche und Sprecher kommen nur aus dem Gerät des Raum-Erstellers', 'Ton aus einem Gerät') : ''}${chip(ic('time'), 'Besprechung', (c.min ?? 5) ? `${c.min ?? 5} Min` : '∞')}${chip(ic(c.tag ? 'cam' : 'camx'), c.tag ? 'Kamera am Tag erlaubt' : 'Kamera am Tag aus', '')}${chip(ic(c.chat ? 'chat' : 'chatx'), c.chat ? 'Wolf-Chat: Nachrichten / Zeichen' : 'Wolf-Chat aus', c.chat ? `${c.mm} / ${c.mc}` : '')}${c.rollen.Hexe ? chip(flasche('heil'), 'Heiltränke', c.heil ?? 1) + chip(flasche('gift'), 'Gifttränke', c.gift ?? 1) : ''}${c.nurwolf && c.rollen.Seherin ? chip(ic('Seherin'), 'Die Seherin erfährt nur, ob jemand ein Werwolf ist', 'Nur Werwolf oder nicht') : ''}${c.jsieg && c.rollen.Jaeger ? chip(ic('Jaeger'), 'Sind nur noch Jäger, ein Dorfbewohner und ein Werwolf übrig, gewinnt das Dorf', 'Jäger rettet das Dorf') : ''}</div>
-${rangHtml(false)}
+${rangHtml(false)}${c.tisch && !konto.profil() ? `<div class="ohnedc">${ic('gw')}<p>Dein Discord ist nicht verknüpft. Deine Glühwürmchen kommen nicht in die Bestenliste.</p></div>` : ''}
 ${h && (bots().length || sp < 5) ? `<div class="kas">${ic('dice')}<b>Testspieler</b><span class="zahl">${knopf('bot-', 'minus', 'Testspieler weniger', '', bots().length ? '' : 'disabled')}<b>${bots().length}</b>${knopf('bot+', 'plus', 'Testspieler mehr')}</span>${bots().length ? '<span>Spieler antippen = Rolle geben</span>' : gross('testrunde', 'dice', 'Testrunde', 'kl2')}</div>` : ''}
 <div class="fuss">${h ? `<p style="flex:1;font-weight:700">${kl.ok ? (c.auto ? 'Du spielst mit. Der Sprecher läuft automatisch.' : 'Du bist der Sprecher.') : sp < 3 ? (c.auto ? 'Ihr braucht mindestens 3 Spieler.' : 'Mindestens 3 Spieler und du als Sprecher.') : kl.dorf < 0 ? 'Zu viele Rollen für so wenige Spieler.' : 'Zu viele Werwölfe.'}</p>${gross('start', 'cards', 'Start', kl.ok ? '' : 'leer')}` : `<p style="flex:1;font-weight:700">${c.auto ? 'Der Sprecher läuft automatisch.' : `Sprecher ist ${esc(nam(R.host))}.`} Gleich geht es los.</p>`}</div></div>`;
 }
