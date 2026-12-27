@@ -1,6 +1,6 @@
 // Bestenliste der Glühwürmchen, geöffnet über die Medaille oben rechts auf der Startseite. Gezählt wird nur mit verknüpftem Discord und in Runden ohne Testspieler, das prüft auch die Datenbank.
 // rang/<Nummer> = { name, bild, n: Punkte, s: letzte gezählte Runde } darf jeder lesen. Die Nummer ist zufällig, damit niemand die Discord-ID sieht. Welche Nummer wem gehört, steht in rangid/<Nutzer> und ist nur für ihn selbst lesbar.
-import { fb, stelle, hole, aendern } from './daten.js?v=54';
+import { fb, stelle, hole, aendern } from './daten.js?v=55';
 const HOECHSTENS = 3000; // so viele Punkte nimmt die Datenbank für eine Runde an
 
 // w = Werkzeuge aus app.js
