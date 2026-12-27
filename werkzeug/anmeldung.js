@@ -23,7 +23,9 @@ export default {
   async fetch(anfrage, env) {
     const von = anfrage.headers.get('Origin'), kopf = { 'Access-Control-Allow-Origin': SEITE, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', Vary: 'Origin' };
     const gib = (o, status = 200) => Response.json(o, { status, headers: kopf });
-    if (anfrage.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf }); if (von !== SEITE || anfrage.method !== 'POST') return gib({ fehler: 'falsch' }, 403);
+    if (anfrage.method === 'OPTIONS') return new Response(null, { status: 204, headers: kopf });
+    if (anfrage.method === 'GET') return gib({ bereit: !!env.DISCORD && !!env.FIREBASE && await schluessel(env.FIREBASE).then((s) => s.konto.endsWith('@werwolf-blutmond.iam.gserviceaccount.com'), () => false) }); // Selbsttest: Ist alles eingerichtet und passt der Schlüssel? Verrät nur ja oder nein
+    if (von !== SEITE || anfrage.method !== 'POST') return gib({ fehler: 'falsch' }, 403);
     if (!env.FIREBASE || !env.DISCORD) return gib({ fehler: 'einrichtung' }, 500);
     let e; try { e = await anfrage.json(); } catch { e = {}; } if (!/^[\w-]{10,200}$/.test(e.code || '') || !/^[\w.~-]{43,128}$/.test(e.pruef || '')) return gib({ fehler: 'falsch' }, 400);
     try {
