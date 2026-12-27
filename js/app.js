@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=53';
-import { Konto, gutesBild } from './konto.js?v=53';
-import { Bestenliste } from './bestenliste.js?v=53';
-import { FILME } from './filme.js?v=53';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=53';
-import { Netz } from './rtc.js?v=53';
-import { Klang } from './klang.js?v=53';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=53';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=53';
-import { SYMBOLE } from './symbole.js?v=53';
-import { qrBild } from './qr.js?v=53';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=54';
+import { Konto, gutesBild } from './konto.js?v=54';
+import { Bestenliste } from './bestenliste.js?v=54';
+import { FILME } from './filme.js?v=54';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=54';
+import { Netz } from './rtc.js?v=54';
+import { Klang } from './klang.js?v=54';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=54';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=54';
+import { SYMBOLE } from './symbole.js?v=54';
+import { qrBild } from './qr.js?v=54';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -823,7 +823,16 @@ function malen() {
   { const o = [$('.kbox')?.scrollTop, $('.pins')?.scrollLeft]; setz($('#pult'), pultHtml()); if (o[0] && $('.kbox')) $('.kbox').scrollTop = o[0]; if (o[1] && $('.pins')) $('.pins').scrollLeft = o[1]; } setz($('#oben'), `${L.raum ? knopf('raus', 'leave', 'Raum verlassen') : ''}${ohneKarte() ? eigeneKn() : ''}${!L.gast && !L.oeffne ? `<button type="button" class="r" data-a="hilfe" title="Rollen erklärt" aria-label="Rollen erklärt"><b style="font-size:1.9rem;line-height:1">?</b></button>` : ''}${knopf('geraete', 'set', 'Mikrofon und Kamera auswählen')}${inLobby() ? `<button type="button" class="r ${wartet() ? 'an' : ''}" data-a="gwwarten" aria-pressed="${wartet()}" title="Glühwürmchen fangen, bis es losgeht" aria-label="Glühwürmchen fangen, bis es losgeht">${ic('gw')}</button>` : ''}`);
 }
 function uhrMalen() { if (L.ziel && L.phase) return; const f = $('#frist'); if (f && R.pub) { const s = Math.max(0, Math.ceil(((R.pub.frist || 0) - jetzt()) / 1000)), t = minuten(s); if (f.textContent !== t) f.textContent = t; f.classList.toggle('knapp', s < 15); } const u = $('#uhr'); if (!u || !R.pub) return; const t = rest(); if (u.textContent !== t) u.textContent = t; u.classList.toggle('knapp', !R.pub.tAb && (R.pub.tEnd || 0) - (R.pub.tHalt || jetzt()) < 30000); u.classList.toggle('steht', !!R.pub.tHalt); }
-setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lage(); for (const [u, k] of kach) k.el.classList.toggle('redet', u !== ich && netz.laut(u) > 0.02 && darfEmpfangen(p, ich, u).ton); }, 300); setInterval(() => { if (R.priv.data?.blick) malen(); }, 2000);
+setInterval(uhrMalen, 500); // Wer redet gerade? Der Rand der Karte leuchtet, und unten links steht der Name. Gezeigt wird nur, wen man in diesem Moment auch hören darf, sonst würde es nachts verraten, wer wach ist.
+const redeZeit = new Map();
+function redenMalen() {
+  if (netz && !mikaus()) netz.messen(); const box = $('#redet'), n = Date.now(), p = netz && R.pub ? lage() : null, da = (u) => !!p && !!R.players[u]?.mic && !mikaus() && darfEmpfangen(p, ich, u).ton;
+  for (const [u, k] of kach) { const l = u !== ich && da(u) && netz.laut(u) > 0.015; k.el.classList.toggle('redet', l); if (l) redeZeit.set(u, n); }
+  for (const [u, t] of redeZeit) if (n - t > 1100 || !da(u)) redeZeit.delete(u); // kurze Pausen beim Sprechen lassen den Namen stehen
+  const dran = [...redeZeit.keys()].slice(0, 5); for (const e of [...box.children]) if (!dran.includes(e.dataset.u)) e.remove();
+  for (const u of dran) { let e = [...box.children].find((x) => x.dataset.u === u); if (!e) { e = document.createElement('div'); e.dataset.u = u; e.innerHTML = `${ic('snd')}<span></span>`; box.append(e); } const s = e.querySelector('span'); if (s.textContent !== nam(u)) s.textContent = nam(u); }
+}
+setInterval(redenMalen, 300); setInterval(() => { if (R.priv.data?.blick) malen(); }, 2000);
 
 // Auswahl eines Geräts: [alle Geräte, Art, gewähltes, Wort für Geräte ohne Namen]
 const geraete = async () => { try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; } }, wahlListe = (g, art, da, wort) => g.filter((x) => x.kind === art).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === da ? 'selected' : ''}>${esc(x.label || `${wort} ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>';

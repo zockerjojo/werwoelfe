@@ -46,6 +46,13 @@ export class Netz {
   pruefen() {
     for (const [u, x] of this.p) { const s = x.pc.connectionState, alt = Date.now() - x.seit; if (this.ich < u && this.leute?.[u]?.on !== false && (s === 'failed' || s === 'closed' || (s !== 'connected' && alt > 15000))) this.anbieten(u, x.sid); }
   }
-  laut(u) { const x = this.p.get(u); if (!x) return 0; const r = x.pc.getReceivers().find((q) => q.track?.kind === 'audio'); return r?.getSynchronizationSources?.()[0]?.audioLevel || 0; }
+// Lautstärke eines Mitspielers (0 bis 1), gemittelt über die Zeit seit der letzten Messung. Der Augenblickswert allein verpasst kurze Wörter.
+  laut(u) { const x = this.p.get(u); if (!x) return 0; if (x.e !== undefined) return x.pegel || 0; const r = x.pc.getReceivers().find((q) => q.track?.kind === 'audio'); return r?.getSynchronizationSources?.()[0]?.audioLevel || 0; }
+  messen() {
+    for (const x of this.p.values()) {
+      if (x.misst || x.pc.connectionState !== 'connected') { if (!x.misst) x.pegel = 0; continue; } const r = x.pc.getReceivers().find((q) => q.track?.kind === 'audio'); if (!r?.getStats) continue; x.misst = true;
+      r.getStats().then((st) => { let s = null; st.forEach((q) => { if (q.type === 'inbound-rtp' && q.totalAudioEnergy !== undefined) s = q; }); if (s) { const e = s.totalAudioEnergy, d = s.totalSamplesDuration; if (x.e !== undefined) x.pegel = d > x.d ? Math.sqrt(Math.max(0, e - x.e) / (d - x.d)) : 0; /* kommt nichts mehr an, ist es still */ x.e = e; x.d = d; } }).catch(() => {}).finally(() => { x.misst = false; });
+    }
+  }
   ende() { clearInterval(this.uhr); for (const u of [...this.p.keys()]) this.weg(u); }
 }
