@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=44';
-import { Konto, gutesBild } from './konto.js?v=44';
-import { Bestenliste } from './bestenliste.js?v=44';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=44';
-import { Netz } from './rtc.js?v=44';
-import { Klang } from './klang.js?v=44';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=44';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=44';
-import { SYMBOLE } from './symbole.js?v=44';
-import { qrBild } from './qr.js?v=44';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=45';
+import { Konto, gutesBild } from './konto.js?v=45';
+import { Bestenliste } from './bestenliste.js?v=45';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=45';
+import { Netz } from './rtc.js?v=45';
+import { Klang } from './klang.js?v=45';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=45';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=45';
+import { SYMBOLE } from './symbole.js?v=45';
+import { qrBild } from './qr.js?v=45';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -640,7 +640,7 @@ const inLobby = () => !!L.raum && !L.gast && !!R.pub && phase() === 'lobby', war
 const punkteArt = () => L.raum && R.pub && !regen && (wartet() || (tisch() && (schlaeft() || totNacht())));
 function punkteMalen() {
   const e = $('#punkte'), w = wartet(); if (L.wartet && !w) L.wartet = false; document.documentElement.classList.toggle('gwwarten', w); if (!punkteArt()) { if (P.an) { P.an = false; if (!inLobby()) L.sperr = Date.now() + 1200; clearTimeout(P.uhr); e.hidden = true; e.querySelectorAll('.gw,.gp').forEach((x) => x.remove()); } return; }
-  punkteMelden(); setz(e.querySelector('.ph'), w ? `<h1>Glühwürmchen</h1><span>Nur zum Zeitvertreib beim Warten. Die Punkte werden nicht gezählt.</span><b title="Gefangen">${ic('gw')}${P.zeit}</b>${gross('gwwarten', 'zur', 'Zurück zur Lobby', 'kl2')}` : totNacht() ? `<h1>Du bist tot</h1><span>Fang Glühwürmchen, bis es wieder Tag wird.${mikaus() ? '' : ' Nur andere Tote hören dich.'}</span><b title="Deine Punkte">${ic('gw')}${P.n}</b>` : `<h1>Du schläfst</h1>${R.priv.love ? `<span class="lieb">${ic('liebe')}Du bist verliebt in ${esc(nam(R.priv.love))}.</span>` : ''}<span>Fang die Glühwürmchen. So merkt niemand, wer gerade wach ist.</span><b title="Deine Punkte">${ic('gw')}${P.n}</b>`);
+  punkteMelden(); setz(e.querySelector('.ph'), w ? `<h1>Glühwürmchen</h1><span>Nur zum Zeitvertreib beim Warten. Die Punkte werden nicht gezählt.</span><b title="Gefangen">${ic('gw')}${P.zeit}</b>${knopf('gwwarten', 'zur', 'Zurück zur Lobby')}` : totNacht() ? `<h1>Du bist tot</h1><span>Fang Glühwürmchen, bis es wieder Tag wird.${mikaus() ? '' : ' Nur andere Tote hören dich.'}</span><b title="Deine Punkte">${ic('gw')}${P.n}</b>` : `<h1>Du schläfst</h1>${R.priv.love ? `<span class="lieb">${ic('liebe')}Du bist verliebt in ${esc(nam(R.priv.love))}.</span>` : ''}<span>Fang die Glühwürmchen. So merkt niemand, wer gerade wach ist.</span><b title="Deine Punkte">${ic('gw')}${P.n}</b>`);
   if (!P.an) { P.an = true; e.hidden = false; clearTimeout(P.uhr); P.uhr = setTimeout(neuerPunkt, 250); }
 }
 function neuerPunkt() {

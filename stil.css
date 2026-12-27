@@ -273,5 +273,5 @@ html:not(.handy) .rechte .rst,html:not(.handy) .rechte>.kn{display:none}
 .name .mitav i:has(small){line-height:1.05;min-width:0;overflow:hidden;text-overflow:ellipsis}.name small{display:block;font-size:.8rem;font-weight:700;opacity:.85;overflow:hidden;text-overflow:ellipsis;max-width:11rem}.mt small{display:block;font-size:.95rem;font-weight:700;color:#d9cdf0;overflow:hidden;text-overflow:ellipsis}
 .name [data-a=dcn]{cursor:pointer;pointer-events:auto}
 /* Glühwürmchen beim Warten in der Lobby: der Rest tritt so lange zurück */
-.gwwarten #mitte,.gwwarten #kacheln,.gwwarten #pult{visibility:hidden!important}.gwwarten #kacheln *{visibility:hidden!important}#punkte .ph .g{align-self:center;pointer-events:auto;text-shadow:none;margin:.2rem auto 0;background:var(--cr);color:var(--ink);box-shadow:0 0 0 .18rem var(--ink)}#oben .r.an{background:#ffe08a;color:var(--ink)}
+.gwwarten #mitte,.gwwarten #kacheln,.gwwarten #pult{visibility:hidden!important}.gwwarten #kacheln *{visibility:hidden!important}#punkte .ph .r{position:fixed;right:max(1rem,env(safe-area-inset-right));top:.9rem;pointer-events:auto;background:var(--cr);color:var(--ink);text-shadow:none;box-shadow:0 0 0 .18rem var(--ink)}#oben .r.an{background:#ffe08a;color:var(--ink)}
 .gwwarten #punkte .ph b{background:rgba(23,12,56,.85);border-radius:2rem;padding:.2rem 1.1rem .3rem}
