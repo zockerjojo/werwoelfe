@@ -297,3 +297,6 @@ html:not(.hoch) #spiel:has(#chat:not([hidden]))~#sprecher.robo{right:24rem}
 /* Gerade Ziffern: Von Haus aus haben beide Schriften alte Ziffern, die auf und ab springen */
 *{font-variant-numeric:lining-nums!important}
 html:not(.handy) .dabei.viel>div{font-size:.75rem}html:not(.handy) .dabei.viel{gap:.5rem 0}html:not(.handy) .themen p{min-height:1.55rem}html:not(.handy) .themen section{padding:.5rem .9rem .55rem}
+/* Das kleine Mädchen schaut: Augen auf der Karte, für die Wölfe. Jede Änderung zieht sich über vier Sekunden. */
+.blick{position:absolute;inset:0;pointer-events:none;opacity:var(--bl,0);transition:opacity 4s linear}.blick svg{position:absolute;inset:0;width:100%;height:100%}.blick g{transform-origin:50px 50px;animation:zwinker 5s var(--blv,0s) infinite}@keyframes zwinker{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.k .vorn .kb img{opacity:calc(1 - var(--bl,0) * .72);transition:opacity 4s linear}

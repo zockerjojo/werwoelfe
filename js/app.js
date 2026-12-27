@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=47';
-import { Konto, gutesBild } from './konto.js?v=47';
-import { Bestenliste } from './bestenliste.js?v=47';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=47';
-import { Netz } from './rtc.js?v=47';
-import { Klang } from './klang.js?v=47';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=47';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=47';
-import { SYMBOLE } from './symbole.js?v=47';
-import { qrBild } from './qr.js?v=47';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=48';
+import { Konto, gutesBild } from './konto.js?v=48';
+import { Bestenliste } from './bestenliste.js?v=48';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=48';
+import { Netz } from './rtc.js?v=48';
+import { Klang } from './klang.js?v=48';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=48';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=48';
+import { SYMBOLE } from './symbole.js?v=48';
+import { qrBild } from './qr.js?v=48';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -360,6 +360,18 @@ function botsSpielen() {
   if (Object.keys(u).length) schreib(u);
 }
 setInterval(botsSpielen, 700);
+// Blinzelt das kleine Mädchen, tauchen bei den Wölfen Augen auf seiner Karte auf. Sie werden mit jedem Blick und alle vier Sekunden beim Schauen gleichmäßig deutlicher
+// und verblassen, solange es die Augen zu hat. Damit beide Seiten eine Chance haben, machen bis BLICK.gleich zwei falsche Karten genauso mit, danach verschwinden sie langsam.
+// Zum Vergleich: Nach 13 Sekunden (erster Buchstabe) steht es bei etwa .3, nach 23 Sekunden (beide) bei etwa .45. Jede Nacht fängt es bei null an.
+const BLICK = { auf: .08, weiter: .07, gleich: .4, allein: .8, ruhe: 5, weg: .01 };
+const verblasst = (w, t) => Math.max(0, w - Math.max(0, (jetzt() - t) / 1000 - BLICK.ruhe) * BLICK.weg);
+function geblinzelt(m, a) {
+  const nr = `${R.pub.spiel}/${R.pub.round}`; if (G.blick?.nr !== nr) G.blick = { nr, w: 0, t: 0, p: 0 }; const b = G.blick; if (b.p === a.peek) return null; b.p = a.peek;
+  b.w = Math.min(1, verblasst(b.w, b.t) + (a.weiter ? BLICK.weiter : BLICK.auf)); b.t = jetzt(); const rund = (x) => Math.round(x * 100) / 100, o = { [m]: rund(b.w) };
+  // Es sind das ganze Spiel über dieselben falschen Karten, sonst wüsste man in der zweiten Nacht, welche immer dabei ist
+  const salz = JSON.stringify(R.sec.rollen), falsch = lebend().filter((x) => x !== m && R.sec.rollen[x] !== 'Werwolf').sort((p, q) => streu(`blick/${p}/${salz}`) - streu(`blick/${q}/${salz}`)).slice(0, 2);
+  falsch.forEach((x, i) => { const f = [.92, 1.08][(streu(`mal/${salz}`) + i) % 2], w = b.w <= BLICK.gleich ? b.w * f : BLICK.gleich * f * (BLICK.allein - b.w) / (BLICK.allein - BLICK.gleich); o[x] = rund(Math.max(0, w)); }); return o;
+}
 let dran = false;
 function handeln() {
   if (dran || !leitet() || !R.sec) return; dran = true; try { const ja = { ...(R.sec.ja || {}) };
@@ -372,7 +384,7 @@ function handeln() {
       // Die Hexe kann bis zum Schlafen alles ändern: Jede Meldung (a.n) beschreibt den ganzen Stand, zurückgezogene Tränke kommen wieder in den Vorrat
       else if (t === 'hexe') { if (!a.n || a.n === R.sec.hexn) continue; const hv = (+R.sec.heil || 0) + (R.sec.gerettet ? 1 : 0), gv = (+R.sec.gift || 0) + (R.sec.giftAn ? 1 : 0), h = !!(a.heil && hv && R.sec.opfer), g = a.gift && gv && leb.includes(a.gift) ? a.gift : null, d = `priv/${x}/data/`;
         u['sec/hexn'] = a.n; u['sec/gerettet'] = h || null; u['sec/heil'] = hv - (h ? 1 : 0); u['sec/giftAn'] = g; u['sec/gift'] = gv - (g ? 1 : 0); u['sec/fertig/hexe'] = a.ok ? true : null; u[d + 'h'] = h || null; u[d + 'g'] = g; u[d + 'heil'] = u['sec/heil']; u[d + 'gift'] = u['sec/gift']; u[d + 'fertig'] = a.ok ? true : null; }
-      else if (t === 'maedchen') { u[`act/${x}`] = null; if (Math.random() < (a.weiter ? 0.1 : 0.2)) mitRolle('Werwolf').forEach((w) => { if (auf()[w] === 'wolf') u[`priv/${w}/data/merk`] = Date.now(); }); }
+      else if (t === 'maedchen') { u[`act/${x}`] = null; const o = geblinzelt(x, a); if (o) mitRolle('Werwolf').forEach((w) => { if (auf()[w] === 'wolf') u[`priv/${w}/data/blick`] = { t: jetzt(), o }; }); }
       else if (t === 'jaeger' && phase() === 'morgen') { schlaf(u, x); const schon = R.sec.tote || {}; if (a.u && leb.includes(a.u) && !schon[a.u]) { mitLiebe([a.u], R.sec.love, { ...tot(), ...schon }).filter((q) => R.sec.rollen[q]).forEach((q) => { u[`sec/mit/${q}`] = R.sec.rollen[q]; }); u['sec/schuss'] = a.u; } }
       else if (t === 'jaeger') { schlaf(u, x); if (a.u && leb.includes(a.u)) { const l = H.toeten(u, [a.u]); H.neuig(u, 'jaeger', l); u['pub/news'].schuss = { von: x, u: a.u }; } const c = R.pub.cap; if (c && tot()[c]) wecken(u, c, 'erbe', { da: true }); }
       else if (t === 'erbe') { if (!leb.includes(a.u)) continue; H.hauptmann(u, a.u); schlaf(u, x); }
@@ -551,10 +563,13 @@ function stimmeStellen(k, u, hoeren) {
 const kannVol = (u) => u !== ich && u !== ROBO && !!R.players[u] && !R.players[u].bot && !mikaus();
 const stimmRegler = (u, name) => `<label class="reg"><span>${name}</span><input type="range" data-stimme="${u}" min="0" max="200" step="5" value="${volVon(u)}" aria-label="Lautstärke von ${esc(nam(u))}"><b>${volVon(u)}</b></label>`;
 function haengen(k, u) { const s = u === ich ? medien.eigen : stroeme.get(u); if (k.v.srcObject !== (s || null)) { k.v.srcObject = s || null; if (s) k.v.play().catch(() => {}); } if (u !== ich && k.a.srcObject !== (s || null)) { k.a.srcObject = s || null; if (s) k.a.play().catch(() => {}); } }
+// Augen des kleinen Mädchens, nur für wache Wölfe. Wie deutlich sie sind, ändert sich langsam (Übergang in stil.css).
+const AUGEN = '<svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="M15 51Q32 31 47 51Q32 67 15 51ZM53 51Q68 31 85 51Q68 67 53 51Z" fill="#fffbe8" stroke="#1b1036" stroke-width="2.6" stroke-linejoin="round"/><circle cx="31.500" cy="50" r="8" fill="#5cc6d0"/><circle cx="68.500" cy="50" r="8" fill="#5cc6d0"/><circle cx="31.500" cy="50" r="4.200" fill="#1b1036"/><circle cx="68.500" cy="50" r="4.200" fill="#1b1036"/><circle cx="34" cy="47" r="1.900" fill="#fff"/><circle cx="71" cy="47" r="1.900" fill="#fff"/><path d="M18 43L13 38M25 38L22 32M82 43L87 38M75 38L78 32" stroke="#fffbe8" stroke-width="2.600" stroke-linecap="round"/></g></svg>';
+const blickAuf = (u) => { const b = R.priv.data?.blick; return b?.o?.[u] && wach() && R.priv.task === 'wolf' && !R.priv.data.fertig ? verblasst(b.o[u], b.t) : 0; }, blickStark = () => Math.max(0, ...Object.keys(R.priv.data?.blick?.o || {}).map(blickAuf));
 function kachel(u) {
   let k = kach.get(u); if (k) return k; const el = document.createElement('div'); el.className = 'k neu'; el.dataset.u = u;
-  el.innerHTML = `<button type="button" class="feld" data-a="kachel" data-u="${u}"><div class="dreh"><div class="seite vorn"><span class="kb"></span><video autoplay playsinline muted></video></div><div class="seite hin"></div></div></button><div class="zu"></div><div class="name"></div><div class="mz"></div><audio autoplay></audio>`;
-  k = { el, v: el.querySelector('video'), a: el.querySelector('audio'), kb: el.querySelector('.kb'), hin: el.querySelector('.hin'), zu: el.querySelector('.zu'), nm: el.querySelector('.name'), mz: el.querySelector('.mz'), f: el.querySelector('.feld') };
+  el.innerHTML = `<button type="button" class="feld" data-a="kachel" data-u="${u}"><div class="dreh"><div class="seite vorn"><span class="kb"></span><video autoplay playsinline muted></video><i class="blick"></i></div><div class="seite hin"></div></div></button><div class="zu"></div><div class="name"></div><div class="mz"></div><audio autoplay></audio>`;
+  k = { el, v: el.querySelector('video'), a: el.querySelector('audio'), kb: el.querySelector('.kb'), bl: el.querySelector('.blick'), hin: el.querySelector('.hin'), zu: el.querySelector('.zu'), nm: el.querySelector('.name'), mz: el.querySelector('.mz'), f: el.querySelector('.feld') };
   k.v.addEventListener('resize', malen); k.v.addEventListener('playing', malen); $('#kacheln').append(el); kach.set(u, k); setTimeout(() => el.classList.remove('neu'), 900); return k;
 }
 const setz = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
@@ -601,7 +616,7 @@ function kachelnMalen() {
     k.el.style.setProperty('--s', best.s + 'rem'); k.el.style.transform = `translate(${x}rem,${y}rem) rotate(${sel || seen || L.menu === u ? 0 : a * .6}deg)`;
     const eigen = u === ich && p !== 'lobby'; const rand = d ? '#8d8d99' : host ? '#ffb7a0' : (eigen || bin() || R.pub.alle || (wach() && t === 'wolf')) && r ? ROLLEN[r].f : '#5a3a9a'; k.el.style.setProperty('--rand', rand); k.el.style.setProperty('--sf', t === 'amor' ? '#ff86bf' : t === 'hexe' ? '#c56bf0' : '#ffe08a');
     // Tot ohne Kamera: echte Rolle. Lebend ohne Kamera: immer die Rückseite. Nur der Sprecher sieht die Rolle.
-    const front = u === ROBO ? 'Sprecher' : host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || 'back'; setz(k.kb, bild(front)); if (seen) setz(k.hin, bild(R.priv.data.seen.r));
+    const front = u === ROBO ? 'Sprecher' : host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || 'back'; setz(k.kb, bild(front)); const bl = blickAuf(u); if (bl) setz(k.bl, AUGEN); if (k.bw !== bl) { k.bw = bl; k.el.style.setProperty('--bl', bl.toFixed(3)); k.el.style.setProperty('--blv', `-${streu(u) % 5000}ms`); } if (seen) setz(k.hin, bild(R.priv.data.seen.r));
     const c = k.el.classList; const an = (x2, w) => c.toggle(x2, !!w); an('bild', cam); an('ich', u === ich); an('tot', d); an('sel', sel && !seen); an('um', seen); an('gross', seen); an('wahl', waehlbar(u)); an('weg', q.on === false); an('ruht', bin() && p === 'nacht' && !d && !auf()[u]); an('erledigt', bin() && p === 'nacht' && !d && istFertig(u));
     k.f.setAttribute('aria-label', nam(u) + (d ? ', tot' : waehlbar(u) ? ' auswählen' : '')); k.f.disabled = false;
     let z = ''; const zeigR = d || R.pub.alle?.[u] || (bin() && p !== 'lobby') || (wach() && t === 'wolf' && r) || eigen;
@@ -677,7 +692,7 @@ function leisteHtml() {
     if (d.fertig && t && t !== 'hexe') { const wer = { seherin: 'Seherin', amor: 'Amor', wolf: 'Werwolf', dieb: 'Dieb' }[t]; return leiste(`${kopf(wer, t === 'wolf' ? 'Werwölfe' : ROLLEN[wer].n)}<p class="txt">${d.seen ? `${esc(nam(d.seen.u))} ist ${{ Kein: 'kein Werwolf', Werwolf: 'ein Werwolf' }[d.seen.r] || ROLLEN[d.seen.r].n}.` : t === 'amor' && R.priv.paar ? `${esc(nam(R.priv.paar[0]))} und ${esc(nam(R.priv.paar[1]))} sind jetzt verliebt.` : t === 'wolf' && s0 ? `Opfer: ${esc(nam(s0))}.` : t === 'dieb' ? `Du bist jetzt ${ROLLEN[R.priv.role].n}.` : 'Fertig.'} Der Sprecher schickt dich gleich schlafen.</p>`); }
     if (t === 'seherin') return leiste(`${kopf('Seherin', 'Seherin')}<p class="txt">${R.cfg.nurwolf ? 'Tippe auf eine Karte. Du erfährst, ob es ein Werwolf ist.' : 'Tippe auf eine Karte.'}</p>`);
     if (t === 'amor') return leiste(`${kopf('Amor', 'Amor')}<p class="txt">${L.sel.length === 2 ? `${esc(nam(L.sel[0]))} und ${esc(nam(L.sel[1]))}` : 'Wähle zwei Verliebte.'}</p>${gross('tu', 'liebe', 'Verlieben', '', L.sel.length === 2 ? '' : 'disabled')}`);
-    if (t === 'wolf') { const merk = d.merk && jetzt() - d.merk < 8000; return leiste(`${kopf('Werwolf', 'Werwölfe')}<p class="txt">${merk ? 'Da blinzelt jemand!' : L.wnix ? 'Du enthältst dich. Tippe auf eine Karte, um doch zu wählen.' : L.wfest ? 'Warte auf die anderen Wölfe.' : s0 ? `Opfer: ${esc(nam(s0))}` : 'Wählt gemeinsam ein Opfer.'}</p><span class="kn" title="Ihr seht euch, hört euch aber nicht">${ic('cam')}${ic('micx')}</span>${gross('tu', 'paw', 'Fressen', 'rot', s0 ? '' : 'disabled')}${gross('wnix', L.wnix ? 'ok' : 'x', `Enthalten${enthAnz(Object.entries(d.st || {}).filter(([u, q]) => u !== ich && q === '-').length + (L.wnix ? 1 : 0))}`, L.wnix ? '' : 'leer')}`); }
+    if (t === 'wolf') { const merk = blickStark() >= .2; return leiste(`${kopf('Werwolf', 'Werwölfe')}<p class="txt">${L.wnix ? 'Du enthältst dich. Tippe auf eine Karte, um doch zu wählen.' : L.wfest ? 'Warte auf die anderen Wölfe.' : s0 ? `Opfer: ${esc(nam(s0))}` : merk ? 'Jemand beobachtet euch!' : 'Wählt gemeinsam ein Opfer.'}</p><span class="kn" title="Ihr seht euch, hört euch aber nicht">${ic('cam')}${ic('micx')}</span>${gross('tu', 'paw', 'Fressen', 'rot', s0 ? '' : 'disabled')}${gross('wnix', L.wnix ? 'ok' : 'x', `Enthalten${enthAnz(Object.entries(d.st || {}).filter(([u, q]) => u !== ich && q === '-').length + (L.wnix ? 1 : 0))}`, L.wnix ? '' : 'leer')}`); }
     if (t === 'hexe') {
       const op = d.opfer, g = L.gift && s0; const fl = (a, an, ben, text, sperr) => `<button type="button" class="trank ${an ? 'an' : ''}" data-a="${a}" ${sperr ? 'disabled' : ''} aria-label="${ben ? `${text}: Trank zurückziehen` : text}">${flasche(a, 'fl')}<b class="anz">${+d[a] || 0}</b>${ben ? `<span class="zur">${ic('zur')}Zurückziehen</span>` : text}</button>`;
       const was = [L.heil && op ? `Du rettest ${esc(nam(op))}.` : '', g ? `${esc(nam(s0))} wird vergiftet.` : L.gift ? 'Wen vergiftest du? Tippe auf eine Karte.' : ''].filter(Boolean).join(' ');
@@ -803,7 +818,7 @@ function malen() {
   { const o = [$('.kbox')?.scrollTop, $('.pins')?.scrollLeft]; setz($('#pult'), pultHtml()); if (o[0] && $('.kbox')) $('.kbox').scrollTop = o[0]; if (o[1] && $('.pins')) $('.pins').scrollLeft = o[1]; } setz($('#oben'), `${L.raum ? knopf('raus', 'leave', 'Raum verlassen') : ''}${knopf('ton', klang.an ? 'snd' : 'sndx', klang.an ? 'Musik ausschalten' : 'Musik einschalten')}<input type="range" id="vol" min="0" max="60" value="${Math.round(klang.vol * 100)}" aria-label="Lautstärke der Musik" title="Lautstärke der Musik">${L.raum ? (mikaus() ? '' : schalter('mic', L.mic && medien.ton, 'Mikrofon')) + schalter('cam', L.cam, 'Kamera') : ''}${L.raum && phase() !== 'lobby' ? `<button type="button" class="r" data-a="hilfe" title="Rollen erklärt" aria-label="Rollen erklärt"><b style="font-size:1.9rem;line-height:1">?</b></button>` : ''}${knopf('geraete', 'set', 'Mikrofon und Kamera auswählen')}${inLobby() ? `<button type="button" class="r ${wartet() ? 'an' : ''}" data-a="gwwarten" aria-pressed="${wartet()}" title="Glühwürmchen fangen, bis es losgeht" aria-label="Glühwürmchen fangen, bis es losgeht">${ic('gw')}</button>` : ''}`);
 }
 function uhrMalen() { if (L.ziel && L.phase) return; const f = $('#frist'); if (f && R.pub) { const s = Math.max(0, Math.ceil(((R.pub.frist || 0) - jetzt()) / 1000)), t = minuten(s); if (f.textContent !== t) f.textContent = t; f.classList.toggle('knapp', s < 15); } const u = $('#uhr'); if (!u || !R.pub) return; const t = rest(); if (u.textContent !== t) u.textContent = t; u.classList.toggle('knapp', !R.pub.tAb && (R.pub.tEnd || 0) - (R.pub.tHalt || jetzt()) < 30000); u.classList.toggle('steht', !!R.pub.tHalt); }
-setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lage(); for (const [u, k] of kach) k.el.classList.toggle('redet', u !== ich && netz.laut(u) > 0.02 && darfEmpfangen(p, ich, u).ton); }, 300); setInterval(() => { if (R.priv.data?.merk) malen(); }, 2000);
+setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lage(); for (const [u, k] of kach) k.el.classList.toggle('redet', u !== ich && netz.laut(u) > 0.02 && darfEmpfangen(p, ich, u).ton); }, 300); setInterval(() => { if (R.priv.data?.blick) malen(); }, 2000);
 
 // Auswahl eines Geräts: [alle Geräte, Art, gewähltes, Wort für Geräte ohne Namen]
 const geraete = async () => { try { return await navigator.mediaDevices.enumerateDevices(); } catch { return []; } }, wahlListe = (g, art, da, wort) => g.filter((x) => x.kind === art).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === da ? 'selected' : ''}>${esc(x.label || `${wort} ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>';
