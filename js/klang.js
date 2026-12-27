@@ -1,6 +1,6 @@
 // Morgen- und Abendmusik sowie die Extra-Geräusche sind eigene Dateien (musik/, klang/). Alles andere entsteht direkt im Browser.
-import { effekt } from './effekte.js?v=50';
-const TON = 33; // hochzählen, wenn sich Dateien in klang/ oder stimme/ ändern, sonst hören alle noch die alten
+import { effekt } from './effekte.js?v=51';
+const TON = 34; // hochzählen, wenn sich Dateien in klang/ oder stimme/ ändern, sonst hören alle noch die alten
 // Welche Stücke zu welcher Stimmung gehören. Jede Runde kommt ein anderes, alle im Raum hören dasselbe.
 const MUSIK = { tag: ['licht', 'markt', 'nebel', 'brunnen', 'aufbruch', 'hirte'], nacht: ['blutmond', 'schritte', 'spieluhr', 'rudel'] };
 const mischen = (l, s) => { l = [...l]; let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = l.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };

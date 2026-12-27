@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=50';
-import { Konto, gutesBild } from './konto.js?v=50';
-import { Bestenliste } from './bestenliste.js?v=50';
-import { FILME } from './filme.js?v=50';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=50';
-import { Netz } from './rtc.js?v=50';
-import { Klang } from './klang.js?v=50';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=50';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=50';
-import { SYMBOLE } from './symbole.js?v=50';
-import { qrBild } from './qr.js?v=50';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=51';
+import { Konto, gutesBild } from './konto.js?v=51';
+import { Bestenliste } from './bestenliste.js?v=51';
+import { FILME } from './filme.js?v=51';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=51';
+import { Netz } from './rtc.js?v=51';
+import { Klang } from './klang.js?v=51';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=51';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=51';
+import { SYMBOLE } from './symbole.js?v=51';
+import { qrBild } from './qr.js?v=51';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -495,7 +495,7 @@ function klangListe() {
 // Leiste des Sprechers: anfangs nur der Ordner mit der Note, dazu kommt, was er anheftet
 function pultHtml() {
   if (!L.raum || !R.cfg || !bin()) return ''; const alle = klangListe(), fest = L.pins.map((n) => alle.find((x) => x[0] === n)).filter(Boolean), h = hoertWer();
-  return `<div class="pult"><button type="button" class="r kl mehr ${L.kbox ? 'an' : ''}" data-a="kbox" aria-expanded="${!!L.kbox}" title="Alle Geräusche" aria-label="Alle Geräusche">${ic('note')}</button>${fest.length ? `<div class="pins">${fest.map(([n, i, t, da]) => `<button type="button" class="r kl ${da ? 'da' : ''}" data-a="klang" data-v="${n}" title="${t}" aria-label="Geräusch: ${t}">${i}</button>`).join('')}</div><i class="trenn"></i>` : ''}<button type="button" class="r kl ${h ? '' : 'zu'}" data-a="hoeralle" aria-pressed="${h}" title="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}" aria-label="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}">${ic(h ? 'ohr' : 'ohrx')}</button><button type="button" class="r kl aus" data-a="klangaus" title="Geräusch stoppen" aria-label="Geräusch stoppen">${ic('x')}</button><input type="range" id="tonv" min="0" max="100" value="${R.cfg.laut ?? 70}" title="Lautstärke der Geräusche für alle" aria-label="Lautstärke der Geräusche für alle"></div>${L.kbox ? `<div class="kbox pan"><div class="kk">${ic('note')}<h2>Geräusche</h2>${knopf('kbox', 'x', 'Schließen')}</div>${['Rollen', ...GRUPPEN].map((g) => `<h3>${g}</h3><div class="kg">${alle.filter((x) => x[4] === g).map(([n, i, t, da]) => { const f = L.pins.includes(n); return `<div class="kz"><button type="button" class="${da ? 'da' : ''}" data-a="klang" data-v="${n}">${i}<span>${t}</span></button><button type="button" class="nadel ${f ? 'an' : ''}" data-a="pin" data-v="${n}" aria-pressed="${f}" title="${f ? 'Aus der Leiste nehmen' : 'An die Leiste heften'}" aria-label="${t}: ${f ? 'aus der Leiste nehmen' : 'an die Leiste heften'}">${ic('pin')}</button></div>`; }).join('')}</div>`).join('')}</div>` : ''}`;
+  return `<div class="pult">${fest.length ? `<div class="pins">${fest.map(([n, i, t, da]) => `<button type="button" class="r kl ${da ? 'da' : ''}" data-a="klang" data-v="${n}" title="${t}" aria-label="Geräusch: ${t}">${i}</button>`).join('')}</div><i class="trenn"></i>` : ''}<button type="button" class="r kl mehr ${L.kbox ? 'an' : ''}" data-a="kbox" aria-expanded="${!!L.kbox}" title="Alle Geräusche" aria-label="Alle Geräusche">${ic('note')}</button><button type="button" class="r kl ${h ? '' : 'zu'}" data-a="hoeralle" aria-pressed="${h}" title="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}" aria-label="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}">${ic(h ? 'ohr' : 'ohrx')}</button><button type="button" class="r kl aus" data-a="klangaus" title="Geräusch stoppen" aria-label="Geräusch stoppen">${ic('x')}</button><input type="range" id="tonv" min="0" max="100" value="${R.cfg.laut ?? 70}" title="Lautstärke der Geräusche für alle" aria-label="Lautstärke der Geräusche für alle"></div>${L.kbox ? `<div class="kbox pan"><div class="kk">${ic('note')}<h2>Geräusche</h2>${knopf('kbox', 'x', 'Schließen')}</div>${['Rollen', ...GRUPPEN].map((g) => `<h3>${g}</h3><div class="kg">${alle.filter((x) => x[4] === g).map(([n, i, t, da]) => { const f = L.pins.includes(n); return `<div class="kz"><button type="button" class="${da ? 'da' : ''}" data-a="klang" data-v="${n}">${i}<span>${t}</span></button><button type="button" class="nadel ${f ? 'an' : ''}" data-a="pin" data-v="${n}" aria-pressed="${f}" title="${f ? 'Aus der Leiste nehmen' : 'An die Leiste heften'}" aria-label="${t}: ${f ? 'aus der Leiste nehmen' : 'an die Leiste heften'}">${ic('pin')}</button></div>`; }).join('')}</div>`).join('')}</div>` : ''}`;
 }
 // Kurz nach jedem Wechsel schon holen, was danach kommt: das nächste Musikstück und die Aufnahmen des Sprechers.
 // Hat ein Satz mehrere Fassungen, steht erst beim Sprechen fest, welche es wird. Die lädt dann erst.

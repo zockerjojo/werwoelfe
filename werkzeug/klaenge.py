@@ -38,7 +38,8 @@ def grollen(d,n,f):
     x=lp(nz(d),f,2); e=np.zeros(int(d*SR)); t=T(d)
     for i in range(n): c=R.beta(1.1,2.4)*d*.85; w=u(.12,.5); e+=u(.4,1)*np.where(t>c,np.exp(-(t-c)/w),np.exp(-((t-c)/.05)**2))
     return x/x.std()*e*np.exp(-t/(d*.55))
-def donner(): b=Bild(6.5); c=nz(.5)*np.exp(-T(.5)/.07); b.an(.05,hp(c,700),.5); b.an(.13,hp(nz(.3),1200)*np.exp(-T(.3)/.04),.4,.4); b.an(.05,grollen(6,14,700),.35); b.an(.1,grollen(6.2,14,170),.7); b.x=np.tanh(b.x*.8); return b.hall(3,.35,900)
+# Nur Grollen, ohne das helle Knacken davor: Das klang wie eine Störung. In klang/donner.mp3 liegt die erste Fassung, bei der es weggeschnitten ist.
+def donner(): b=Bild(6.5); b.an(.05,grollen(6,14,700),.35); b.an(.1,grollen(6.2,14,170),.7); b.x=np.tanh(b.x*.8); return b.hall(3,.35,900)
 def knarr(d,rate,res,q):
     n=int(d*SR); x=np.zeros(n); t=.02
     while t<d-.03: r=np.interp(t/d,np.linspace(0,1,len(rate)),rate); x[int(t*SR)]=u(.6,1); t+=1/r*u(.93,1.07)
