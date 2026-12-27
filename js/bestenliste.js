@@ -1,6 +1,6 @@
 // Bestenliste der Glühwürmchen, geöffnet über die Medaille oben rechts auf der Startseite. Gezählt wird nur mit verknüpftem Discord und in Runden ohne Testspieler, das prüft auch die Datenbank.
 // rang/<Nummer> = { name, bild, n: Punkte, s: letzte gezählte Runde } darf jeder lesen. Die Nummer ist zufällig, damit niemand die Discord-ID sieht. Welche Nummer wem gehört, steht in rangid/<Nutzer> und ist nur für ihn selbst lesbar.
-import { fb, stelle, hole, aendern } from './daten.js?v=37';
+import { fb, stelle, hole, aendern } from './daten.js?v=38';
 const HOECHSTENS = 3000; // so viele Punkte nimmt die Datenbank für eine Runde an
 
 // w = Werkzeuge aus app.js
@@ -20,10 +20,9 @@ export function Bestenliste(w) {
     zeichnen();
   }
   const zeile = (x) => `<li class="${x.k === nr() ? 'du' : ''} p${x.p}"><b>${x.p}</b>${gutesBild(x.bild) ? `<img class="av" src="${x.bild}" alt="">` : `<span class="av">${ic('user')}</span>`}<span>${esc(x.name)}</span><em>${x.n.toLocaleString('de-DE')}</em></li>`;
-  const REGEL = 'Zählt mit verknüpftem Discord in Runden ohne Testspieler.';
   const zeichnen = () => { if (offen) setz($('#dialog .bl'), inhalt()); };
   const inhalt = () => (!liste ? `<p>${fehler ? 'Die Bestenliste ist gerade nicht erreichbar.' : 'Lädt …'}</p>` : liste.length ? `<ol>${liste.map(zeile).join('')}</ol>` : '<p>Noch hat niemand Punkte.</p>');
-  function auf() { dialog(`<div class="rk">${ic('medaille')}<h1>Bestenliste</h1>${knopf('zu', 'x', 'Schließen', 'kl')}</div><p class="matt">Alle gefangenen Glühwürmchen. ${REGEL}</p><div class="bl">${inhalt()}</div><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`, 'rechte'); offen = true; laden(); }
+  function auf() { dialog(`<div class="rk">${ic('medaille')}<h1>Bestenliste</h1>${knopf('zu', 'x', 'Schließen', 'kl')}</div><div class="bl">${inhalt()}</div><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`, 'rechte'); offen = true; laden(); }
   // Nach einer Runde: Punkte dazuzählen. Dieselbe Runde zählt nur einmal.
   async function melden(spiel, n, raum) {
     if (!meins() || !(n > 0)) return; const u = ich();
