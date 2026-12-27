@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=51';
-import { Konto, gutesBild } from './konto.js?v=51';
-import { Bestenliste } from './bestenliste.js?v=51';
-import { FILME } from './filme.js?v=51';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=51';
-import { Netz } from './rtc.js?v=51';
-import { Klang } from './klang.js?v=51';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=51';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=51';
-import { SYMBOLE } from './symbole.js?v=51';
-import { qrBild } from './qr.js?v=51';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=52';
+import { Konto, gutesBild } from './konto.js?v=52';
+import { Bestenliste } from './bestenliste.js?v=52';
+import { FILME } from './filme.js?v=52';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=52';
+import { Netz } from './rtc.js?v=52';
+import { Klang } from './klang.js?v=52';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=52';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=52';
+import { SYMBOLE } from './symbole.js?v=52';
+import { qrBild } from './qr.js?v=52';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
