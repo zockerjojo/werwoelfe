@@ -1,10 +1,12 @@
-import * as fb from './firebase.js?v=2';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=32';
-import { Netz } from './rtc.js?v=32';
-import { Klang } from './klang.js?v=32';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=32';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=32';
-import { SZENE, DEFS } from './bilder.js?v=32';
+import * as fb from './firebase.js?v=3';
+import { Konto, gutesBild } from './konto.js?v=33';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=33';
+import { Netz } from './rtc.js?v=33';
+import { Klang } from './klang.js?v=33';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=33';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=33';
+import { SZENE, DEFS } from './bilder.js?v=33';
+import { qrBild } from './qr.js?v=33';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -29,7 +31,7 @@ $('#defs').innerHTML = DEFS; $('#szene').innerHTML = SZENE;
 const klang = new Klang();
 const lager = { g: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, s: (k, v) => { try { localStorage.setItem(k, v); } catch { /* egal */ } } };
 for (const [k, f] of [['vol', 'vol'], ['volg', 'volG'], ['vols', 'volS']]) { const w = lager.g(k); if (w !== null && w !== '' && isFinite(w)) klang[f] = Math.min(1.5, Math.max(0, w / 100)); }
-let db, ich = null, netz = null, sid = null, ab = [], uhrVersatz = 0;
+let db, auth = null, ich = null, netz = null, sid = null, ab = [], uhrVersatz = 0;
 let R = leer(); // Daten des Raums
 const L = { fest: {}, raum: null, name: lager.g('name') || '', code: '', mic: true, cam: false, sel: [], menu: null, frage: null, phase: null, um: false, news: null, newsBis: 0, blinzel: false, zeig: false, warn: false, laedt: false, pins: (lager.g('pins') || '').split(',').filter(Boolean) };
 const medien = { ton: null, bild: null, tonId: '', bildId: '' };
@@ -38,7 +40,7 @@ function leer() { return { host: null, cfg: null, players: {}, pub: null, votes:
 const pfad = (p) => fb.ref(db, `rooms/${L.raum}/${p}`);
 const schreib = (u) => fb.update(fb.ref(db, `rooms/${L.raum}`), entwirr(u)).catch((e) => { console.error(e); melde('Das hat nicht geklappt. Prüfe deine Verbindung.'); });
 // leitet = dieser Browser führt das Spiel (Raum-Ersteller). Mit automatischem Sprecher (cfg.auto) spielt er selbst mit: Dann ist ein Platzhalter der Sprecher, und bin() ist für niemanden wahr.
-const ROBO = 'botmod', leitet = () => R.host === ich, auto = () => !!R.cfg?.auto, sprecher = () => (auto() ? ROBO : R.host);
+const ROBO = 'botmod', leitet = () => R.host === ich && !L.gast, auto = () => !!R.cfg?.auto, sprecher = () => (auto() ? ROBO : R.host);
 // tisch = Glühwürmchen im Schlaf, mikaus = niemand hört Mikrofone, einton = Musik, Geräusche und Sprecher nur aus dem Gerät des Raum-Erstellers
 const mikaus = () => !!R.cfg?.mikaus, einton = () => !!R.cfg?.einton;
 const tisch = () => !!R.cfg?.tisch;
@@ -65,40 +67,94 @@ async function merken() {
   if (tab) try { localStorage.setItem(authKey, tab); sessionStorage.removeItem(authKey); } catch { return hier; }
   return [fb.browserLocalPersistence, ...hier];
 }
-async function verbinden() {
-  if (db) return; const app = fb.initializeApp(KONFIG); const emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu');
-  const auth = fb.initializeAuth(app, { persistence: await merken() });
+// Verbindung zu Firebase: wird nur einmal aufgebaut, auch wenn zwei Stellen gleichzeitig danach fragen. Ohne Discord meldet sich der Browser anonym an.
+let gebaut = null, anonym = null; const aufbauen = () => (gebaut ||= (async () => {
+  const app = fb.initializeApp(KONFIG), emu = location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu'); auth = fb.initializeAuth(app, { persistence: await merken() }); freigeben();
   const d = fb.getDatabase(app); if (emu) { fb.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); fb.connectDatabaseEmulator(d, '127.0.0.1', 9000); }
-  await auth.authStateReady(); ich = (auth.currentUser || (await fb.signInAnonymously(auth)).user).uid; db = d;
-  fb.onValue(fb.ref(db, '.info/serverTimeOffset'), (s) => { uhrVersatz = s.val() || 0; });
+  await auth.authStateReady(); db = d; fb.onValue(fb.ref(db, '.info/serverTimeOffset'), (s) => { uhrVersatz = s.val() || 0; });
+})().catch((e) => { gebaut = null; throw e; }));
+async function verbinden() { await aufbauen(); if (!auth.currentUser) await (anonym ||= fb.signInAnonymously(auth).finally(() => { anonym = null; })); if (ich !== auth.currentUser.uid) { ich = auth.currentUser.uid; konto.hoeren(); } }
+// Mit der Eintrittskarte vom Helfer anmelden. Hatte dieser Browser vorher ohne Discord schon eine Freigabe oder Anfrage, wird der alte Eintrag gelöscht und true gemeldet.
+async function anmelden(karte) {
+  await aufbauen(); const alt = auth.currentUser?.isAnonymous ? auth.currentUser : null; let gefragt = false;
+  if (alt) try { const g = async (p) => (await fb.get(fb.ref(db, `${p}/${alt.uid}`))).val(), [r, f] = await Promise.all([g('rechte'), g('anfragen')]); gefragt = !!r || !!f; if (gefragt || f === false) await fb.update(fb.ref(db), Object.fromEntries(['rechte', 'anfragen', 'leute'].map((p) => [`${p}/${alt.uid}`, null]))); } catch (e) { console.warn('alter Eintrag', e.code || e.message); }
+  await fb.signInWithCustomToken(auth, karte); ich = auth.currentUser.uid; return gefragt;
 }
+// Abmelden und das Konto bei Firebase löschen. Liegt die Anmeldung länger zurück, braucht es dafür vorher eine frische Karte.
+async function abmelden() {
+  await aufbauen(); const u = auth.currentUser; ich = null; if (!u) return;
+  try { await fb.deleteUser(u); } catch (e) { console.warn('Konto löschen', e.code); try { await fb.signInWithCustomToken(auth, await konto.frisch(await u.getIdToken())); await fb.deleteUser(auth.currentUser); } catch (f) { console.warn('Konto löschen', f.code || f.message); await fb.signOut(auth); } }
+}
+// Läuft gerade eine Runde, in der ich mitspiele? Mit einer anderen Anmeldung wäre meine Karte weg.
+async function mittendrin() {
+  const c = letzterRaum(); if (!c) return false;
+  try { await verbinden(); const g = async (p) => (await fb.get(fb.ref(db, `rooms/${c}/${p}`))).val(), [p, m] = await Promise.all([g('pub/phase'), g(`players/${ich}`)]); return !!m && !!p && !['lobby', 'ende'].includes(p); } catch { return false; }
+}
+const konto = Konto({ ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), db: () => db, ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
 const neuerCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map((x) => z[x % z.length]).join(''); };
 const gesperrt = () => { try { return JSON.parse(lager.g('gesperrt')) || []; } catch { return []; } }, letzterRaum = () => { const [c, t] = (lager.g('raum') || '').split('/'); return c && Date.now() - t < 6 * 3600000 ? c : ''; };
+const meldung = (e) => (/^[A-ZÄÖÜ].*\.$/.test(e.message) && !e.code ? e.message : 'Verbindung hat nicht geklappt. Versuch es nochmal.');
+const voll = ({ leute, host }) => !leute?.[ich] && Object.keys(leute || {}).filter((u) => u !== host && u !== ROBO).length >= MAX;
+// Darf ich in diesen Raum? Wenn nicht, kommt der Grund als Fehler zurück
+async function pruefen(c) {
+  const g = async (p) => (await fb.get(fb.ref(db, `rooms/${c}/${p}`))).val(), [host, ban, leute, ph] = await Promise.all([g('host'), g(`ban/${ich}`), g('players'), g('pub/phase')]);
+  if (!host) { if (letzterRaum() === c) lager.s('raum', ''); throw new Error('Diesen Raum gibt es nicht.'); } if (ban || gesperrt().includes(c)) throw new Error('Du wurdest aus diesem Raum entfernt.'); return { host, leute, ph };
+}
 async function rein(neu) {
   if (L.laedt) return; L.name = L.name.trim().slice(0, 14); if (!L.name) { melde('Gib zuerst deinen Namen ein.'); $('#name')?.focus(); return; }
   const c = L.code.trim().toUpperCase(); if (!neu && !/^[A-Z0-9]{5}$/.test(c)) { melde('Der Raum-Code hat 5 Zeichen.'); $('#code')?.focus(); return; }
   L.laedt = true; malen(); lager.s('name', L.name); let doppelt = false;
   try {
-    await verbinden(); if (L.mic && !medien.ton) await tonHolen();
+    await verbinden(); if (L.mic && !medien.ton && !(L.gast && mikaus())) await tonHolen();
     if (neu) {
       let code; for (let i = 0; i < 6; i++) { code = neuerCode(); if (!(await fb.get(fb.ref(db, `rooms/${code}/host`))).exists()) break; }
-      L.raum = code; await fb.set(pfad('host'), ich); await fb.update(fb.ref(db, `rooms/${code}`), { cfg: STANDARD, pub: { phase: 'lobby', round: 0 } });
+      L.raum = code; await fb.set(pfad('host'), ich); await fb.update(fb.ref(db), { [`rooms/${code}/cfg`]: STANDARD, [`rooms/${code}/pub`]: { phase: 'lobby', round: 0 }, [`raeume/${code}`]: fb.serverTimestamp() }); // raeume: Liste mit Zeit, damit alte Räume gelöscht werden können
     } else {
-      const g = async (p) => (await fb.get(fb.ref(db, `rooms/${c}/${p}`))).val(); const [host, ban, leute, ph] = await Promise.all([g('host'), g(`ban/${ich}`), g('players'), g('pub/phase')]);
-      if (!host) { if (letzterRaum() === c) lager.s('raum', ''); throw new Error('Diesen Raum gibt es nicht.'); } if (ban || gesperrt().includes(c)) throw new Error('Du wurdest aus diesem Raum entfernt.');
-      if (!leute?.[ich] && ph !== 'lobby') throw new Error(leute?.[ersterTab()] ? 'Du spielst schon in einem anderen Tab mit.' : 'Die Runde läuft schon. Warte auf die nächste.'); if (!leute?.[ich] && Object.keys(leute || {}).filter((u) => u !== host && u !== ROBO).length >= MAX) throw new Error('Der Raum ist voll.');
+      const r = await pruefen(c), { leute, ph } = r; if (!leute?.[ich] && ph !== 'lobby') throw new Error(leute?.[ersterTab()] ? 'Du spielst schon in einem anderen Tab mit.' : 'Die Runde läuft schon. Warte auf die nächste.'); if (voll(r)) throw new Error('Der Raum ist voll.');
       if (nameWeg(L.name, leute, ich)) { doppelt = true; throw new Error(`Den Namen „${L.name}“ gibt es hier schon. Nimm bitte einen anderen.`); }
       L.raum = c;
     }
-    await betreten();
-  } catch (e) { console.error(e); L.raum = null; freigeben(); melde(/^[A-ZÄÖÜ].*\.$/.test(e.message) && !e.code ? e.message : 'Verbindung hat nicht geklappt. Versuch es nochmal.'); }
+    await betreten(); if (!$('#dialog').hidden) K.zu();
+  } catch (e) { console.error(e); if (L.gast && doppelt) { if ($('#nfehler')) $('#nfehler').textContent = e.message; doppelt = false; } else { if (L.gast) gastEnde(); L.raum = null; freigeben(); melde(meldung(e)); } }
   L.laedt = false; malen(); if (doppelt) { $('#name')?.focus(); $('#name')?.select(); }
+}
+// ---------- Einladungs-Link oder QR-Code: gleich in die Lobby, erst dort wird nach dem Namen gefragt
+// Bis man auf „Mitspielen“ tippt, schaut man nur zu (L.gast) und steht noch nicht im Raum. Der Tipp ist auch nötig, weil Browser ohne ihn keinen Ton abspielen.
+let warteAb = null;
+async function direkt() {
+  const c = L.code; if (L.laedt || L.raum || !/^[A-Z0-9]{5}$/.test(c)) { L.oeffne = false; malen(); return; } L.laedt = L.oeffne = true; malen(); let dann = null;
+  try {
+    await verbinden(); const r = await pruefen(c), da = r.leute?.[ich];
+    if (r.ph === 'lobby') { if (voll(r)) throw new Error('Der Raum ist voll.'); zuschauen(c); dann = frageName; } else if (da) { L.name = da.name; dann = () => dialog(`<h1>Willkommen zurück</h1><p>Deine Runde läuft noch.</p><div class="kn">${gross('rein', 'go', 'Weiterspielen')}${gross('zu', 'zur', 'Zurück', 'leer')}</div>`); }
+    else if (r.leute?.[ersterTab()]) throw new Error('Du spielst schon in einem anderen Tab mit.'); else dann = () => warten(c);
+  } catch (e) { console.error(e); melde(meldung(e)); }
+  L.laedt = L.oeffne = false; malen(); dann?.();
+}
+function zuschauen(c) {
+  L.raum = c; L.gast = true; R = leer(); L.phase = null; L.news = null; const h = (p, f) => ab.push(fb.onValue(pfad(p), (x) => { if (f(x.val()) !== false) geaendert(); }, (e) => console.warn(p, e.code)));
+  h('host', (v) => { if (!v && R.host && !L.laedt) { gastEnde('Der Raum wurde geschlossen.'); return false; } R.host = v; return true; }); h('cfg', (v) => { R.cfg = v; }); h('players', (v) => { R.players = v || {}; });
+  h('pub', (v) => { if (v && v.phase !== 'lobby' && !L.laedt) { gastEnde(); warten(c); return false; } R.pub = v; return true; });
+}
+function gastEnde(t) { raus(t); if (!$('#dialog').hidden) K.zu(); }
+// Die Runde läuft schon: hier warten, dann geht es von selbst in die Lobby
+function warten(c) {
+  dialog(`<h1>Die Runde läuft schon</h1><p>Lass die Seite offen. Sobald die Runde vorbei ist, kommst du in die Lobby.</p><div class="kn">${gross('zu', 'zur', 'Zurück', 'leer')}</div>`);
+  let aus = false; const ab1 = fb.onValue(fb.ref(db, `rooms/${c}/pub/phase`), (s) => { const p = s.val(); if (aus || (p && p !== 'lobby')) return; aus = true; K.zu(); if (p) { L.code = c; direkt(); } else melde('Der Raum wurde geschlossen.'); }, () => {});
+  if (aus) ab1(); else warteAb = () => { aus = true; ab1(); };
+}
+function frageName() {
+  dialog(`<h1>Wie heißt du?</h1><label class="ein">${gutesBild(konto.bild()) ? `<img class="av" src="${konto.bild()}" alt="">` : ic('user')}<span class="vs">Dein Name</span><input id="gname" maxlength="14" placeholder="Dein Name" value="${esc(L.name)}" autocomplete="off"></label><p id="nfehler" role="alert"></p><div id="gmk"></div><div id="gja"></div>${konto.verknuepfen()}${gross('zu', 'zur', 'Zurück', 'leer')}`, 'gastf'); gastMalen();
+  if (!L.name.trim()) $('#gname').focus(); else $('#gja .g').focus({ preventScroll: true });
+}
+function gastMalen() {
+  if (!L.gast || !$('#gja')) return; const kn = (a, an, n, i) => `<button type="button" class="g kl2 ${an ? '' : 'leer'}" data-a="${a}" aria-pressed="${an}">${ic(an ? i : `${i}x`)}${n} ${an ? 'an' : 'aus'}</button>`;
+  setz($('#gmk'), `${mikaus() ? '' : kn('mic', L.mic, 'Mikrofon', 'mic')}${kn('cam', L.cam, 'Kamera', 'cam')}`); setz($('#gja'), gross('gastja', 'go', L.laedt ? 'Moment …' : 'Mitspielen', '', L.laedt ? 'disabled' : ''));
 }
 async function betreten() {
   if (ersterTab() === ich) besetzen();
-  sid = Math.random().toString(36).slice(2, 10); R = leer(); L.phase = null; L.news = null;
-  const mein = pfad(`players/${ich}`), vor = (await fb.get(mein)).val(); const da = () => ({ ges: vor?.ges ?? null, gw: vor?.gw ?? null, name: L.name, mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild, on: true, sid, t: vor?.t || fb.serverTimestamp() });
-  await fb.set(mein, da()); lager.s('raum', `${L.raum}/${Date.now()}`); history.replaceState(null, '', `${location.pathname}${location.search}#${L.raum}`);
+  sid = Math.random().toString(36).slice(2, 10); R = L.gast ? { ...leer(), host: R.host, cfg: R.cfg, players: R.players, pub: R.pub } : leer(); L.phase = null; L.news = null;
+  const mein = pfad(`players/${ich}`), vor = (await fb.get(mein)).val(); const da = () => ({ ges: vor?.ges ?? null, gw: vor?.gw ?? null, name: L.name, mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild, bild: konto.bild(), on: true, sid, t: vor?.t || fb.serverTimestamp() });
+  await fb.set(mein, da()); if (L.gast) { ab.forEach((f) => f()); ab = []; L.gast = false; } lager.s('raum', `${L.raum}/${Date.now()}`); history.replaceState(null, '', `${location.pathname}${location.search}#${L.raum}`);
   netz = new Netz({ ich, sid, senden: (u, m) => fb.set(pfad(`sig/${u}/${ich}`), m).catch(() => {}), onStream: strom });
   netz.regel = (u) => (R.pub ? darfSenden(lage(), ich, u) : { ton: false, bild: false }); tracks();
   const h = (p, f) => { const s = fb.onValue(pfad(p), (x) => { f(x.val()); geaendert(); }, (e) => console.warn(p, e.code)); ab.push(s); return s; };
@@ -112,7 +168,7 @@ async function betreten() {
   h('host', (v) => { const alt = R.host; if (alt && !v) { lager.s('raum', ''); raus('Der Raum wurde geschlossen.'); return; } R.host = v; mehr(); if (alt && alt !== v) { L.ueb = 0; L.uebNein = false; melde(v === ich ? 'Du leitest jetzt den Raum.' : `${nam(v)} leitet jetzt den Raum.`); } }); h('cfg', (v) => { R.cfg = v; mehr(); });
   h('players', (v) => {
     const drin = R.players[ich], m = v?.[ich]; R.players = v || {}; if (drin && !m && R.host) { const w = L.raum; setTimeout(() => { if (L.raum === w && !R.players[ich]) raus(phase() === 'lobby' ? 'Du bist nicht mehr im Raum.' : 'Die Runde hat ohne dich angefangen.'); }, 500); return; } // rausgeworfen: das meldet „ban“ weiter unten
-    if (m && m.sid !== sid) { raus('Du spielst jetzt in einem anderen Tab weiter.'); return; } // derselbe Spieler hat sich woanders neu angemeldet
+    if (m && m.sid !== sid) { raus('Du spielst jetzt in einem anderen Tab oder auf einem anderen Gerät weiter.'); return; } // derselbe Spieler hat sich woanders neu angemeldet
     if (m?.on === false && L.da) fb.update(mein, { on: true, weg: null }); namenPruefen();
   });
   h('pub', (v) => { R.pub = v; namenPruefen(); }); h('votes', (v) => { R.votes = v || {}; }); h(`priv/${ich}`, (v) => { R.priv = v || {}; mehr(); }); h(`ban/${ich}`, (v) => { if (v) { lager.s('gesperrt', JSON.stringify([...gesperrt().slice(-19), L.raum])); lager.s('raum', ''); raus('Der Sprecher hat dich entfernt.'); } });
@@ -124,7 +180,7 @@ async function betreten() {
   })); ab.push(() => { clearTimeout(L.daUhr); L.da = false; L.ohne = 0; fb.onDisconnect(mein).cancel().catch(() => {}); });
 }
 function raus(t) {
-  if (!L.raum) return; freigeben(); medien.ton?.stop(); medien.ton = null; medien.bild?.stop(); medien.bild = null; medien.eigen = null; L.cam = false; const war = L.raum; ab.forEach((f) => f()); ab = []; netz?.ende(); netz = null; L.raum = null; L.einst = false; L.kbox = false; L.phase = null; L.ziel = null; L.ansage = 0; ansageWeg(); klang.stumm = klang.ruhig = false; L.sel = []; L.menu = null; L.code = war; R = leer(); kach.forEach((k) => k.el.remove()); kach.clear(); history.replaceState(null, '', location.pathname + location.search); $('#lider').className = ''; if (t) melde(t); malen();
+  if (!L.raum) return; freigeben(); medien.ton?.stop(); medien.ton = null; medien.bild?.stop(); medien.bild = null; medien.eigen = null; L.cam = false; const war = L.raum; ab.forEach((f) => f()); ab = []; netz?.ende(); netz = null; L.raum = null; L.gast = false; L.einst = false; L.kbox = false; L.phase = null; L.ziel = null; L.ansage = 0; ansageWeg(); klang.stumm = klang.ruhig = false; L.sel = []; L.menu = null; L.code = war; R = leer(); kach.forEach((k) => k.el.remove()); kach.clear(); history.replaceState(null, '', location.pathname + location.search); $('#lider').className = ''; if (t) melde(t); malen();
 }
 // Kommen zwei mit demselben Namen gleichzeitig, bekommt der Spätere eine Zahl dazu. Alte, getrennte Einträge mit demselben Namen räumt der Raum-Ersteller weg.
 function namenPruefen() {
@@ -138,7 +194,7 @@ const laeuft = () => ['karte', 'nacht', 'morgen', 'tag'].includes(phase()), da =
 async function verlassen(offen) {
   const h = leitet(), z = h && offen ? nachfolger() : null, raum = fb.ref(db, `rooms/${L.raum}`), mein = pfad(`players/${ich}`), weg = { on: false, weg: fb.serverTimestamp(), mic: false, cam: false }, r = phase() !== 'lobby';
   const u = z ? { host: z, ...(r ? { ...vertretung(ich), ...Object.fromEntries(Object.entries(weg).map(([k, v]) => [`players/${ich}/${k}`, v])) } : { [`players/${ich}`]: null, 'pub/vertritt': null, 'pub/mensch': null }) } : null;
-  raus(); if (!r || (h && !z)) lager.s('raum', ''); try { if (h && !z) await fb.remove(raum); else if (z) await fb.update(raum, u); else if (r) await fb.update(mein, weg); else await fb.remove(mein); } catch (e) { console.warn(e); fb.update(mein, weg).catch(() => {}); }
+  raus(); if (!r || (h && !z)) lager.s('raum', ''); try { if (h && !z) await fb.update(fb.ref(db), { [`rooms/${raum.key}`]: null, [`raeume/${raum.key}`]: null }); else if (z) await fb.update(raum, u); else if (r) await fb.update(mein, weg); else await fb.remove(mein); } catch (e) { console.warn(e); fb.update(mein, weg).catch(() => {}); }
 }
 // ---------- Der Raum-Ersteller ist weg: Sein Browser führt das Spiel, also muss ein anderer übernehmen
 const AUTO = { name: 'Sprecher', bot: true, on: true, mic: false, cam: false, t: 0 };
@@ -147,7 +203,7 @@ function vertretung(alt) {
   const p = R.pub, m = !auto() && laeuft(), d = p.tHalt ? jetzt() - p.tHalt : 0;
   return { 'pub/vertritt': p.vertritt || alt, ...(m ? { 'pub/mensch': true, 'pub/leise': null, 'cfg/auto': true, [`players/${ROBO}`]: AUTO } : {}), ...(d ? { 'pub/tHalt': null, 'pub/tEnd': p.tEnd ? Math.max(p.tEnd, p.tHalt) + d : null, 'pub/tAb': p.tAb ? p.tAb + d : null } : {}) };
 }
-const hostWeg = () => !!L.raum && !!R.pub && !!R.host && R.host !== ich && R.players[R.host]?.on === false, wegSeit = () => (R.players[R.host]?.weg ? (jetzt() - R.players[R.host].weg) / 1000 : 0);
+const hostWeg = () => !!L.raum && !L.gast && !!R.pub && !!R.host && R.host !== ich && R.players[R.host]?.on === false, wegSeit = () => (R.players[R.host]?.weg ? (jetzt() - R.players[R.host].weg) / 1000 : 0);
 const vonSelbst = () => auto() && phase() !== 'lobby'; // mit automatischem Sprecher geht es von allein weiter, sonst entscheiden die Spieler per Knopf
 async function uebernehmen() {
   const alt = R.host; if (!hostWeg() || Date.now() - (L.ueb || 0) < (L.uebNein ? 30000 : 6000)) return; L.ueb = Date.now(); const u = vertretung(alt);
@@ -177,9 +233,9 @@ const gum = (c) => navigator.mediaDevices?.getUserMedia ? navigator.mediaDevices
 async function tonHolen() { try { medien.ton?.stop(); const s = await gum({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(medien.tonId ? { deviceId: medien.tonId } : {}) } }); medien.ton = s.getAudioTracks()[0]; L.mic = true; } catch (e) { medien.ton = null; L.mic = false; melde('Mikrofon nicht verfügbar. Erlaube es im Browser neben der Adresse.'); } tracks(); }
 async function bildHolen() { try { medien.bild?.stop(); const s = await gum({ video: { width: { ideal: 320 }, height: { ideal: 320 }, aspectRatio: { ideal: 1 }, frameRate: handy() ? { ideal: 12, max: 15 } : { ideal: 20, max: 24 }, facingMode: 'user', ...(medien.bildId ? { deviceId: medien.bildId } : {}) } }); medien.bild = s.getVideoTracks()[0]; L.cam = true; } catch (e) { medien.bild = null; L.cam = false; melde('Kamera nicht verfügbar. Erlaube sie im Browser neben der Adresse.'); } tracks(); }
 function tracks() { if (medien.ton) medien.ton.enabled = L.mic; medien.eigen = medien.bild ? new MediaStream([medien.bild]) : null; if (netz) { netz.ton = medien.ton; netz.bild = L.cam ? medien.bild : null; netz.anwenden(); } }
-async function micUm() { if (!medien.ton && L.mic && !L.raum) L.mic = false; else if (!medien.ton) await tonHolen(); else { L.mic = !L.mic; tracks(); } sagen(); }
+async function micUm() { if (!medien.ton && L.mic && (!L.raum || L.gast)) L.mic = false; else if (!medien.ton && L.gast) L.mic = true; /* gefragt wird erst beim Mitspielen */ else if (!medien.ton) await tonHolen(); else { L.mic = !L.mic; tracks(); } sagen(); }
 async function camUm() { if (L.cam) { L.cam = false; medien.bild?.stop(); medien.bild = null; tracks(); } else await bildHolen(); sagen(); }
-function sagen() { if (L.raum) fb.update(pfad(`players/${ich}`), { mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild }).catch(() => {}); malen(); }
+function sagen() { if (L.raum && !L.gast) fb.update(pfad(`players/${ich}`), { mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild }).catch(() => {}); malen(); }
 // Enthaltung = Stimme für den Sprecher. Er steht nie zur Wahl, und die Datenbank erlaubt nur echte Mitspieler als Ziel.
 const enthAnz = (n) => (n ? ` <b class="enthz" title="${n} enthalten sich">${n}</b>` : '');
 const istEnth = (an) => an === sprecher() || an === ROBO || (!!R.pub?.mensch && an === R.pub.vertritt); // auch nach einem Wechsel des Sprechers mitten in der Wahl
@@ -204,7 +260,7 @@ const H = {
     const a = austeilen(R.cfg, da, da.some(istBot) ? L.fest : {}); if (!a) { startHilfe(da.length); return; } if (a.ohneWolf) { melde('Mindestens ein Spieler muss Werwolf sein.'); return; } const w = da.filter((x) => a.rollen[x] === 'Werwolf'), pack = Object.fromEntries(w.map((x) => [x, true]));
     u.priv = Object.fromEntries(da.map((x) => [x, { role: a.rollen[x], ...(a.rollen[x] === 'Werwolf' ? { wolf: true, pack } : {}) }]));
     u.sec = { rollen: a.rollen, mitte: a.mitte, heil: R.cfg.heil ?? 1, gift: R.cfg.gift ?? 1, step: null }; u.act = null; u.votes = null; u.wchat = null;
-    u.pub = { phase: 'karte', round: 0, spiel: Date.now(), vertritt: R.pub.vertritt || null, mensch: R.pub.mensch || null, mod: R.pub.mod || null, hoer: R.pub.hoer || null }; schreib(u);
+    u.pub = { phase: 'karte', round: 0, spiel: Date.now(), vertritt: R.pub.vertritt || null, mensch: R.pub.mensch || null, mod: R.pub.mod || null, hoer: R.pub.hoer || null }; schreib(u); fb.set(fb.ref(db, `raeume/${L.raum}`), fb.serverTimestamp()).catch(() => {});
   },
   nacht() { const u = { 'pub/phase': 'nacht', 'pub/leise': null, 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/seher': null, 'sec/ruf': null, 'sec/regie': null, 'sec/ja': null }; schlafAlle(u); schreib(u); },
   wolfEnde() { // true = kann weitergehen
@@ -508,7 +564,8 @@ setz(k.zu, z);
     const mb = Math.max(best.s, 15.5), rechts = fl.x + fl.w + 1; k.el.style.setProperty('--mb', mb + 'rem'); k.el.style.setProperty('--mx', Math.min(Math.max(x + best.s / 2 - mb / 2, .8), rechts - mb) - x + 'rem');
     setz(k.mz, L.menu !== u || u === ich ? '' : `<div class="men"><div class="mt"><b>${esc(q.name)}</b>${knopf('menu', 'x', 'Schließen', 'kl', `data-u="${u}"`)}</div>${kannVol(u) ? `<label class="mv" title="Lautstärke">${ic('snd')}<input type="range" data-stimme="${u}" min="0" max="200" step="5" aria-label="Lautstärke von ${esc(q.name)}"><b>100</b></label>` : ''}${leitet() && !host ? `<div class="mk">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' && !q.bot ? knopf('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>` : ''}</div>`);
     { const r = k.mz.querySelector('input'); if (r && document.activeElement !== r) { r.value = volVon(u); r.nextElementSibling.textContent = volVon(u); } }
-    setz(k.nm, `<span>${ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx')}${esc(q.name)}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
+    const zi = ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx'), av = gutesBild(q.bild); /* wer sein Discord verknüpft hat, bekommt sein Bild an den Namen */
+    setz(k.nm, `<span class="${av ? 'mitav' : ''}">${av ? `<img class="av" src="${q.bild}" alt=""><i>${esc(q.name)}</i>${mikaus() ? '' : zi}` : `${zi}${esc(q.name)}`}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
   });
 }
 // Minispiel am selben Tisch: Wer schläft, tippt Glühwürmchen an. So fällt nicht auf, wer gerade wach ist und tippt.
@@ -585,7 +642,8 @@ function buchstaben(u) {
   return `<div class="bs" aria-hidden="true">${an.sort((a, b) => a - b).map((i, n) => `<b style="left:${w(`x${n}`, n ? 60 : 16, n ? 80 : 38).toFixed(0)}%;top:${(w(`h${n}`, 0, 1) < .4 ? w(`y${n}`, 9, 20) : w(`y${n}`, 62, 78)).toFixed(0)}%;rotate:${w(`r${n}`, -16, 16).toFixed(0)}deg;--d:${(n === 1) === spaet ? 8 : 18}s">${esc(z[i])}</b>`).join('')}</div>`;
 }
 function mitteHtml() {
-  if (!L.raum) return `<div class="start auf"><h1>Werwölfe</h1><div class="vor"><div class="qu">${bild('back')}<video id="vorschau" autoplay playsinline muted ${L.cam ? '' : 'hidden'}></video></div><div style="display:flex;flex-direction:column;gap:1rem">${knopf('mic', L.mic ? 'mic' : 'micx', L.mic ? 'Mikrofon ausschalten' : 'Mikrofon einschalten', L.mic ? '' : 'aus')}${knopf('cam', L.cam ? 'cam' : 'camx', L.cam ? 'Kamera ausschalten' : 'Kamera einschalten', L.cam ? '' : 'aus')}</div></div><button type="button" class="g kl2 mtest" data-a="mikro">${ic('pegel')}Mikrofon testen</button><label class="ein" title="Dein Name">${ic('user')}<span class="vs">Dein Name</span><input id="name" maxlength="14" placeholder="Dein Name" autocomplete="off"></label><label class="ein" title="Raum-Code">${ic('key')}<span class="vs">Raum-Code</span><input id="code" class="code" maxlength="5" placeholder="Code" autocomplete="off" spellcheck="false"></label><div style="display:flex;gap:.9rem;width:100%">${gross('rein', 'go', L.laedt ? 'Moment …' : 'Beitreten', '', `style="flex:1" ${L.laedt ? 'disabled' : ''}`)}${gross('neuraum', 'plus', 'Neu', 'leer', L.laedt ? 'disabled title="Neue Lobby erstellen"' : 'title="Neue Lobby erstellen"')}</div></div>`;
+  if (!L.raum && L.oeffne) return `<div class="start auf"><h1>Werwölfe</h1><p class="oeffnet" role="status">Raum ${esc(L.code)} wird geöffnet …</p></div>`;
+  if (!L.raum) return `<div class="start auf"><h1>Werwölfe</h1><div class="vor"><div class="qu">${bild('back')}<video id="vorschau" autoplay playsinline muted ${L.cam ? '' : 'hidden'}></video></div><div style="display:flex;flex-direction:column;gap:1rem">${knopf('mic', L.mic ? 'mic' : 'micx', L.mic ? 'Mikrofon ausschalten' : 'Mikrofon einschalten', L.mic ? '' : 'aus')}${knopf('cam', L.cam ? 'cam' : 'camx', L.cam ? 'Kamera ausschalten' : 'Kamera einschalten', L.cam ? '' : 'aus')}</div></div><button type="button" class="g kl2 mtest" data-a="mikro">${ic('pegel')}Mikrofon testen</button><label class="ein" title="Dein Name">${ic('user')}<span class="vs">Dein Name</span><input id="name" maxlength="14" placeholder="Dein Name" autocomplete="off"></label><label class="ein" title="Raum-Code">${ic('key')}<span class="vs">Raum-Code</span><input id="code" class="code" maxlength="5" placeholder="Code" autocomplete="off" spellcheck="false"></label><div class="start2">${gross('rein', 'go', L.laedt ? 'Moment …' : 'Beitreten', '', `style="flex:1" ${L.laedt ? 'disabled' : ''}`)}${gross('neuraum', konto.frei() ? 'plus' : 'schloss', 'Raum erstellen', 'leer', L.laedt ? 'disabled' : '')}</div></div><a class="ds" href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a>`;
   if (!R.pub || !R.cfg) return ''; const p = pp(), d = R.priv.data || {}, n = R.pub.news;
   if (p === 'lobby') return lobbyHtml();
   if (L.zeig && R.priv.role && !schlaeft()) return `<div class="news" data-a="zeig" style="cursor:pointer"><div class="nk farbe" style="--f:${ROLLEN[R.priv.role].f}"><div class="q"><div class="seite" style="border-color:var(--f)">${bild(R.priv.role)}</div></div><h2>${ROLLEN[R.priv.role].n}</h2></div></div>`;
@@ -633,7 +691,7 @@ ${gr.map(([k, b, f, t, kurz, inhalt]) => { const auf = L.auf === k; return `<div
 <div class="fuss"><p style="flex:1;font-weight:700">${h ? '' : `Nur ${c.auto ? esc(nam(R.host)) : 'der Sprecher'} kann etwas ändern.`}</p>${gross('einst', 'ok', 'Fertig')}</div></div>`;
   }
   const an = [['Werwolf', c.woelfe], ['Dorfbewohner', Math.max(0, kl.dorf)], ...rl.filter((x) => c.rollen[x]).map((x) => [x, 0])], chip = (i, t, w) => `<span title="${t}">${i}${w}</span>`;
-  return `<div class="lob pan auf"><div class="lk"><span style="color:var(--acc)">${ic('key')}</span><b id="raumcode">${L.raum}</b><span class="lz">${ic('users')}${spieler().length}/${MAX}</span>${knopf('einst', 'rad', 'Einstellungen für die Runde')}${knopf('kopie', 'copy', 'Einladungs-Link kopieren')}</div>
+  return `<div class="lob pan auf"><div class="lk"><span style="color:var(--acc)">${ic('key')}</span><b id="raumcode">${L.raum}</b><span class="lz">${ic('users')}${spieler().length}/${MAX}</span>${knopf('einst', 'rad', 'Einstellungen für die Runde')}${knopf('kopie', 'copy', 'Einladungs-Link kopieren')}${knopf('qr', 'qr', 'QR-Code zum Mitspielen zeigen')}</div>
 <div class="dabei">${an.map(([x, w]) => `<div><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}${w || x === 'Dorfbewohner' ? `<b>${w}</b>` : ''}</div>${x === 'Maedchen' ? 'Mädchen' : ROLLEN[x].n}</div>`).join('')}</div>
 <div class="chips">${c.auto ? chip(ic('horn'), 'Eine Stimme leitet das Spiel', 'Automatischer Sprecher') : ''}${c.tisch ? chip(ic('gw'), 'Minispiel, während man schläft', 'Glühwürmchen') : ''}${c.mikaus ? chip(ic('micx'), 'Mikrofone sind für alle aus', 'Mikrofone aus') : ''}${c.einton ? chip(ic('snd'), 'Musik, Geräusche und Sprecher kommen nur aus dem Gerät des Raum-Erstellers', 'Ton aus einem Gerät') : ''}${chip(ic('time'), 'Besprechung', (c.min ?? 5) ? `${c.min ?? 5} Min` : '∞')}${chip(ic(c.tag ? 'cam' : 'camx'), c.tag ? 'Kamera am Tag erlaubt' : 'Kamera am Tag aus', '')}${chip(ic(c.chat ? 'chat' : 'chatx'), c.chat ? 'Wolf-Chat: Nachrichten / Zeichen' : 'Wolf-Chat aus', c.chat ? `${c.mm} / ${c.mc}` : '')}${c.rollen.Hexe ? chip(flasche('heil'), 'Heiltränke', c.heil ?? 1) + chip(flasche('gift'), 'Gifttränke', c.gift ?? 1) : ''}${c.nurwolf && c.rollen.Seherin ? chip(ic('Seherin'), 'Die Seherin erfährt nur, ob jemand ein Werwolf ist', 'Nur Werwolf oder nicht') : ''}${c.jsieg && c.rollen.Jaeger ? chip(ic('Jaeger'), 'Sind nur noch Jäger, ein Dorfbewohner und ein Werwolf übrig, gewinnt das Dorf', 'Jäger rettet das Dorf') : ''}</div>
 ${rangHtml(false)}
@@ -649,9 +707,10 @@ function chatMalen() {
 }
 function chatSenden() { const i = $('#wt'), t = i.value.trim().slice(0, R.cfg.mc); if (!t) return; const n = Object.keys(R.wchat['r' + R.pub.round]?.[ich] || {}).length; if (n >= R.cfg.mm) return; i.value = ''; fb.set(pfad(`wchat/r${R.pub.round}/${ich}/m${n}`), { i: n, x: t, t: fb.serverTimestamp() }).catch(() => melde('Nachricht wurde nicht gesendet.')); }
 function malen() {
+  konto.malen();
   document.documentElement.classList.toggle('lobby', !!L.raum && phase() === 'lobby'); const wh = wegHtml(); setz($('#weg'), wh); document.documentElement.classList.toggle('ut', !!wh || (!!L.raum && auto() && phase() !== 'lobby')); /* ut = Platz für Untertitel frei halten */ document.body.classList.toggle('tag', !!L.raum && ['morgen', 'tag', 'ende'].includes(pp()));
   const alt = { n: $('#name') === document.activeElement, c: $('#code') === document.activeElement }; const m = $('#mitte'), h = mitteHtml(); const gl = m._h === h; if (!gl) { const lo = m.querySelector('.lob'), ho = lo?.scrollTop, eo = lo?.classList.contains('einst'); queueMicrotask(() => { const l2 = m.querySelector('.lob'); if (ho && l2 && l2.classList.contains('einst') === eo) l2.scrollTop = ho; }); const klassen = m._art; m._art = (h.match(/class="([a-z]+)/) || [])[1]; setz(m, h); if (klassen === m._art) m.querySelectorAll('.auf').forEach((x) => x.classList.remove('auf')); }
-  if (!L.raum) { const n = $('#name'), c = $('#code'); if (n.value !== L.name) n.value = L.name; if (c.value !== L.code) c.value = L.code; if (!gl) { if (alt.n) n.focus(); if (alt.c) c.focus(); } const v = $('#vorschau'); if (v && v.srcObject !== medien.eigen) v.srcObject = medien.eigen || null; }
+  gastMalen(); if (!L.raum && !L.oeffne) { const n = $('#name'), c = $('#code'); if (n.value !== L.name) n.value = L.name; if (c.value !== L.code) c.value = L.code; if (!gl) { if (alt.n) n.focus(); if (alt.c) c.focus(); } const v = $('#vorschau'); if (v && v.srcObject !== medien.eigen) v.srcObject = medien.eigen || null; }
   const le = $('#leiste'), lh = L.ziel && L.phase ? le._h : leisteHtml().replace(/(id="uhr">)[^<]*/, '$1'); /* während des Kartenwechsels bleibt die alte Leiste stehen */ if (le._h !== lh) { const erst = !le._h; setz(le, lh); if (!erst) le.firstElementChild?.style.setProperty('animation', 'none'); } uhrMalen(); chatMalen(); kachelnMalen(); punkteMelden(); punkteMalen();
   const li = $('#lider'), g = wach() && R.priv.task === 'maedchen'; li.className = schlaeft() ? (tisch() ? '' : 'zu') : g ? (L.blinzel ? 'zu' : 'zu ganz') : '';
   { const pk = $('.packs'); if (pk && !pk._da) { pk._da = true; pk.style.setProperty('--seit', L.blinzel ? `${(Date.now() - L.blSeit) / 1000}s` : '0s'); } pk?.classList.toggle('auf2', !!L.blinzel); }
@@ -665,12 +724,15 @@ setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lag
 // ---------- Klicks
 const hexe = (ok = false) => tue({ n: Date.now(), ok, heil: !!L.heil, gift: (L.gift && L.sel[0]) || null });
 const tue = (x) => fb.set(pfad(`act/${ich}`), { task: R.priv.task, ...x }).catch(() => melde('Das hat nicht geklappt.'));
+const einladung = () => `${location.origin.replace('//www.', '//')}${location.pathname}#${L.raum}`;
 const K = {
-  mic: micUm, cam: camUm, rein: () => rein(false), neuraum: () => rein(true),
+  mic: micUm, cam: camUm, rein() { K.zu(); return rein(false); }, async neuraum() {
+    if (L.laedt) return; K.zu(); L.laedt = true; malen(); let ok = null; try { ok = await konto.darf(); } catch (e) { console.warn(e.code || e.message); melde('Verbindung hat nicht geklappt. Versuch es nochmal.'); } L.laedt = false; malen(); if (ok) await rein(true); else if (ok === false) konto.freigabe();
+  },
   raus() {
     const z = leitet() && nachfolger(), r = laeuft(); dialog(`<h1>Raum verlassen?</h1><p>${z ? `Die anderen können ohne dich weiterspielen. Dann leitet ${esc(nam(z))} den Raum${r && bin() ? ', und der automatische Sprecher macht weiter' : ''}.${r ? ' Mit dem Code kommst du zurück.' : ''}` : leitet() ? 'Der Raum wird geschlossen.' : r ? 'Mit dem Code kommst du zurück und spielst mit deiner Karte weiter.' : 'Mit dem Code kannst du wieder beitreten.'}</p><div class="kn">${z ? gross('rausja', 'leave', 'Nur ich gehe', '', 'data-v="offen"') + gross('rausja', 'x', 'Raum schließen', 'rot') : gross('rausja', 'leave', leitet() ? 'Schließen' : 'Verlassen', 'rot')}${gross('zu', 'zur', 'Bleiben', 'leer')}</div>`);
   }, rausja(e) { K.zu(); verlassen(e.v === 'offen'); }, uebernehmen, async mikro() { let g = []; dialog(`<h1>Mikrofon testen</h1><div id="mpegel" role="img" aria-label="Lautstärke deines Mikrofons">${ic('mic')}<span><i></i></span></div><p id="mtext" role="status">Mikrofon wird geöffnet …</p><label>Mikrofon<select id="dprobe"></select></label><div class="kn"><button type="button" class="g" id="maufn" data-a="mikaufn" disabled>${ic('mic')}Aufnehmen und anhören</button>${gross('zu', 'ok', 'Fertig', 'leer')}</div>`); await probeStart(); try { g = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'audioinput'); } catch { /* leer */ } const da = probe?.spur?.getSettings().deviceId, s = $('#dprobe'); if (s) s.innerHTML = g.map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === da ? 'selected' : ''}>${esc(x.label || `Mikrofon ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>'; },
-  mikaufn: probeAufnahme, zu(e) { probeEnde(); $('#dialog').hidden = true; if (e?.u === 'einst') L.einst = true; },
+  mikaufn: probeAufnahme, zu(e) { probeEnde(); konto.zugemacht(); warteAb?.(); warteAb = null; $('#dialog').hidden = true; if (L.gast && !L.laedt) raus(); /* Frage nach dem Namen abgebrochen: zurück zur Startseite */ if (e?.u === 'einst') L.einst = true; },
   async geraete() { let g = []; try { g = await navigator.mediaDevices.enumerateDevices(); } catch { /* leer */ } const o = (k, w) => g.filter((x) => x.kind === k).map((x, i) => `<option value="${esc(x.deviceId)}" ${x.deviceId === w ? 'selected' : ''}>${esc(x.label || `Gerät ${i + 1}`)}</option>`).join('') || '<option value="">Keins gefunden</option>'; dialog(`<h1>Einstellungen</h1>${L.raum && phase() === 'lobby' ? `<div class="nz">${ic('user')}<b>${esc(nam(ich))}</b>${gross('name', 'stift', 'Name ändern', 'kl2')}</div>` : ''}${[['Musik', 'vol', 60, klang.vol * 100], ['Geräusche', 'volg', 150, klang.volG * 100], ['Sprecher-Stimme', 'vols', 150, klang.volS * 100]].map(([t, i, m, w]) => `<label class="reg"><span>${t}</span><input type="range" id="d${i}" data-m="${m}" min="0" max="${m}" value="${Math.round(w)}"><b>${Math.round(w / m * 100)}</b></label>`).join('')}${(() => { const l = L.raum ? Object.keys(R.players).filter((u) => kannVol(u) && R.players[u].on !== false) : []; return l.length ? `<details class="falt"><summary>${ic('users')}<span>Stimmen der Mitspieler</span>${ic('ab')}</summary><div>${l.map((u) => stimmRegler(u, esc(nam(u)))).join('')}</div></details>` : ''; })()}<label>Mikrofon<select id="dton">${o('audioinput', medien.ton?.getSettings().deviceId)}</select></label><button type="button" class="g kl2" data-a="mikro" style="align-self:flex-start">${ic('pegel')}Mikrofon testen</button><label>Kamera<select id="dbild">${o('videoinput', medien.bild?.getSettings().deviceId)}</select></label><label class="hak"><input type="checkbox" id="dregen" ${regenAn() ? 'checked' : ''}> Karten-Animation beim Wechsel (aus, falls es bei dir ruckelt)</label><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`); },
   name() { if (!L.raum || phase() !== 'lobby') return; dialog(`<h1>Dein Name</h1><label class="ein">${ic('user')}<span class="vs">Dein Name</span><input id="neuname" maxlength="14" value="${esc(nam(ich))}" autocomplete="off"></label><p id="nfehler" role="alert"></p><div class="kn">${gross('nameja', 'ok', 'Speichern')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>`); $('#neuname').focus(); $('#neuname').select(); },
   nameja() {
@@ -680,7 +742,12 @@ const K = {
   },
   hilfe() { const m = R.priv.role, da = Object.keys(ROLLEN).filter((x) => x !== m && (x === 'Werwolf' || x === 'Dorfbewohner' || R.cfg.rollen[x])); const z = (x) => `<div class="hz"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><p><b>${ROLLEN[x].n}</b><br>${erkl(x)}</p></div>`; dialog(`${m && !bin() ? `<h1>Deine Rolle</h1><div class="ich">${z(m)}</div>` : ''}<h1>${m && !bin() ? 'Andere Rollen' : 'Alle Rollen'}</h1><div class="hl">${da.map(z).join('')}</div><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`, 'breit'); },
   ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
-  kopie() { const l = `${location.origin.replace(/(www\.)?xn--werwlfe-d1a\.site/, 'werwölfe.site')}${location.pathname}#${L.raum}`; navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
+  kopie() { const l = einladung().replace(/(www\.)?xn--werwlfe-d1a\.site/, 'werwölfe.site'); navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
+  qr() { if (!L.raum) return; dialog(`<h1>Zum Mitspielen scannen</h1>${qrBild(einladung())}<p class="qrc">${L.raum}</p><p>Halte die Handy-Kamera drauf. Du kommst direkt in diesen Raum.</p><div class="kn">${gross('zu', 'ok', 'Fertig')}${gross('kopie', 'copy', 'Link kopieren', 'leer')}</div>`, 'qrf'); },
+  gastja() {
+    const i = $('#gname'), n = (i?.value || '').trim().replace(/\s+/g, ' ').slice(0, 14), f = !n ? 'Gib deinen Namen ein.' : nameWeg(n, R.players, ich) ? `Den Namen „${n}“ gibt es hier schon.` : ''; if (!L.gast || L.laedt) return null;
+    if (f) { $('#nfehler').textContent = f; i.focus(); return null; } $('#nfehler').textContent = ''; L.name = n; L.code = L.raum; return rein(false);
+  },
   rolle: (e) => H.cfg(`rollen/${e.v}`, !R.cfg.rollen[e.v]), 'w-': () => H.cfg('woelfe', Math.max(1, R.cfg.woelfe - 1)), 'w+': () => H.cfg('woelfe', Math.min(6, R.cfg.woelfe + 1)), chatum: () => H.cfg('chat', !R.cfg.chat), tagum: () => H.cfg('tag', !R.cfg.tag), weiter: () => H.cfg('weiter', !R.cfg.weiter), nurwolf: () => H.cfg('nurwolf', !R.cfg.nurwolf), jsieg: () => H.cfg('jsieg', !R.cfg.jsieg),
   'mm-': () => H.cfg('mm', Math.max(1, R.cfg.mm - 1)), 'mm+': () => H.cfg('mm', Math.min(20, R.cfg.mm + 1)), 'mc-': () => H.cfg('mc', Math.max(5, R.cfg.mc - 5)), 'mc+': () => H.cfg('mc', Math.min(200, R.cfg.mc + 5)), 'min-': () => H.cfg('min', R.cfg.min === 0 ? 30 : Math.max(1, (R.cfg.min ?? 5) - 1)), 'min+': () => { const m = R.cfg.min ?? 5; if (m) H.cfg('min', m >= 30 ? 0 : m + 1); }, kbox: () => { L.kbox = !L.kbox; }, pin: (e) => { L.pins = L.pins.includes(e.v) ? L.pins.filter((x) => x !== e.v) : [...L.pins, e.v]; lager.s('pins', L.pins.join(',')); },
   hoeralle: () => schreib({ 'pub/hoer': hoertWer() ? { aus: true } : null }), async hoer(e) { await schreib({ [`pub/hoer/x/${e.u}`]: R.pub.hoer?.x?.[e.u] ? null : true }); if (e.d) spielerDialog(e.u); }, klang: (e) => { const w = KLAENGE.find((x) => `k:${x[0]}` === e.v)?.[3]; schreib({ 'pub/ton': { id: Date.now(), n: w > 1 ? e.v + (1 + Math.floor(Math.random() * w)) : e.v } }); }, klangaus: () => schreib({ 'pub/ton': { id: Date.now() } }), hexlaut: () => H.cfg('hexlaut', !R.cfg.hexlaut), 'heil-': () => H.cfg('heil', Math.max(0, (R.cfg.heil ?? 1) - 1)), 'heil+': () => H.cfg('heil', Math.min(9, (R.cfg.heil ?? 1) + 1)), 'gift-': () => H.cfg('gift', Math.max(0, (R.cfg.gift ?? 1) - 1)), 'gift+': () => H.cfg('gift', Math.min(9, (R.cfg.gift ?? 1) + 1)), unend: () => H.cfg('min', R.cfg.min === 0 ? 5 : 0),
@@ -695,6 +762,7 @@ const K = {
   tu() { const t = R.priv.task, s = L.sel[0]; if (t === 'amor') tue({ love: L.sel }); else if (t === 'liebe') tue({ ok: true }); else if (t === 'wolf') { L.wfest = true; L.wnix = false; tue({ v: s, ok: true }); } else if (t === 'hexe') hexe(true); else if (t === 'dieb') { tue({ ok: true, pick: L.pick ?? -1 }); L.pick = -1; } else tue({ u: s }); },
   kachel(e) { const u = e.u; if (!waehlbar(u)) return; if (testet()) { rolleGeben(u); return; } const t = R.priv.task; if (bin()) { H.einzeln(u); return; } if (t === 'seherin') { L.klick = true; tue({ look: u }); return; } if (t === 'amor') { L.sel = L.sel.includes(u) ? L.sel.filter((x) => x !== u) : [...L.sel, u].slice(-2); return; } if (t === 'wolf') { L.sel = [u]; L.wfest = L.wnix = false; tue({ v: u }); return; } if (t) { L.sel = L.sel[0] === u ? [] : [u]; if (t === 'hexe') hexe(); return; } if (R.pub.vote?.open) fb.set(pfad(`votes/${ich}`), R.votes[ich] === u ? null : u).catch(() => melde('Deine Stimme wurde nicht gezählt.')); },
 };
+Object.assign(K, konto.K);
 // Mikrofon-Test: eigener Abgriff, damit niemand im Raum dadurch etwas hört. Aufnahmen bleiben im Browser und werden gleich verworfen.
 let probe = null;
 function probeEnde() { const p = probe; probe = null; if (!p) return; cancelAnimationFrame(p.raf); clearTimeout(p.uhr); try { p.rec?.state === 'recording' && p.rec.stop(); } catch { /* egal */ } p.spur?.stop(); p.src?.disconnect(); p.hoer?.pause(); if (p.url) URL.revokeObjectURL(p.url); klang.laut(klang.vol); }
@@ -715,18 +783,19 @@ function spielerDialog(u, weg = false) {
   const q = R.players[u], m = R.pub.mod?.[u] || {}; if (!q) return; const z = (a, i, t, k = '') => gross(a, i, t, k, `data-u="${u}" data-d="1"`);
   dialog(`<h1>${esc(q.name)}</h1>${weg ? `<p>Wirklich aus dem Raum werfen? ${esc(q.name)} kann dann nicht mehr beitreten.</p><div class="kn">${z('kickja', 'kick', 'Rauswerfen', 'rot')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>` : `${kannVol(u) ? stimmRegler(u, 'Lautstärke') : ''}${leitet() ? `<div class="sp">${z('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera ist gesperrt' : 'Kamera ausschalten', m.c ? 'rot' : 'leer')}${mikaus() ? '' : z('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon ist gesperrt' : 'Mikrofon ausschalten', m.m ? 'rot' : 'leer')}${bin() && !einton() ? z('hoer', hoert(u) ? 'ohr' : 'ohrx', hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche', hoert(u) ? 'leer' : 'rot') : ''}${phase() === 'lobby' && !q.bot ? z('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'leer') : ''}${z('kick', 'kick', 'Rauswerfen', 'leer')}</div>` : ''}<div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`}`);
 }
-function dialog(h, k = '') { probeEnde(); const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
-document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { K.zu(); return; } if (L.menu && !e.target.closest('.men,[data-a="menu"]')) { L.menu = L.frage = null; malen(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (Date.now() < (L.sperr || 0) && b.closest('#spiel')) return; /* gerade noch Glühwürmchen gefangen: kein versehentlicher Zug */ if (a !== 'klang' && a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
-document.addEventListener('input', (e) => { const du = e.target.dataset.stimme; if (du) { const w = Math.abs(e.target.value - 100) < 6 ? 100 : +e.target.value; e.target.value = w; e.target.nextElementSibling.textContent = w; if (w === 100) delete stimmVol[volName(du)]; else stimmVol[volName(du)] = w; lager.s('stimmen', JSON.stringify(stimmVol)); const k = kach.get(du); if (k) stimmeStellen(k, du, darfEmpfangen(lage(), ich, du).ton); return; } if (e.target.id === 'name') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } const i = e.target.id, w = +e.target.value; if (i === 'vol' || i === 'dvol') { klang.laut(w / 100); lager.s('vol', w); if (i === 'dvol' && $('#vol')) $('#vol').value = w; } if (i === 'dvolg') { klang.lautG(w / 100); lager.s('volg', w); } if (i === 'dvols') { klang.lautS(w / 100); lager.s('vols', w); } if (i.startsWith('dvol')) e.target.nextElementSibling.textContent = Math.round(w / e.target.dataset.m * 100); });
+function dialog(h, k = '') { probeEnde(); konto.zugemacht(); const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
+document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { if (!L.gast) K.zu(); return; } /* daneben getippt: Fenster zu, nur die Frage nach dem Namen bleibt */ if (L.menu && !e.target.closest('.men,[data-a="menu"]')) { L.menu = L.frage = null; malen(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (Date.now() < (L.sperr || 0) && b.closest('#spiel')) return; /* gerade noch Glühwürmchen gefangen: kein versehentlicher Zug */ if (a !== 'klang' && a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
+document.addEventListener('input', (e) => { const du = e.target.dataset.stimme; if (du) { const w = Math.abs(e.target.value - 100) < 6 ? 100 : +e.target.value; e.target.value = w; e.target.nextElementSibling.textContent = w; if (w === 100) delete stimmVol[volName(du)]; else stimmVol[volName(du)] = w; lager.s('stimmen', JSON.stringify(stimmVol)); const k = kach.get(du); if (k) stimmeStellen(k, du, darfEmpfangen(lage(), ich, du).ton); return; } if (e.target.id === 'name' || e.target.id === 'gname') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } const i = e.target.id, w = +e.target.value; if (i === 'vol' || i === 'dvol') { klang.laut(w / 100); lager.s('vol', w); if (i === 'dvol' && $('#vol')) $('#vol').value = w; } if (i === 'dvolg') { klang.lautG(w / 100); lager.s('volg', w); } if (i === 'dvols') { klang.lautS(w / 100); lager.s('vols', w); } if (i.startsWith('dvol')) e.target.nextElementSibling.textContent = Math.round(w / e.target.dataset.m * 100); });
 document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('input')) e.preventDefault(); }); // Bilder nicht mit der Maus wegziehen
 document.addEventListener('wheel', (e) => { const p = e.target.closest?.('.pins'); if (p) p.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
 document.addEventListener('change', async (e) => { if (e.target.id === 'dvolg') { klang.ctx(); klang.geraeusch('k:eule', lautstark('k:eule')); } if (e.target.id === 'dvols') { klang.ctx(); klang.stimme('2-1'); } if (e.target.id === 'tonv') H.cfg('laut', +e.target.value); if (e.target.id === 'dregen') { lager.s('regen', e.target.checked ? '1' : '0'); lager.s('zaeh', '0'); } if (e.target.id === 'dprobe') { medien.tonId = e.target.value; const an = L.mic; if (medien.ton) { probeEnde(); await tonHolen(); L.mic = an && !!medien.ton; tracks(); sagen(); } await probeStart(); } if (e.target.id === 'dton') { medien.tonId = e.target.value; await tonHolen(); sagen(); } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { L.kbox = false; if ($('#dialog').hidden) L.einst = false; K.zu(); L.menu = null; malen(); } if (e.key === 'Enter' && (e.target.id === 'name' || e.target.id === 'code')) rein(false); if (e.key === 'Enter' && e.target.id === 'neuname') K.nameja(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { L.kbox = false; if ($('#dialog').hidden) L.einst = false; K.zu(); L.menu = null; malen(); } if (e.key === 'Enter' && (e.target.id === 'name' || e.target.id === 'code')) rein(false); if (e.key === 'Enter' && e.target.id === 'neuname') K.nameja(); if (e.key === 'Enter' && e.target.id === 'gname') { K.gastja(); malen(); } });
 addEventListener('resize', () => { format(); malen(); clearTimeout(bahnenBauen.t); bahnenBauen.t = setTimeout(bahnenBauen, 300); }); const FASSUNG = new URL(import.meta.url).searchParams.get('v');
 async function neuesteFassung() { if (L.raum || L.laedt || document.hidden) return; try { const t = await (await fetch('index.html', { cache: 'no-store' })).text(), v = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (v && FASSUNG && +v > +FASSUNG && !L.raum && lager.g('geladen') !== v) { lager.s('geladen', v); location.replace(`${location.pathname}?n=${v}${location.hash}`); } } catch { /* egal */ } }
 neuesteFassung(); document.addEventListener('visibilitychange', neuesteFassung);
 let wachBild = null; async function wachBleiben() { if (!L.raum || document.hidden || !handy() || (wachBild && !wachBild.released)) return; try { wachBild = await navigator.wakeLock?.request('screen'); } catch { /* egal */ } }
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; wachBleiben(); if (!L.raum) return; if (L.ohne) L.ohne = Date.now(); klang.A?.resume?.(); if (medien.ton?.readyState === 'ended' && L.mic) await tonHolen(); if (medien.bild?.readyState === 'ended' && L.cam) await bildHolen(); for (const k of kach.values()) { if (k.a.srcObject) k.a.play().catch(() => {}); if (k.v.srcObject) k.v.play().catch(() => {}); } sagen(); });
 document.addEventListener('click', wachBleiben); ['playing', 'resize'].forEach((x) => $('#sprecher video').addEventListener(x, malen));
-bilderFertig(); L.code = (location.hash.slice(1) || letzterRaum()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); malen();
-if (location.hostname === 'localhost') { const g = klang.geraeusch.bind(klang); klang.log = []; klang.geraeusch = (n, v) => { klang.log.push(n); g(n, v); }; } if (location.hostname === 'localhost') window.__t = { P, get G() { return G; }, TEXTE, FRIST, L, get R() { return R; }, get netz() { return netz; }, get ich() { return ich; }, kach, klang };
+bilderFertig(); L.code = (location.hash.slice(1) || letzterRaum()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); const ausLink = () => /^#[A-Za-z0-9]{5}$/.test(location.hash); L.oeffne = ausLink(); malen(); konto.los(ausLink());
+addEventListener('hashchange', () => { if (!L.raum && !L.laedt && ausLink()) { L.code = location.hash.slice(1).toUpperCase(); if (!$('#dialog').hidden) K.zu(); direkt(); } }); // Link in einem Tab geöffnet, in dem die Seite schon offen ist
+if (location.hostname === 'localhost') { const g = klang.geraeusch.bind(klang); klang.log = []; klang.geraeusch = (n, v) => { klang.log.push(n); g(n, v); }; } if (location.hostname === 'localhost') window.__t = { P, konto, verbinden, get G() { return G; }, TEXTE, FRIST, L, get R() { return R; }, get netz() { return netz; }, get ich() { return ich; }, kach, klang };

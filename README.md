@@ -6,9 +6,23 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `js/spiel.js`: Spielregeln, `js/app.js`: Oberfläche und Sprecher-Logik, `js/rtc.js`: Bild und Ton, `js/klang.js`: Musik
 - `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `js/bilder.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` hochzählen
+- `js/konto.js`: Discord verknüpfen, Freigabe anfragen, Rechte verteilen
+- `js/qr.js`: QR-Code für die Einladung, wird im Browser gezeichnet
+- `datenschutz.html`: Datenschutz-Seite, auch in der Discord-App als Link eingetragen
+- `werkzeug/anmeldung.js`: Helfer für die Anmeldung mit Discord, läuft bei Cloudflare Workers (dort einfügen und auf „Deploy“ klicken)
 - `database.rules.json`: Regeln der Realtime Database (in der Firebase-Konsole unter Realtime Database > Regeln)
 
-Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert nur Räume, Rollen und Stimmen.
+Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert Räume, Rollen und Stimmen, dazu verknüpfte Discord-Konten und Rechte.
+
+## Rechte
+
+Mitspielen kann jeder mit dem Raum-Code. Räume erstellen darf nur, wer eine Freigabe hat. In der Datenbank steht das unter `rechte/<Nutzer>`: `1` = darf Räume erstellen, `2` = Admin, darf auch Rechte verteilen. Nutzer mit Discord heißen `dc<Discord-ID>`.
+
+`besitzer` ist der Nutzer, dem niemand die Rechte nehmen kann. Er wird nur von Hand in der Firebase-Konsole eingetragen, zusammen mit `rechte/<Besitzer>` = `2`.
+
+So läuft das Verknüpfen: Die Seite schickt zu Discord (PKCE, nur `identify`), Discord schickt mit einem Code zurück, der Helfer prüft den Code und stellt eine Karte für Firebase aus. Der Helfer braucht zwei Einstellungen: `DISCORD` (Client-ID) und `FIREBASE` (Schlüsseldatei des Dienstkontos, als Secret). Der Aufruf seiner Adresse im Browser zeigt `{"bereit":true}`, wenn alles stimmt.
+
+## Spielleitung
 
 Der Browser des Raum-Erstellers leitet das Spiel (`host`). Ist er länger als 20 Sekunden weg, übernimmt ein anderer Spieler; `pub/vertritt` merkt sich, wer den Raum zurückbekommt. Dafür müssen die Regeln aus `database.rules.json` in Firebase eingetragen sein.
 
