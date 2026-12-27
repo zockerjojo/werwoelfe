@@ -1,18 +1,19 @@
 // Morgen- und Abendmusik sowie die Extra-Geräusche sind eigene Dateien (musik/, klang/). Alles andere entsteht direkt im Browser.
-import { effekt } from './effekte.js?v=52';
+import { effekt } from './effekte.js?v=53';
 const TON = 34; // hochzählen, wenn sich Dateien in klang/ oder stimme/ ändern, sonst hören alle noch die alten
 // Welche Stücke zu welcher Stimmung gehören. Jede Runde kommt ein anderes, alle im Raum hören dasselbe.
 const MUSIK = { tag: ['licht', 'markt', 'nebel', 'brunnen', 'aufbruch', 'hirte'], nacht: ['blutmond', 'schritte', 'spieluhr', 'rudel'] };
 const mischen = (l, s) => { l = [...l]; let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = l.length - 1; i > 0; i--) { h = (Math.imul(h, 1103515245) + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 export class Klang {
-constructor() { this.an = true; this.vol = 0.25; this.volG = 1; this.volS = 1; }
+constructor() { this.an = true; this.volA = 1; this.vol = 0.25; this.volG = 1; this.volS = 1; }
+lautA(v) { this.volA = v; if (this.aus) this.aus.gain.value = v; } // Gesamtlautstärke: Alles geht vor dem Lautsprecher durch diesen einen Regler
 lautG(v) { this.volG = v; if (this.gg) this.gg.gain.value = v; }
 lautS(v) { this.volS = v; if (this.sg) this.sg.gain.value = v; }
 laut(v) { this.vol = v; if (this.out) this.out.gain.value = v; }
 ctx() {
 if (!this.A) {
 const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-const A = this.A = new AC(); const out = A.createGain(); out.gain.value = this.vol; this.out = out; const duck = this.duck = A.createGain(); out.connect(duck); duck.connect(A.destination); this.bus = A.createGain(); this.bus.connect(out);
+const A = this.A = new AC(); this.aus = A.createGain(); this.aus.gain.value = this.volA; this.aus.connect(A.destination); const out = A.createGain(); out.gain.value = this.vol; this.out = out; const duck = this.duck = A.createGain(); out.connect(duck); duck.connect(this.aus); this.bus = A.createGain(); this.bus.connect(out);
 const len = A.sampleRate * 3; const ir = A.createBuffer(2, len, A.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
 const rv = A.createConvolver(); rv.buffer = ir; const wet = A.createGain(); wet.gain.value = 0.35; this.bus.connect(rv); rv.connect(wet); wet.connect(out);
 const nb = this.noise = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -41,7 +42,7 @@ if (k === 'kick') { this.tone(g, 40, 0.5, 0.5, 'sine', 28, 26); this.hiss(g, 0.3
 // Geräusch, das der Sprecher auslöst: unabhängig vom Musik-Schalter
 geraeusch(n, v) { if (this.stumm) return; const A = this.ctx(); if (!A) return; if (n.startsWith('k:')) { this.datei(n.slice(2), v); return; } const g = A.createGain(); g.gain.value = v; g.connect(this.fx()); (this.gs ||= new Set()).add(g); const d = effekt(A, g, n); setTimeout(() => { g.disconnect(); this.gs.delete(g); }, (d + 3) * 1000); }
 // Begrenzer, damit nichts übersteuert
-fx() { if (!this.lim) { const c = this.lim = this.A.createDynamicsCompressor(); c.threshold.value = -3; c.knee.value = 3; c.ratio.value = 16; c.attack.value = 0.002; c.release.value = 0.1; c.connect(this.A.destination); this.gg = this.A.createGain(); this.gg.gain.value = this.volG; this.gg.connect(c); this.sg = this.A.createGain(); this.sg.gain.value = this.volS; this.sg.connect(c); } return this.gg; }
+fx() { if (!this.lim) { const c = this.lim = this.A.createDynamicsCompressor(); c.threshold.value = -3; c.knee.value = 3; c.ratio.value = 16; c.attack.value = 0.002; c.release.value = 0.1; c.connect(this.aus); this.gg = this.A.createGain(); this.gg.gain.value = this.volG; this.gg.connect(c); this.sg = this.A.createGain(); this.sg.gain.value = this.volS; this.sg.connect(c); } return this.gg; }
 // Aufnahme des automatischen Sprechers aus stimme/. Die Musik wird solange leiser.
 async stimme(n) { if (this.stumm || !this.volS) return; const A = this.ctx(); if (!A) return; const nr = this.stNr = (this.stNr || 0) + 1, b = await this.laden(n, 'stimme'); if (!b || nr !== this.stNr) return; this.fx(); this.st?.stop(); const s = this.st = A.createBufferSource(); s.buffer = b; s.connect(this.sg); const d = this.duck.gain; d.setTargetAtTime(0.3, A.currentTime, 0.15); s.onended = () => { if (this.st === s) { this.st = null; d.setTargetAtTime(1, A.currentTime, 0.5); } }; s.start(A.currentTime + 0.08); }
 schweig() { this.stNr = (this.stNr || 0) + 1; try { this.st?.stop(); } catch { /* egal */ } }
