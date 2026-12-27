@@ -38,6 +38,7 @@ export const SYMBOLE = `<svg aria-hidden="true" width="0" height="0" style="posi
 <g id="i-pin"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8"/></g></g>
 <g id="i-zur"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12H8"/></g></g>
 <g id="i-play"><path d="M8 5.5V18.5L18.500 12Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></g>
+<g id="i-pause"><path d="M8 5V19M16 5V19" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/></g>
 <g id="i-gross"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>
 <g id="i-gw"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 9.5C6 9.5 2.5 7.5 3 4.5C6 3 10 5 11 8.5M13.5 9.5C18 9.5 21.5 7.5 21 4.5C18 3 14 5 13 8.5M10.5 5L9 2.5M13.5 5L15 2.5M5.5 15.5L3.5 14.5M18.5 15.5L20.5 14.5M6.5 20L5 21.5M17.5 20L19 21.5"/><path d="M9.5 9.5H14.5V12.5H9.5Z"/></g><circle cx="12" cy="6.5" r="2.3" fill="currentColor"/><path d="M8.8 13.5H15.2C16 18 14 21.5 12 21.5C10 21.5 8 18 8.8 13.5Z" fill="currentColor"/></g>
 <g id="i-ab"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>

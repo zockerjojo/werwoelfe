@@ -1,59 +1,90 @@
 // Untertitel zu den Videos in filme/, erstellt von werkzeug/rollenvideos.py: [ab Sekunde, Text]
 export const FILME = {
  "Werwolf": [
-  [0.0, "Nachts schlafen erst alle."],
-  [2.2, "Du wachst mit den anderen Wölfen auf. Ein rotes Zeichen zeigt, wer zu dir gehört."],
-  [5.2, "Im Wolf-Chat sprecht ihr euch leise ab."],
-  [9.5, "Dann tippst du auf euer Opfer und bestätigst mit „Fressen“."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist ein Werwolf."],
+  [7.1, "Dann wird es Nacht, und alle schlafen ein."],
+  [12.2, "Der Sprecher ruft die Werwölfe. Jetzt wachst du auf."],
+  [18.0, "Das rote Zeichen zeigt dir, wer noch ein Wolf ist. Hier ist es Nina."],
+  [25.0, "Im Wolf-Chat sprecht ihr euch leise ab."],
+  [29.8, "Achte auf die Karten! Schaut das kleine Mädchen heimlich zu, tauchen dort Augen auf."],
+  [38.1, "Zuerst sind es drei Karten. Zwei davon sind falsch, du kannst dir also noch nicht sicher sein."],
+  [47.1, "Schaut es zu lange, bleiben die Augen nur noch auf seiner Karte. Hier ist es Tom."],
+  [57.7, "Tippe auf euer Opfer und bestätige mit „Fressen“."],
+  [65.0, "Danach schlaft ihr wieder ein."]
  ],
  "Dorfbewohner": [
-  [0.0, "Nachts schläfst du und fängst Glühwürmchen. So merkt niemand, wer wach ist."],
-  [5.1, "Am Tag redet ihr darüber, wer ein Werwolf sein könnte."],
-  [8.1, "Dann stimmst du ab: Tippe auf den, den du verdächtigst."],
-  [13.7, "Wer die meisten Stimmen hat, scheidet aus. Seine Karte wird gezeigt."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist ein Dorfbewohner."],
+  [7.5, "Dann wird es Nacht. Als Dorfbewohner schläfst du die ganze Nacht."],
+  [14.3, "Zum Zeitvertreib fängst du Glühwürmchen. So merkt auch niemand, wer gerade wach ist."],
+  [22.6, "Am Tag redet ihr darüber, wer ein Werwolf sein könnte."],
+  [28.6, "Dann wird abgestimmt. Tippe auf den, den du verdächtigst."],
+  [35.3, "Wer die meisten Stimmen hat, scheidet aus. Alle sehen seine Karte."],
+  [42.2, "Sind alle Werwölfe weg, hat das Dorf gewonnen."]
  ],
  "Seherin": [
-  [0.0, "Nachts schlafen erst alle."],
-  [1.8, "Du wachst auf und darfst eine Karte ansehen."],
-  [5.4, "Die Karte dreht sich um. Nur du siehst das."],
-  [9.0, "Danach schläfst du wieder ein. Am Tag überlegst du, wem du es erzählst."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist die Seherin."],
+  [7.1, "Dann wird es Nacht, und alle schlafen ein."],
+  [12.2, "Der Sprecher ruft die Seherin. Jetzt wachst du auf."],
+  [17.9, "Tippe auf die Karte von jemandem, den du überprüfen willst."],
+  [24.2, "Die Karte dreht sich um: Mia ist ein Werwolf! Nur du siehst das."],
+  [30.9, "Dann schläfst du wieder ein."],
+  [34.9, "Am Tag überlegst du dir gut, wem du davon erzählst."]
  ],
  "Hexe": [
-  [0.0, "Nach den Werwölfen wachst du auf."],
-  [1.4, "Du siehst, wen die Wölfe fressen wollen."],
-  [4.4, "Mit dem Heiltrank rettest du das Opfer."],
-  [7.7, "Mit dem Gifttrank tötest du jemanden. Du darfst auch beide nehmen oder keinen."],
-  [14.6, "Jeder Trank ist nur begrenzt da. Heb sie gut auf."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist die Hexe."],
+  [6.9, "Dann wird es Nacht, und alle schlafen ein."],
+  [12.0, "Nach den Werwölfen ruft der Sprecher die Hexe. Jetzt wachst du auf."],
+  [19.0, "Oben siehst du, wen die Wölfe fressen wollen. Hier ist es Lena."],
+  [25.6, "Mit dem Heiltrank rettest du sie."],
+  [30.3, "Mit dem Gifttrank tötest du jemanden. Tippe dafür den Trank und eine Karte an."],
+  [38.2, "Du darfst einen Trank nehmen, beide oder keinen. Dann drückst du auf „Aktion beenden“."],
+  [46.6, "Heb deine Tränke gut auf. Sind sie leer, bekommst du keine neuen."]
  ],
  "Jaeger": [
-  [0.0, "Du bist gestorben. Aber einen Schuss hast du noch."],
-  [3.0, "Tippe auf jemanden und drücke auf „Schießen“."],
-  [8.3, "Alle sehen, wen du mitnimmst und welche Rolle er hatte."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist der Jäger."],
+  [7.0, "Dann wird es Nacht. Als Jäger ruft dich nachts niemand auf, du schläfst durch."],
+  [14.8, "Es wird Morgen, aber du wachst nicht mehr auf: Du bist in der Nacht gestorben."],
+  [22.6, "Genau dann bist du dran. Einen letzten Schuss hast du noch."],
+  [28.9, "Tippe auf jemanden und drücke auf „Schießen“."],
+  [35.2, "Alle sehen, wen du mitnimmst und welche Rolle er hatte."],
+  [42.8, "Das geht auch am Tag, wenn dich das Dorf rauswählt."]
  ],
  "Amor": [
-  [0.0, "Nur in der ersten Nacht wachst du auf."],
-  [1.6, "Tippe zwei Spieler an. Du darfst auch dich selbst nehmen."],
-  [7.6, "Die zwei sind jetzt verliebt. Stirbt einer, stirbt der andere auch."],
-  [11.2, "So sieht es für die Verliebten aus: Sie erfahren in der Nacht voneinander."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist Amor."],
+  [6.6, "Dann wird es Nacht, und alle schlafen ein."],
+  [11.6, "Der Sprecher ruft Amor. Du wachst nur in der ersten Nacht auf."],
+  [18.2, "Tippe zwei Spieler an. Du darfst auch dich selbst nehmen."],
+  [26.5, "Die zwei sind jetzt verliebt. Stirbt einer von ihnen, stirbt der andere auch."],
+  [34.2, "So sieht es für die Verliebten aus: Sie wachen kurz auf und sehen, wer der andere ist."]
  ],
  "Maedchen": [
-  [0.0, "Du bist wach, während die Werwölfe wach sind."],
-  [2.6, "Drücke auf „Blinzeln“ und schau durch die halb offenen Augen."],
-  [6.4, "Erst ist alles unscharf. Langsam erkennst du Buchstaben aus den Namen der Wölfe, oder ihr Kamerabild."],
-  [13.8, "So sehen es die Wölfe, wenn Lena das Mädchen ist: Erst tauchen auf mehreren Karten Augen auf …"],
-  [17.7, "… und wenn sie zu lange schaut, nur noch auf ihrer."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist das kleine Mädchen."],
+  [7.7, "Dann wird es Nacht, und alle schlafen ein."],
+  [12.7, "Der Sprecher ruft die Werwölfe. Du darfst jetzt heimlich blinzeln."],
+  [19.6, "Drücke auf „Blinzeln“, dann öffnest du die Augen ein kleines Stück."],
+  [26.6, "Zuerst ist alles unscharf. Je länger du schaust, desto mehr erkennst du."],
+  [33.9, "Du siehst zwei Buchstaben aus dem Namen jedes Wolfs. Hat er seine Kamera an, siehst du sein Bild."],
+  [43.2, "Drücke rechtzeitig auf „Augen zu“!"],
+  [47.6, "So sehen es die Wölfe. In diesem Beispiel ist Lena das Mädchen."],
+  [54.2, "Schaut sie nur kurz, tauchen auf drei Karten Augen auf. Zwei davon sind falsch."],
+  [62.1, "Schaut sie zu lange, bleiben die Augen nur noch auf ihrer Karte. Dann wissen die Wölfe Bescheid."]
  ],
  "Dieb": [
-  [0.0, "Nur in der ersten Nacht wachst du auf."],
-  [1.6, "Zwei Karten liegen in der Mitte."],
-  [4.4, "Tippe eine an und tausche. Oder bleib einfach Dieb."],
-  [7.8, "Ab jetzt bist du die neue Rolle. Hier: die Hexe."],
-  [10.4, "Liegen zwei Werwölfe in der Mitte, musst du einen davon nehmen."]
+  [0.0, "Am Anfang siehst du dir heimlich deine Karte an. Du bist der Dieb."],
+  [6.9, "Dann wird es Nacht, und alle schlafen ein."],
+  [12.0, "Der Sprecher ruft den Dieb. Du wachst nur in der ersten Nacht auf."],
+  [18.9, "Zwei Karten liegen in der Mitte. Eine davon darfst du gegen deine tauschen."],
+  [26.5, "Tippe eine Karte an und drücke auf „Tauschen“. Oder bleib einfach Dieb."],
+  [33.8, "Ab jetzt bist du die neue Rolle. Hier ist es die Hexe."],
+  [39.8, "Wichtig: Liegen dort zwei Werwölfe, musst du einen davon nehmen."]
  ],
  "Hauptmann": [
-  [0.0, "Am ersten Tag wählt das Dorf einen Hauptmann."],
-  [5.8, "Du wirst gewählt. Deine richtige Rolle behältst du geheim."],
-  [10.8, "Deine Stimme zählt am Tag doppelt."],
-  [15.8, "Bei Gleichstand entscheidest du allein."]
+  [0.0, "Der Hauptmann ist keine Karte. Das Dorf wählt ihn am ersten Tag."],
+  [6.7, "Tippe auf den, der es werden soll. Du kannst auch selbst gewählt werden."],
+  [14.1, "Du bist Hauptmann! Deine eigentliche Rolle behältst du geheim."],
+  [20.7, "Bei jeder Abstimmung zählt deine Stimme doppelt."],
+  [26.4, "Paul und Mia haben gleich viele Stimmen."],
+  [31.3, "Bei Gleichstand entscheidest du ganz allein."],
+  [37.5, "Stirbst du, gibst du dein Amt an jemanden weiter."]
  ]
 };

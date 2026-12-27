@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=49';
-import { Konto, gutesBild } from './konto.js?v=49';
-import { Bestenliste } from './bestenliste.js?v=49';
-import { FILME } from './filme.js?v=49';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=49';
-import { Netz } from './rtc.js?v=49';
-import { Klang } from './klang.js?v=49';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=49';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=49';
-import { SYMBOLE } from './symbole.js?v=49';
-import { qrBild } from './qr.js?v=49';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=50';
+import { Konto, gutesBild } from './konto.js?v=50';
+import { Bestenliste } from './bestenliste.js?v=50';
+import { FILME } from './filme.js?v=50';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=50';
+import { Netz } from './rtc.js?v=50';
+import { Klang } from './klang.js?v=50';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=50';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=50';
+import { SYMBOLE } from './symbole.js?v=50';
+import { qrBild } from './qr.js?v=50';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -19,7 +19,7 @@ const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use h
 const flasche = (art, k = 'fla') => `<svg class="${k}" viewBox="0 0 120 162" aria-hidden="true"><use href="#flk" color="${{ heil: '#35d07c', gift: '#b04be0' }[art] || '#ffb7a0'}"/>${art === 'heil' ? '<path d="M50 76h20v18h18v20H70v18H50v-18H32V94h18z" fill="#fff" stroke="#1b1036" stroke-width="4"/>' : art === 'gift' ? '<svg x="24" y="70" width="72" height="72" viewBox="0 0 24 24" color="#fff"><use href="#i-skull"/></svg>' : '<path d="M44 90c0-20 34-20 34 0 0 14-16 12-16 26M62 130v2" fill="none" stroke="#1b1036" stroke-width="9" stroke-linecap="round"/>'}</svg>`;
 // Karten und Hintergrund sind fertige Bilder (gebaut mit werkzeug/bilder.py), denn manche Handys malen Zeichnungen fehlerhaft.
 // Nach der Startseite werden alle geladen und in „vorrat“ festgehalten, damit sie beim Umdrehen sofort da sind. Klappt eins nicht, wird es nochmal versucht.
-const FILM = 1; // hochzählen, wenn sich Videos in filme/ ändern
+const FILM = 2; // hochzählen, wenn sich Videos in filme/ ändern
 const BILD = 1, bildAdr = (n) => `bilder/${n}.webp?b=${BILD}`, bild = (r) => `<img src="${bildAdr(r)}" alt="" draggable="false">`, vorrat = {};
 const bildLaden = (n, mal = 0) => new Promise((ok) => {
   const i = vorrat[n] = new Image(); i.onload = () => { if (mal) document.querySelectorAll(`img[src="${bildAdr(n)}"]`).forEach((x) => { if (!x.naturalWidth) x.src = bildAdr(n); }); ok(i); };
@@ -852,10 +852,19 @@ hilfe(e) {
   // Kurzes Video einer Rolle, im echten Spiel aufgenommen (werkzeug/rollenvideos.py). Die Sätze darunter laufen mit.
   film(e) {
     const x = e.v; if (!FILME[x]) return; L.hilfeWo = $('#dialog>div')?.scrollTop || 0;
-    dialog(`<div class="rk"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><h1>${ROLLEN[x].n}</h1>${knopf('filmgross', 'gross', 'Vollbild')}</div><div class="fbox"><video src="filme/${x}.mp4?f=${FILM}" autoplay muted loop playsinline preload="auto" aria-label="So spielt man: ${ROLLEN[x].n}"></video><i class="fz"><i></i></i><p class="ftext" role="status"></p></div><p>${erkl(x)}</p><div class="kn">${gross('hilfe', 'zur', 'Alle Rollen', '', 'data-v="zurueck"')}${gross('zu', 'ok', 'Fertig', 'leer')}</div>`, 'breit film');
-    const v = $('.fbox video'), t = $('.ftext'), b = $('.fz i'), lauf = () => { if (!v.isConnected) return; const s = FILME[x].filter(([ab]) => ab <= v.currentTime + .05).pop()?.[1] || FILME[x][0][1]; if (t.textContent !== s) t.textContent = s; b.style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; requestAnimationFrame(lauf); };
-    v.addEventListener('error', () => { v.remove(); t.textContent = 'Das Video lädt gerade nicht. Versuch es gleich nochmal.'; }); v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); }); v.play().catch(() => {}); lauf();
+    const T = FILME[x], zeit = (n) => minuten(Math.floor(n || 0));
+    dialog(`<div class="rk"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><h1>${ROLLEN[x].n}</h1>${knopf('filmgross', 'gross', 'Vollbild')}</div><div class="fbox"><div class="fv"><video src="filme/${x}.mp4?f=${FILM}" autoplay muted playsinline preload="auto" aria-label="So spielt man: ${ROLLEN[x].n}"></video><span class="fhalt" aria-hidden="true">${ic('pause')}</span></div><div class="fz">${knopf('filmhalt', 'pause', 'Anhalten')}<div class="fl"><input type="range" min="0" max="100" step="0.05" value="0" aria-label="Stelle im Video"></div><b></b></div><p class="ftext" role="status"></p></div><div class="kn">${gross('hilfe', 'zur', 'Alle Rollen', '', 'data-v="zurueck"')}${gross('zu', 'ok', 'Fertig', 'leer')}</div>`, 'breit film');
+    const box = $('.fbox'), v = box.querySelector('video'), t = box.querySelector('.ftext'), r = box.querySelector('input'), uhr = box.querySelector('b'), kn = box.querySelector('[data-a=filmhalt]'); let zieht = false, lief = false, gestartet = false;
+    // Auf der Leiste ist für jeden neuen Satz ein kleiner Strich
+    v.addEventListener('loadedmetadata', () => { r.max = v.duration; box.querySelectorAll('.fl i').forEach((q) => q.remove()); T.slice(1).forEach(([ab]) => { const q = document.createElement('i'); q.style.left = `${ab / v.duration * 100}%`; r.after(q); }); });
+    const lauf = () => { if (!v.isConnected) return; const jetztIn = zieht ? +r.value : v.currentTime, s = T.filter(([ab]) => ab <= jetztIn + .05).pop()?.[1] || T[0][1]; if (t.textContent !== s) t.textContent = s; if (!zieht) r.value = v.currentTime; r.style.setProperty('--p', `${v.duration ? jetztIn / v.duration * 100 : 0}%`); setz(uhr, `${zeit(jetztIn)} / ${zeit(v.duration)}`); requestAnimationFrame(lauf); };
+    const stand = () => { const steht = v.paused && !zieht; gestartet ||= !v.paused; box.classList.toggle('steht', steht && !v.ended && gestartet); setz(kn, ic(v.ended ? 'neu' : steht ? 'play' : 'pause')); const n = v.ended ? 'Nochmal von vorn' : steht ? 'Weiter' : 'Anhalten'; kn.title = n; kn.setAttribute('aria-label', n); };
+    ['play', 'pause', 'ended', 'seeked'].forEach((n) => v.addEventListener(n, stand)); v.addEventListener('click', () => K.filmhalt());
+    // Beim Ziehen hält das Video an und zeigt sofort das Bild an dieser Stelle
+    r.addEventListener('pointerdown', () => { lief = !v.paused || v.ended; zieht = true; v.pause(); }); r.addEventListener('input', () => { v.currentTime = +r.value; }); const los = () => { if (!zieht) return; zieht = false; v.currentTime = +r.value; if (lief) v.play().catch(() => {}); stand(); }; ['pointerup', 'pointercancel', 'change'].forEach((n) => r.addEventListener(n, los));
+    v.addEventListener('error', () => { box.querySelector('.fv').remove(); box.querySelector('.fz').remove(); t.textContent = 'Das Video lädt gerade nicht. Versuch es gleich nochmal.'; }); v.play().catch(() => {}); lauf();
   },
+  filmhalt() { const v = $('.fbox video'); if (!v) return; if (v.paused || v.ended) v.play().catch(() => {}); else v.pause(); },
   filmgross() { const f = $('.fbox'), v = $('.fbox video'); if (document.fullscreenElement) document.exitFullscreen(); else if (f?.requestFullscreen) f.requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); else v?.webkitEnterFullscreen?.(); },
   ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
   kopie() { const l = einladung().replace(/(www\.)?xn--werwlfe-d1a\.site/, 'werwölfe.site'); navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
