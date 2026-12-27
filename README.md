@@ -20,7 +20,9 @@ Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert Räume, Rol
 
 ## Neue Fassung
 
-Bei jeder Änderung an `js/` oder `stil.css` die Zahl hinter `?v=` überall gleich hochzählen (`index.html` und alle Dateien in `js/`), sonst zeigen Browser noch die alte. Eigene Zahlen haben nur Firebase (`js/daten.js` und `index.html`), die Bilder (`BILD`) und die Töne (`TON` in `js/klang.js`).
+Bei jeder Änderung an `js/` oder `stil.css` die Zahl hinter `?v=` überall gleich hochzählen (`index.html` und alle Dateien in `js/`), sonst zeigen Browser noch die alte. Eigene Zahlen haben nur Firebase (`js/daten.js` und `index.html`), die Bilder (`BILD`) die Töne (`TON` in `js/klang.js`) und die Rollen-Videos (`FILM`).
+
+Die Videos in `filme/` und ihre Texte in `js/filme.js` macht `werkzeug/rollenvideos.py`. Es spielt jede Rolle im echten Spiel durch und nimmt das auf. Nach größeren Änderungen am Aussehen neu laufen lassen.
 
 ## Rechte
 

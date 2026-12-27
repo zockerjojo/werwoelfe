@@ -1,13 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=48';
-import { Konto, gutesBild } from './konto.js?v=48';
-import { Bestenliste } from './bestenliste.js?v=48';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=48';
-import { Netz } from './rtc.js?v=48';
-import { Klang } from './klang.js?v=48';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=48';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=48';
-import { SYMBOLE } from './symbole.js?v=48';
-import { qrBild } from './qr.js?v=48';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=49';
+import { Konto, gutesBild } from './konto.js?v=49';
+import { Bestenliste } from './bestenliste.js?v=49';
+import { FILME } from './filme.js?v=49';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=49';
+import { Netz } from './rtc.js?v=49';
+import { Klang } from './klang.js?v=49';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=49';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=49';
+import { SYMBOLE } from './symbole.js?v=49';
+import { qrBild } from './qr.js?v=49';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -18,6 +19,7 @@ const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use h
 const flasche = (art, k = 'fla') => `<svg class="${k}" viewBox="0 0 120 162" aria-hidden="true"><use href="#flk" color="${{ heil: '#35d07c', gift: '#b04be0' }[art] || '#ffb7a0'}"/>${art === 'heil' ? '<path d="M50 76h20v18h18v20H70v18H50v-18H32V94h18z" fill="#fff" stroke="#1b1036" stroke-width="4"/>' : art === 'gift' ? '<svg x="24" y="70" width="72" height="72" viewBox="0 0 24 24" color="#fff"><use href="#i-skull"/></svg>' : '<path d="M44 90c0-20 34-20 34 0 0 14-16 12-16 26M62 130v2" fill="none" stroke="#1b1036" stroke-width="9" stroke-linecap="round"/>'}</svg>`;
 // Karten und Hintergrund sind fertige Bilder (gebaut mit werkzeug/bilder.py), denn manche Handys malen Zeichnungen fehlerhaft.
 // Nach der Startseite werden alle geladen und in „vorrat“ festgehalten, damit sie beim Umdrehen sofort da sind. Klappt eins nicht, wird es nochmal versucht.
+const FILM = 1; // hochzählen, wenn sich Videos in filme/ ändern
 const BILD = 1, bildAdr = (n) => `bilder/${n}.webp?b=${BILD}`, bild = (r) => `<img src="${bildAdr(r)}" alt="" draggable="false">`, vorrat = {};
 const bildLaden = (n, mal = 0) => new Promise((ok) => {
   const i = vorrat[n] = new Image(); i.onload = () => { if (mal) document.querySelectorAll(`img[src="${bildAdr(n)}"]`).forEach((x) => { if (!x.naturalWidth) x.src = bildAdr(n); }); ok(i); };
@@ -565,7 +567,7 @@ const stimmRegler = (u, name) => `<label class="reg"><span>${name}</span><input 
 function haengen(k, u) { const s = u === ich ? medien.eigen : stroeme.get(u); if (k.v.srcObject !== (s || null)) { k.v.srcObject = s || null; if (s) k.v.play().catch(() => {}); } if (u !== ich && k.a.srcObject !== (s || null)) { k.a.srcObject = s || null; if (s) k.a.play().catch(() => {}); } }
 // Augen des kleinen Mädchens, nur für wache Wölfe. Wie deutlich sie sind, ändert sich langsam (Übergang in stil.css).
 const AUGEN = '<svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="M15 51Q32 31 47 51Q32 67 15 51ZM53 51Q68 31 85 51Q68 67 53 51Z" fill="#fffbe8" stroke="#1b1036" stroke-width="2.6" stroke-linejoin="round"/><circle cx="31.500" cy="50" r="8" fill="#5cc6d0"/><circle cx="68.500" cy="50" r="8" fill="#5cc6d0"/><circle cx="31.500" cy="50" r="4.200" fill="#1b1036"/><circle cx="68.500" cy="50" r="4.200" fill="#1b1036"/><circle cx="34" cy="47" r="1.900" fill="#fff"/><circle cx="71" cy="47" r="1.900" fill="#fff"/><path d="M18 43L13 38M25 38L22 32M82 43L87 38M75 38L78 32" stroke="#fffbe8" stroke-width="2.600" stroke-linecap="round"/></g></svg>';
-const blickAuf = (u) => { const b = R.priv.data?.blick; return b?.o?.[u] && wach() && R.priv.task === 'wolf' && !R.priv.data.fertig ? verblasst(b.o[u], b.t) : 0; }, blickStark = () => Math.max(0, ...Object.keys(R.priv.data?.blick?.o || {}).map(blickAuf));
+const blickAuf = (u) => { const b = R.priv.data?.blick; return b?.o?.[u] && wach() && R.priv.task === 'wolf' && !R.priv.data.fertig ? verblasst(b.o[u], b.t) : 0; };
 function kachel(u) {
   let k = kach.get(u); if (k) return k; const el = document.createElement('div'); el.className = 'k neu'; el.dataset.u = u;
   el.innerHTML = `<button type="button" class="feld" data-a="kachel" data-u="${u}"><div class="dreh"><div class="seite vorn"><span class="kb"></span><video autoplay playsinline muted></video><i class="blick"></i></div><div class="seite hin"></div></div></button><div class="zu"></div><div class="name"></div><div class="mz"></div><audio autoplay></audio>`;
@@ -692,7 +694,7 @@ function leisteHtml() {
     if (d.fertig && t && t !== 'hexe') { const wer = { seherin: 'Seherin', amor: 'Amor', wolf: 'Werwolf', dieb: 'Dieb' }[t]; return leiste(`${kopf(wer, t === 'wolf' ? 'Werwölfe' : ROLLEN[wer].n)}<p class="txt">${d.seen ? `${esc(nam(d.seen.u))} ist ${{ Kein: 'kein Werwolf', Werwolf: 'ein Werwolf' }[d.seen.r] || ROLLEN[d.seen.r].n}.` : t === 'amor' && R.priv.paar ? `${esc(nam(R.priv.paar[0]))} und ${esc(nam(R.priv.paar[1]))} sind jetzt verliebt.` : t === 'wolf' && s0 ? `Opfer: ${esc(nam(s0))}.` : t === 'dieb' ? `Du bist jetzt ${ROLLEN[R.priv.role].n}.` : 'Fertig.'} Der Sprecher schickt dich gleich schlafen.</p>`); }
     if (t === 'seherin') return leiste(`${kopf('Seherin', 'Seherin')}<p class="txt">${R.cfg.nurwolf ? 'Tippe auf eine Karte. Du erfährst, ob es ein Werwolf ist.' : 'Tippe auf eine Karte.'}</p>`);
     if (t === 'amor') return leiste(`${kopf('Amor', 'Amor')}<p class="txt">${L.sel.length === 2 ? `${esc(nam(L.sel[0]))} und ${esc(nam(L.sel[1]))}` : 'Wähle zwei Verliebte.'}</p>${gross('tu', 'liebe', 'Verlieben', '', L.sel.length === 2 ? '' : 'disabled')}`);
-    if (t === 'wolf') { const merk = blickStark() >= .2; return leiste(`${kopf('Werwolf', 'Werwölfe')}<p class="txt">${L.wnix ? 'Du enthältst dich. Tippe auf eine Karte, um doch zu wählen.' : L.wfest ? 'Warte auf die anderen Wölfe.' : s0 ? `Opfer: ${esc(nam(s0))}` : merk ? 'Jemand beobachtet euch!' : 'Wählt gemeinsam ein Opfer.'}</p><span class="kn" title="Ihr seht euch, hört euch aber nicht">${ic('cam')}${ic('micx')}</span>${gross('tu', 'paw', 'Fressen', 'rot', s0 ? '' : 'disabled')}${gross('wnix', L.wnix ? 'ok' : 'x', `Enthalten${enthAnz(Object.entries(d.st || {}).filter(([u, q]) => u !== ich && q === '-').length + (L.wnix ? 1 : 0))}`, L.wnix ? '' : 'leer')}`); }
+    if (t === 'wolf') { return leiste(`${kopf('Werwolf', 'Werwölfe')}<p class="txt">${L.wnix ? 'Du enthältst dich. Tippe auf eine Karte, um doch zu wählen.' : L.wfest ? 'Warte auf die anderen Wölfe.' : s0 ? `Opfer: ${esc(nam(s0))}` : 'Wählt gemeinsam ein Opfer.'}</p><span class="kn" title="Ihr seht euch, hört euch aber nicht">${ic('cam')}${ic('micx')}</span>${gross('tu', 'paw', 'Fressen', 'rot', s0 ? '' : 'disabled')}${gross('wnix', L.wnix ? 'ok' : 'x', `Enthalten${enthAnz(Object.entries(d.st || {}).filter(([u, q]) => u !== ich && q === '-').length + (L.wnix ? 1 : 0))}`, L.wnix ? '' : 'leer')}`); }
     if (t === 'hexe') {
       const op = d.opfer, g = L.gift && s0; const fl = (a, an, ben, text, sperr) => `<button type="button" class="trank ${an ? 'an' : ''}" data-a="${a}" ${sperr ? 'disabled' : ''} aria-label="${ben ? `${text}: Trank zurückziehen` : text}">${flasche(a, 'fl')}<b class="anz">${+d[a] || 0}</b>${ben ? `<span class="zur">${ic('zur')}Zurückziehen</span>` : text}</button>`;
       const was = [L.heil && op ? `Du rettest ${esc(nam(op))}.` : '', g ? `${esc(nam(s0))} wird vergiftet.` : L.gift ? 'Wen vergiftest du? Tippe auf eine Karte.' : ''].filter(Boolean).join(' ');
@@ -815,7 +817,7 @@ function malen() {
   { const pk = $('.packs'); if (pk && !pk._da) { pk._da = true; pk.style.setProperty('--seit', L.blinzel ? `${(Date.now() - L.blSeit) / 1000}s` : '0s'); } pk?.classList.toggle('auf2', !!L.blinzel); }
   // Kamerabilder außerhalb der Kacheln: Wölfe beim Blinzeln und das Liebespaar
   document.querySelectorAll('.sch,.lp').forEach((x) => { const u = x.dataset.w, s = u === ich ? medien.eigen : stroeme.get(u), an = !!s?.getVideoTracks().length && (u === ich ? L.cam : !!R.players[u]?.cam); let v = x.querySelector('video'); if (!an) { v?.remove(); x.classList.remove('mitbild'); return; } if (!v) { v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; const da = () => x.classList.toggle('mitbild', v.isConnected && v.videoWidth > 0); v.addEventListener('playing', da); v.addEventListener('resize', da); (x.querySelector('.lb') || x).append(v); } if (v.srcObject !== s) { v.srcObject = s; v.play().catch(() => {}); } });
-  { const o = [$('.kbox')?.scrollTop, $('.pins')?.scrollLeft]; setz($('#pult'), pultHtml()); if (o[0] && $('.kbox')) $('.kbox').scrollTop = o[0]; if (o[1] && $('.pins')) $('.pins').scrollLeft = o[1]; } setz($('#oben'), `${L.raum ? knopf('raus', 'leave', 'Raum verlassen') : ''}${knopf('ton', klang.an ? 'snd' : 'sndx', klang.an ? 'Musik ausschalten' : 'Musik einschalten')}<input type="range" id="vol" min="0" max="60" value="${Math.round(klang.vol * 100)}" aria-label="Lautstärke der Musik" title="Lautstärke der Musik">${L.raum ? (mikaus() ? '' : schalter('mic', L.mic && medien.ton, 'Mikrofon')) + schalter('cam', L.cam, 'Kamera') : ''}${L.raum && phase() !== 'lobby' ? `<button type="button" class="r" data-a="hilfe" title="Rollen erklärt" aria-label="Rollen erklärt"><b style="font-size:1.9rem;line-height:1">?</b></button>` : ''}${knopf('geraete', 'set', 'Mikrofon und Kamera auswählen')}${inLobby() ? `<button type="button" class="r ${wartet() ? 'an' : ''}" data-a="gwwarten" aria-pressed="${wartet()}" title="Glühwürmchen fangen, bis es losgeht" aria-label="Glühwürmchen fangen, bis es losgeht">${ic('gw')}</button>` : ''}`);
+  { const o = [$('.kbox')?.scrollTop, $('.pins')?.scrollLeft]; setz($('#pult'), pultHtml()); if (o[0] && $('.kbox')) $('.kbox').scrollTop = o[0]; if (o[1] && $('.pins')) $('.pins').scrollLeft = o[1]; } setz($('#oben'), `${L.raum ? knopf('raus', 'leave', 'Raum verlassen') : ''}${knopf('ton', klang.an ? 'snd' : 'sndx', klang.an ? 'Musik ausschalten' : 'Musik einschalten')}<input type="range" id="vol" min="0" max="60" value="${Math.round(klang.vol * 100)}" aria-label="Lautstärke der Musik" title="Lautstärke der Musik">${L.raum ? (mikaus() ? '' : schalter('mic', L.mic && medien.ton, 'Mikrofon')) + schalter('cam', L.cam, 'Kamera') : ''}${!L.gast && !L.oeffne ? `<button type="button" class="r" data-a="hilfe" title="Rollen erklärt" aria-label="Rollen erklärt"><b style="font-size:1.9rem;line-height:1">?</b></button>` : ''}${knopf('geraete', 'set', 'Mikrofon und Kamera auswählen')}${inLobby() ? `<button type="button" class="r ${wartet() ? 'an' : ''}" data-a="gwwarten" aria-pressed="${wartet()}" title="Glühwürmchen fangen, bis es losgeht" aria-label="Glühwürmchen fangen, bis es losgeht">${ic('gw')}</button>` : ''}`);
 }
 function uhrMalen() { if (L.ziel && L.phase) return; const f = $('#frist'); if (f && R.pub) { const s = Math.max(0, Math.ceil(((R.pub.frist || 0) - jetzt()) / 1000)), t = minuten(s); if (f.textContent !== t) f.textContent = t; f.classList.toggle('knapp', s < 15); } const u = $('#uhr'); if (!u || !R.pub) return; const t = rest(); if (u.textContent !== t) u.textContent = t; u.classList.toggle('knapp', !R.pub.tAb && (R.pub.tEnd || 0) - (R.pub.tHalt || jetzt()) < 30000); u.classList.toggle('steht', !!R.pub.tHalt); }
 setInterval(uhrMalen, 500); setInterval(() => { if (!netz) return; const p = lage(); for (const [u, k] of kach) k.el.classList.toggle('redet', u !== ich && netz.laut(u) > 0.02 && darfEmpfangen(p, ich, u).ton); }, 300); setInterval(() => { if (R.priv.data?.blick) malen(); }, 2000);
@@ -840,7 +842,21 @@ const K = {
     const i = $('#neuname'), n = sauber(i?.value), f = nameFehler(n); if (!L.raum || phase() !== 'lobby') { K.zu(); melde('Die Runde läuft schon.'); return; } if (f) { $('#nfehler').textContent = f; i.focus(); return; }
     L.name = n; lager.s('name', n); fb.update(pfad(`players/${ich}`), { name: n }).catch(() => melde('Dein Name wurde nicht gespeichert.')); K.zu();
   },
-  hilfe() { const m = R.priv.role, da = Object.keys(ROLLEN).filter((x) => x !== m && (x === 'Werwolf' || x === 'Dorfbewohner' || R.cfg.rollen[x])); const z = (x) => `<div class="hz"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><p><b>${ROLLEN[x].n}</b><br>${erkl(x)}</p></div>`; dialog(`${m && !bin() ? `<h1>Deine Rolle</h1><div class="ich">${z(m)}</div>` : ''}<h1>${m && !bin() ? 'Andere Rollen' : 'Alle Rollen'}</h1><div class="hl">${da.map(z).join('')}</div><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`, 'breit'); },
+hilfe(e) {
+    // In einer Runde zuerst die eigene Rolle und nur, was mitspielt. Auf der Startseite und in der Lobby alle Rollen.
+    const runde = L.raum && R.cfg && phase() !== 'lobby', m = runde && !bin() ? R.priv.role : null, da = Object.keys(ROLLEN).filter((x) => x !== m && (!runde || x === 'Werwolf' || x === 'Dorfbewohner' || R.cfg.rollen[x]));
+    const z = (x) => `<div class="hz"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><div><p><b>${ROLLEN[x].n}</b><br>${erkl(x)}</p>${FILME[x] ? `<button type="button" class="g kl2 leer" data-a="film" data-v="${x}" aria-label="Video: ${ROLLEN[x].n}">${ic('play')}<span>Video ansehen</span></button>` : ''}</div></div>`;
+    dialog(`${m ? `<h1>Deine Rolle</h1><div class="ich">${z(m)}</div>` : ''}<h1>${m ? 'Andere Rollen' : 'Alle Rollen'}</h1><div class="hl">${da.map(z).join('')}</div><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`, 'breit');
+    if (e?.v === 'zurueck') { const d = $('#dialog>div'); d.scrollTop = L.hilfeWo || 0; }
+  },
+  // Kurzes Video einer Rolle, im echten Spiel aufgenommen (werkzeug/rollenvideos.py). Die Sätze darunter laufen mit.
+  film(e) {
+    const x = e.v; if (!FILME[x]) return; L.hilfeWo = $('#dialog>div')?.scrollTop || 0;
+    dialog(`<div class="rk"><div class="karte" style="--f:${ROLLEN[x].f}">${bild(x)}</div><h1>${ROLLEN[x].n}</h1>${knopf('filmgross', 'gross', 'Vollbild')}</div><div class="fbox"><video src="filme/${x}.mp4?f=${FILM}" autoplay muted loop playsinline preload="auto" aria-label="So spielt man: ${ROLLEN[x].n}"></video><i class="fz"><i></i></i><p class="ftext" role="status"></p></div><p>${erkl(x)}</p><div class="kn">${gross('hilfe', 'zur', 'Alle Rollen', '', 'data-v="zurueck"')}${gross('zu', 'ok', 'Fertig', 'leer')}</div>`, 'breit film');
+    const v = $('.fbox video'), t = $('.ftext'), b = $('.fz i'), lauf = () => { if (!v.isConnected) return; const s = FILME[x].filter(([ab]) => ab <= v.currentTime + .05).pop()?.[1] || FILME[x][0][1]; if (t.textContent !== s) t.textContent = s; b.style.transform = `scaleX(${v.duration ? v.currentTime / v.duration : 0})`; requestAnimationFrame(lauf); };
+    v.addEventListener('error', () => { v.remove(); t.textContent = 'Das Video lädt gerade nicht. Versuch es gleich nochmal.'; }); v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); }); v.play().catch(() => {}); lauf();
+  },
+  filmgross() { const f = $('.fbox'), v = $('.fbox video'); if (document.fullscreenElement) document.exitFullscreen(); else if (f?.requestFullscreen) f.requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); else v?.webkitEnterFullscreen?.(); },
   ton() { if (klang.an && klang.grp) { klang.hush(); klang.an = false; } else { klang.an = true; klang.ctx(); stimmung(); } malen(); },
   kopie() { const l = einladung().replace(/(www\.)?xn--werwlfe-d1a\.site/, 'werwölfe.site'); navigator.clipboard?.writeText(l).then(() => melde('Link kopiert. Schick ihn deinen Freunden.'), () => melde(`Code: ${L.raum}`)); },
   qr() { if (!L.raum) return; dialog(`<h1>Zum Mitspielen scannen</h1>${qrBild(einladung())}<p class="qrc">${L.raum}</p><p>Halte die Handy-Kamera drauf. Du kommst direkt in diesen Raum.</p><div class="kn">${gross('zu', 'ok', 'Fertig')}${gross('kopie', 'copy', 'Link kopieren', 'leer')}</div>`, 'qrf'); },

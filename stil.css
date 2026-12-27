@@ -292,7 +292,7 @@ html:not(.hoch) #spiel:has(#chat:not([hidden]))~#sprecher.robo{right:24rem}
 .hoch .buckel{right:auto;left:1.9rem;top:calc(var(--hl,28rem) - .47rem);width:4.4rem;height:2.1rem;border:.13rem solid var(--acc);border-bottom:0;border-radius:1rem 1rem 0 0;transition:none}.hoch .buckel::before{inset:-.4rem -.6rem 0}.hoch.lobzu .buckel{left:auto;right:0;top:9rem;width:2.3rem;height:4rem;border:.13rem solid var(--acc);border-right:0;border-radius:1rem 0 0 1rem}.hoch.lobzu .buckel::before{inset:-.5rem 0 -.5rem -.7rem}
 .hoch .lob:not(.einst){top:calc(var(--hl,28rem) + 1.5rem);max-height:calc(100% - var(--hl,28rem) - 2.3rem)}
 #ecke{position:fixed;right:1rem;top:.9rem;z-index:20;display:flex;align-items:center;gap:.9rem;height:3.2rem;padding:0 .35rem 0 1.1rem;border-radius:2rem;background:rgba(23,12,56,.92)}#ecke:empty,.gwwarten #ecke{display:none}#ecke .sch2{color:var(--acc);display:flex}#ecke #raumcode{font-size:1.9rem;font-weight:800;letter-spacing:.22rem;line-height:1}#ecke .r{width:2.6rem;height:2.6rem}#ecke .lz{font-size:1.25rem}
-.lobby .pult{right:calc(var(--ecke,22rem) + 1.7rem);max-width:calc(100vw - 34rem - var(--ecke,22rem))}
+.lobby .pult{right:calc(var(--ecke,22rem) + 1.7rem);max-width:calc(100vw - 37.5rem - var(--ecke,22rem))}
 .hoch #ecke{left:1rem;right:1rem;top:4.7rem}.hoch #ecke .lz{margin-left:auto}.hoch .lob.einst{top:8.4rem}
 /* Gerade Ziffern: Von Haus aus haben beide Schriften alte Ziffern, die auf und ab springen */
 *{font-variant-numeric:lining-nums!important}
@@ -300,3 +300,14 @@ html:not(.handy) .dabei.viel>div{font-size:.75rem}html:not(.handy) .dabei.viel{g
 /* Das kleine Mädchen schaut: Augen auf der Karte, für die Wölfe. Jede Änderung zieht sich über vier Sekunden. */
 .blick{position:absolute;inset:0;pointer-events:none;opacity:var(--bl,0);transition:opacity 4s linear}.blick svg{position:absolute;inset:0;width:100%;height:100%}.blick g{transform-origin:50px 50px;animation:zwinker 5s var(--blv,0s) infinite}@keyframes zwinker{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
 .k .vorn .kb img{opacity:calc(1 - var(--bl,0) * .72);transition:opacity 4s linear}
+/* Rollen-Hilfe: Knopf zum Video an jeder Rolle, Video mit mitlaufendem Text */
+.hz{align-items:flex-start}.hz>div:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;min-width:0}#dialog .hz .g{margin:0;min-height:2.3rem;font-size:1.15rem;padding:0 1rem 0 .7rem;border-width:.13rem}.hz .g .ic{width:1.2rem;height:1.2rem}.handy #dialog .hz .g{min-height:3rem}
+#dialog .film{width:min(64rem,94vw);gap:.9rem}.film .rk .karte{width:3.4rem;height:3.4rem;flex:none}.film .rk .r{display:flex!important}.fbox{position:relative;border-radius:1rem;overflow:hidden;background:#120a33;flex:none}.fbox video{display:block;width:100%;aspect-ratio:1012/468;cursor:pointer}.fz{display:block;height:.35rem;background:#3a2a78}.fz i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0)}.ftext{min-height:4.2rem;display:flex;align-items:center;justify-content:center;text-align:center;padding:.6rem 1.2rem;font-weight:700;font-size:1.35rem;line-height:1.25;color:#ffe08a}
+.fbox:fullscreen{border-radius:0;display:flex;flex-direction:column;justify-content:center}.fbox:fullscreen video{flex:0 1 auto;min-height:0;max-height:calc(100% - 4.8rem);object-fit:contain}
+.quer #dialog .film{width:96vw;max-height:97dvh;gap:.5rem;padding:.8rem 1.2rem}.quer .film .fbox{display:grid;grid-template-columns:auto 1fr;background:none;border-radius:.8rem}.quer .fbox:not(:fullscreen) video{height:min(58vh,22rem);width:auto;border-radius:.8rem}.quer .fbox:not(:fullscreen) .fz{grid-row:2;grid-column:1}.quer .fbox:not(:fullscreen) .ftext{grid-row:1}
+.hoch #dialog .film{width:100vw;max-width:none;padding:1.2rem 1rem;border-radius:1.2rem}.hoch .film .fbox{margin:0 -1rem;border-radius:0}.hoch .ftext{min-height:6rem}
+.hoch .chip>span:not(.av){max-width:5.6rem}
+html:not(.handy) #dialog .film{width:50rem;padding:1.4rem 2rem 1.8rem;gap:.7rem}html:not(.handy) .fbox:not(:fullscreen) .ftext{min-height:3.2rem;padding:.3rem 1rem;font-size:1.3rem}
+.quer .fbox:not(:fullscreen) video{grid-row:1;grid-column:1}.quer .fbox:not(:fullscreen) .ftext{grid-column:2}
+.hoch:not(.lobby) #oben{gap:.45rem}
+.hoch #konto{gap:.45rem}
