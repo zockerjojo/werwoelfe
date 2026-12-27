@@ -1,6 +1,6 @@
 // Kleines Startfenster für Discord („Aktivität“). Das Spiel selbst läuft im Browser, weil Discord hier weder Mikrofon noch Kamera zwischen den Spielern erlaubt.
 // Solange das Fenster offen ist, zeigt Discord im Profil „Werwölfe“ an. Alle im selben Fenster sehen denselben Raum.
-import { DiscordSDK } from './discord-sdk.js?v=1';
+import { DiscordSDK } from './discord-sdk.js?v=2';
 
 const APP = '1586545812488327208', SEITE = 'https://xn--werwlfe-d1a.site/';
 const DATEN = new URLSearchParams(location.search).has('emu') ? 'http://127.0.0.1:9000/aktiv/' : '/fb/aktiv/', ENDE = DATEN.startsWith('http') ? '.json?ns=werwolf-blutmond-default-rtdb' : '.json'; // /fb zeigt bei Discord auf die Datenbank (URL-Zuordnung)
