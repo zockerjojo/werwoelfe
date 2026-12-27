@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=36';
-import { Konto, gutesBild } from './konto.js?v=36';
-import { Bestenliste } from './bestenliste.js?v=36';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=36';
-import { Netz } from './rtc.js?v=36';
-import { Klang } from './klang.js?v=36';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=36';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=36';
-import { SYMBOLE } from './symbole.js?v=36';
-import { qrBild } from './qr.js?v=36';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=37';
+import { Konto, gutesBild } from './konto.js?v=37';
+import { Bestenliste } from './bestenliste.js?v=37';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=37';
+import { Netz } from './rtc.js?v=37';
+import { Klang } from './klang.js?v=37';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=37';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=37';
+import { SYMBOLE } from './symbole.js?v=37';
+import { qrBild } from './qr.js?v=37';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -97,7 +97,7 @@ async function mittendrin() {
   try { await verbinden(); const [p, m] = await Promise.all([hole(`rooms/${c}/pub/phase`), hole(`rooms/${c}/players/${ich}`)]); return !!m && !!p && !['lobby', 'ende'].includes(p); } catch { return false; }
 }
 const DATEN = () => (location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu') ? 'http://127.0.0.1:9000' : KONFIG.databaseURL);
-const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, db: DATEN(), zeigen: () => !L.raum && !L.oeffne });
+const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, db: DATEN() });
 const konto = Konto({ rangWeg: () => beste.weg(), rangNeu: () => beste.auffrischen(), ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
 const neuerCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map((x) => z[x % z.length]).join(''); };
 const gesperrt = () => { try { return JSON.parse(lager.g('gesperrt')) || []; } catch { return []; } }, letzterRaum = () => { const [c, t] = (lager.g('raum') || '').split('/'); return c && Date.now() - t < 6 * 3600000 ? c : ''; };
@@ -755,7 +755,7 @@ function chatMalen() {
 }
 function chatSenden() { const i = $('#wt'), t = i.value.trim().slice(0, R.cfg.mc); if (!t) return; const n = Object.keys(R.wchat['r' + R.pub.round]?.[ich] || {}).length; if (n >= R.cfg.mm) return; i.value = ''; fb.set(pfad(`wchat/r${R.pub.round}/${ich}/m${n}`), { i: n, x: t, t: fb.serverTimestamp() }).catch(() => melde('Nachricht wurde nicht gesendet.')); }
 function malen() {
-  konto.malen(); beste.malen();
+  konto.malen();
   document.documentElement.classList.toggle('lobby', !!L.raum && phase() === 'lobby'); const wh = wegHtml(); setz($('#weg'), wh); document.documentElement.classList.toggle('ut', !!wh || (!!L.raum && auto() && phase() !== 'lobby')); /* ut = Platz für Untertitel frei halten */ document.body.classList.toggle('tag', !!L.raum && ['morgen', 'tag', 'ende'].includes(pp()));
   const alt = { n: $('#name') === document.activeElement, c: $('#code') === document.activeElement }; const m = $('#mitte'), h = mitteHtml(); const gl = m._h === h; if (!gl) { const lo = m.querySelector('.lob'), ho = lo?.scrollTop, eo = lo?.classList.contains('einst'); queueMicrotask(() => { const l2 = m.querySelector('.lob'); if (ho && l2 && l2.classList.contains('einst') === eo) l2.scrollTop = ho; }); const klassen = m._art; m._art = (h.match(/class="([a-z]+)/) || [])[1]; setz(m, h); if (klassen === m._art) m.querySelectorAll('.auf').forEach((x) => x.classList.remove('auf')); }
   gastMalen(); if (!L.raum && !L.oeffne) { const n = $('#name'), c = $('#code'); if (n.value !== L.name) n.value = L.name; if (c.value !== L.code) c.value = L.code; if (!gl) { if (alt.n) n.focus(); if (alt.c) c.focus(); } const v = $('#vorschau'); if (v && v.srcObject !== medien.eigen) v.srcObject = medien.eigen || null; }

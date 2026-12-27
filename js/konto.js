@@ -1,7 +1,7 @@
 // Discord verknüpfen (freiwillig), Rechte verteilen und Freigaben anfragen.
 // Wer was darf, prüft allein die Datenbank (database.rules.json). Hier geht es nur um die Anzeige und die Knöpfe.
 // Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin, darf Rechte verteilen
-import { fb, stelle, hole, aendern } from './daten.js?v=36';
+import { fb, stelle, hole, aendern } from './daten.js?v=37';
 
 const HELFER = 'https://anmeldung.werwoelfe-spiel.workers.dev/', DISCORD = '1586545812488327208'; // Adresse des Helfers bei Cloudflare (werkzeug/anmeldung.js) und Client-ID der Discord-App
 const SEITE = 'https://xn--werwlfe-d1a.site/', STUFEN = [['auge', 'Nur spielen', 'Nur spielen'], ['horn', 'Räume erstellen', 'Räume erstellen'], ['schild', 'Rechte verteilen', 'Admin']];
@@ -69,9 +69,9 @@ export function Konto(w) {
 
   // ---------- Oben rechts auf der Startseite
   function malen() {
-    const n = Object.values(offen).filter(Boolean).length, schild = recht === 2 ? `<button type="button" class="r schild" data-a="rechte" title="Rechte verteilen" aria-label="Rechte verteilen${n ? `, ${n} ${n === 1 ? 'neue Anfrage' : 'neue Anfragen'}` : ''}">${ic('schild')}${n ? `<b>${n}</b>` : ''}</button>` : '';
-    setz($('#konto'), L.raum || L.oeffne ? '' : da() ? `${schild}<button type="button" class="chip" data-a="dcm" aria-expanded="${menue}" title="Dein Discord">${avatar(profil.bild)}<span>${esc(profil.name)}</span>${ic('ab')}</button>${menue ? `<div class="dcm pan"><button type="button" data-a="dcneu">${ic('neu')}Bild und Namen neu laden</button><button type="button" data-a="dcweg">${ic('x')}Verknüpfung lösen</button><button type="button" data-a="daten">${ic('user')}Was wird gespeichert?</button></div>` : ''}`
-      : `${schild}<div class="dcn"><button type="button" class="dck" data-a="dc" ${laeuft ? 'disabled' : ''}>${ic('user')}<span>${laeuft ? 'Moment …' : 'Discord verknüpfen'}</span></button><small>${wozu}</small></div>`);
+    const n = Object.values(offen).filter(Boolean).length, schild = recht === 2 ? `<button type="button" class="r schild" data-a="rechte" title="Rechte verteilen" aria-label="Rechte verteilen${n ? `, ${n} ${n === 1 ? 'neue Anfrage' : 'neue Anfragen'}` : ''}">${ic('schild')}${n ? `<b>${n}</b>` : ''}</button>` : '', medal = `<button type="button" class="r medal" data-a="best" title="Bestenliste" aria-label="Bestenliste der Glühwürmchen">${ic('medaille')}</button>`;
+    setz($('#konto'), L.raum || L.oeffne ? '' : da() ? `${schild}${medal}<button type="button" class="chip" data-a="dcm" aria-expanded="${menue}" title="Dein Discord">${avatar(profil.bild)}<span>${esc(profil.name)}</span>${ic('ab')}</button>${menue ? `<div class="dcm pan"><button type="button" data-a="dcneu">${ic('neu')}Bild und Namen neu laden</button><button type="button" data-a="dcweg">${ic('x')}Verknüpfung lösen</button><button type="button" data-a="daten">${ic('user')}Was wird gespeichert?</button></div>` : ''}`
+      : `${schild}${medal}<div class="dcn"><button type="button" class="dck" data-a="dc" ${laeuft ? 'disabled' : ''}>${ic('user')}<span>${laeuft ? 'Moment …' : 'Discord verknüpfen'}</span></button><small>${wozu}</small></div>`);
   }
   function zeichnen() { w.malen(); if (fenster === 'rechte') liste(); if (fenster === 'freigabe') freigabeMalen(); }
 
@@ -113,7 +113,7 @@ export function Konto(w) {
   // ---------- Fenster: Was wird gespeichert?
   function daten() {
     menue = false; const z = (t, x) => `<div><b>${t}</b><p>${x}</p></div>`;
-    dialog(`<h1>Was wird gespeichert?</h1><div class="dat">${z('Ohne Discord', 'Der Name, den du eintippst, und dein Spielstand.')}${z('Mit Discord', 'Dazu dein Discord-Name, dein Bild und deine Discord-ID.')}${z('Bestenliste', 'Mit Discord stehen dein Name, dein Bild und deine Glühwürmchen auf der Startseite. Das kann jeder sehen, der sie öffnet.')}${z('Nicht gespeichert', 'Deine E-Mail-Adresse, deine Nachrichten, deine Server und deine Freunde.')}${z('Kamera und Mikrofon', 'Laufen direkt zwischen euch und werden nicht gespeichert.')}${z('Löschen', 'Die Verknüpfung löst du jederzeit selbst, oben rechts über deinen Namen.')}</div><a class="dlink" href="datenschutz.html" target="_blank" rel="noopener">Ganze Datenschutz-Seite</a><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`);
+    dialog(`<h1>Was wird gespeichert?</h1><div class="dat">${z('Ohne Discord', 'Der Name, den du eintippst, und dein Spielstand.')}${z('Mit Discord', 'Dazu dein Discord-Name, dein Bild und deine Discord-ID.')}${z('Bestenliste', 'Mit Discord stehen dein Name, dein Bild und deine Glühwürmchen in der Bestenliste. Die kann auf der Startseite jeder öffnen.')}${z('Nicht gespeichert', 'Deine E-Mail-Adresse, deine Nachrichten, deine Server und deine Freunde.')}${z('Kamera und Mikrofon', 'Laufen direkt zwischen euch und werden nicht gespeichert.')}${z('Löschen', 'Die Verknüpfung löst du jederzeit selbst, oben rechts über deinen Namen.')}</div><a class="dlink" href="datenschutz.html" target="_blank" rel="noopener">Ganze Datenschutz-Seite</a><div class="kn">${gross('zu', 'ok', 'Verstanden')}</div>`);
   }
   const K = {
     dc: starten, dcneu() { menue = false; return starten(); }, dcm() { menue = !menue; }, dcweg() { menue = false; dialog(`<h1>Verknüpfung lösen?</h1><p>Dein Name, dein Bild und deine Discord-ID werden hier gelöscht, auch deine Freigabe und deine Punkte in der Bestenliste. Du kannst danach ohne Discord weiterspielen.</p><div class="kn">${gross('dcwegja', 'x', 'Lösen', 'rot')}${gross('zu', 'zur', 'Abbrechen', 'leer')}</div>`); }, dcwegja: loesen,
