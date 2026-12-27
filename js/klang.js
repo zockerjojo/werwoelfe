@@ -1,5 +1,5 @@
 // Morgen- und Abendmusik sowie die Extra-Geräusche sind eigene Dateien (musik/, klang/). Alles andere entsteht direkt im Browser.
-import { effekt } from './effekte.js?v=34';
+import { effekt } from './effekte.js?v=35';
 const TON = 33; // hochzählen, wenn sich Dateien in klang/ oder stimme/ ändern, sonst hören alle noch die alten
 // Welche Stücke zu welcher Stimmung gehören. Jede Runde kommt ein anderes, alle im Raum hören dasselbe.
 const MUSIK = { tag: ['licht', 'markt', 'nebel', 'brunnen', 'aufbruch', 'hirte'], nacht: ['blutmond', 'schritte', 'spieluhr', 'rudel'] };
@@ -34,6 +34,7 @@ if (this.stumm || (this.ruhig && k !== 'swish')) return;
 if (!this.ctx() || !this.volG) return; this.fx(); if (!this.klein) { this.klein = this.A.createGain(); this.klein.gain.value = 0.3; this.klein.connect(this.gg); } const g = this.klein;
 if (k === 'swish') this.datei('uebergang', 0.7);
 if (k === 'flip') { this.hiss(g, 0.4, 0.35, 900, 0.7); [69, 76, 81].forEach((n, i) => setTimeout( () => this.tone(g, n, 0.12, 1.6, 'sine'), 500 + i * 90)); }
+if (k === 'fertig') [[79, 0], [84, 130], [91, 260]].forEach(([n, d]) => setTimeout(() => { this.tone(g, n, 0.75, 1.1, 'sine'); this.tone(g, n + 12, 0.2, 0.7, 'triangle'); }, d));
 if (k === 'tap') this.tone(g, 62, 0.12, 0.25, 'triangle');
 if (k === 'kick') { this.tone(g, 40, 0.5, 0.5, 'sine', 28, 26); this.hiss(g, 0.3, 0.4, 200, 0.6); }
 }

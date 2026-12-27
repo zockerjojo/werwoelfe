@@ -1,12 +1,12 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=34';
-import { Konto, gutesBild } from './konto.js?v=34';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=34';
-import { Netz } from './rtc.js?v=34';
-import { Klang } from './klang.js?v=34';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=34';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=34';
-import { SYMBOLE } from './symbole.js?v=34';
-import { qrBild } from './qr.js?v=34';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=35';
+import { Konto, gutesBild } from './konto.js?v=35';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=35';
+import { Netz } from './rtc.js?v=35';
+import { Klang } from './klang.js?v=35';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=35';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=35';
+import { SYMBOLE } from './symbole.js?v=35';
+import { qrBild } from './qr.js?v=35';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -36,7 +36,7 @@ const lager = { g: (k) => { try { return localStorage.getItem(k); } catch { retu
 for (const [k, f] of [['vol', 'vol'], ['volg', 'volG'], ['vols', 'volS']]) { const w = lager.g(k); if (w !== null && w !== '' && isFinite(w)) klang[f] = Math.min(1.5, Math.max(0, w / 100)); }
 let auth = null, ich = null, netz = null, sid = null, ab = [], uhrVersatz = 0;
 let R = leer(); // Daten des Raums
-const L = { fest: {}, raum: null, name: lager.g('name') || '', code: '', mic: true, cam: false, sel: [], menu: null, frage: null, phase: null, um: false, news: null, newsBis: 0, blinzel: false, zeig: false, warn: false, laedt: false, pins: (lager.g('pins') || '').split(',').filter(Boolean) };
+const L = { fer: null, schuss: 0, fest: {}, raum: null, name: lager.g('name') || '', code: '', mic: true, cam: false, sel: [], menu: null, frage: null, phase: null, um: false, news: null, newsBis: 0, blinzel: false, zeig: false, warn: false, laedt: false, pins: (lager.g('pins') || '').split(',').filter(Boolean) };
 const medien = { ton: null, bild: null, tonId: '', bildId: '' };
 function leer() { return { host: null, cfg: null, players: {}, pub: null, votes: {}, priv: {}, sec: null, act: {}, wchat: {} }; }
 
@@ -273,7 +273,7 @@ const H = {
     u.sec = { rollen: a.rollen, mitte: a.mitte, heil: R.cfg.heil ?? 1, gift: R.cfg.gift ?? 1, step: null }; u.act = null; u.votes = null; u.wchat = null;
     u.pub = { phase: 'karte', round: 0, spiel: Date.now(), ...bleibt() }; schreib(u); fb.set(stelle(`raeume/${L.raum}`), fb.serverTimestamp()).catch(() => {});
   },
-  nacht() { const u = { 'pub/phase': 'nacht', 'pub/leise': null, 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/seher': null, 'sec/ruf': null, 'sec/regie': null, 'sec/ja': null }; schlafAlle(u); schreib(u); },
+  nacht() { const u = { 'pub/phase': 'nacht', 'pub/leise': null, 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/mit': null, 'sec/seher': null, 'sec/ruf': null, 'sec/regie': null, 'sec/ja': null }; schlafAlle(u); schreib(u); },
   wolfEnde() { // true = kann weitergehen
     if (R.sec.step !== 'wolf' || R.sec.fertig?.wolf) return true; const st = {}; mitRolle('Werwolf').forEach((x) => { if (R.act[x]?.v && R.act[x].v !== '-') st[x] = R.act[x].v; }); const { top } = auszaehlen(st);
     if (top.length !== 1 && !L.warn && mitRolle('Werwolf').length) { L.warn = true; melde(top.length ? 'Die Wölfe sind sich nicht einig. Nochmal klicken: Zufall entscheidet.' : 'Die Wölfe haben noch kein Opfer. Nochmal klicken: Es gibt keins.'); return false; }
@@ -295,8 +295,10 @@ const H = {
   // Stirbt der Jäger nachts, schießt er zuerst. Solange kann der Sprecher noch niemanden zeigen.
   jaegerZielt: () => phase() === 'morgen' && Object.keys(auf()).find((x) => auf()[x] === 'jaeger'),
   ohneSchuss() { const x = H.jaegerZielt(); if (!x) return; const u = {}; schlaf(u, x); schreib(u); },
-  // Der Sprecher bestimmt, wer als Nächstes gezeigt wird. Erst dann gilt der Spieler für alle als tot.
-  zeigen(x) { const r = R.sec.tote?.[x], da = R.pub.news?.liste || []; if (phase() !== 'morgen' || (x && !r) || H.jaegerZielt()) return; const u = {}; if (x) { u[`sec/tote/${x}`] = null; u[`pub/dead/${x}`] = r; } u['pub/news'] = { id: Date.now(), kind: 'nacht', liste: x ? [...da, { u: x, r }] : null }; schreib(u); },
+  // Der Sprecher bestimmt, wer als Nächstes gezeigt wird. Erst dann gilt der Spieler für alle als tot. Wen der Jäger erschossen hat (sec/mit), erfährt auch der Sprecher erst, wenn er den Jäger zeigt.
+  zeigen(x) { const r = R.sec.tote?.[x], da = R.pub.news?.liste || []; if (phase() !== 'morgen' || (x && !r) || H.jaegerZielt()) return; const u = {}; if (x) { u[`sec/tote/${x}`] = null; u[`pub/dead/${x}`] = r; } const l = x ? [...da, { u: x, r }] : null, n = u['pub/news'] = { id: Date.now(), kind: 'nacht', liste: l };
+    const z = r === 'Jaeger' && R.sec.mit?.[R.sec.schuss] && !tot()[R.sec.schuss] && R.sec.schuss; if (z) { l.push({ u: z, r: R.sec.mit[z] }); u[`pub/dead/${z}`] = R.sec.mit[z]; n.schuss = { von: x, u: z }; Object.keys(R.sec.mit).forEach((q) => { if (q !== z && !tot()[q]) u[`sec/tote/${q}`] = R.sec.mit[q]; }); u['sec/mit'] = null; }
+    schreib(u); },
   tag() { if (R.sec.tote || R.pub.news?.offen) return; const u = {}, c = R.pub.cap; if (c && R.pub.news?.liste?.some((x) => x.u === c)) wecken(u, c, 'erbe', { da: true }); schreib({ ...u, 'pub/phase': 'tag', 'pub/tHalt': null, ...tagesZeit() }); },
   halt() { schreib(R.pub.tHalt ? uhrWeiter() : { 'pub/tHalt': jetzt() }); },
   zeit(e) { schreib({ 'pub/tEnd': Math.max(R.pub.tHalt || jetzt(), R.pub.tEnd || 0) + (+e.v || 1) * 60000 }); },
@@ -332,7 +334,7 @@ function botsSpielen() {
   for (const [x, t] of Object.entries(auf())) {
     if (!istBot(x)) continue; const k = `${R.pub.round}${t}${x}`; const andere = leb.filter((q) => q !== x); const m = (o) => { u[`act/${x}`] = { task: t, ...o }; };
     if (t === 'wolf') { if (R.sec.fertig?.wolf) continue; const w = mitRolle('Werwolf'), echt = w.find((q) => !istBot(q)); const ziele = leb.filter((q) => R.sec.rollen[q] !== 'Werwolf'); if (!echt) L.botZiel = L.botZiel?.r === R.pub.round && ziele.includes(L.botZiel.u) ? L.botZiel : { r: R.pub.round, u: zufall(ziele) }; const v = echt ? R.act[echt]?.v : L.botZiel.u; if (v && R.act[x]?.v !== v && reif(k, 2500)) m({ v, ok: true }); continue; }
-    if ((p === 'nacht' && R.sec.fertig?.[t]) || t === 'maedchen' || t === 'frei' || R.act[x] || !reif(k, 3000)) continue;
+    if ((p === 'nacht' && R.sec.fertig?.[t]) || t === 'maedchen' || t === 'frei' || R.act[x] || (t === 'erbe' && Date.now() < L.newsBis) || !reif(k, 3000)) continue;
     if (t === 'dieb') m({ ok: true, pick: (R.sec.mitte || []).every((q) => q === 'Werwolf') ? 0 : zufall([-1, 0, 1]) }); if (t === 'liebe') m({ ok: true }); if (t === 'amor') { const a = zufall(leb); m({ love: [a, zufall(leb.filter((q) => q !== a))] }); }
     if (t === 'seherin') m({ look: zufall(andere) }); if (t === 'hexe') m({ n: Date.now(), ok: true, heil: Math.random() < 0.3, gift: null }); if (t === 'jaeger' || t === 'erbe') m({ u: zufall(andere.filter((q) => !R.sec.tote?.[q])) || null }); if (t === 'stich') m({ u: zufall(Object.values(L.stichAus || {}).filter((q) => leb.includes(q))) || zufall(andere) });
   }
@@ -353,8 +355,8 @@ function handeln() {
       else if (t === 'hexe') { if (!a.n || a.n === R.sec.hexn) continue; const hv = (+R.sec.heil || 0) + (R.sec.gerettet ? 1 : 0), gv = (+R.sec.gift || 0) + (R.sec.giftAn ? 1 : 0), h = !!(a.heil && hv && R.sec.opfer), g = a.gift && gv && leb.includes(a.gift) ? a.gift : null, d = `priv/${x}/data/`;
         u['sec/hexn'] = a.n; u['sec/gerettet'] = h || null; u['sec/heil'] = hv - (h ? 1 : 0); u['sec/giftAn'] = g; u['sec/gift'] = gv - (g ? 1 : 0); u['sec/fertig/hexe'] = a.ok ? true : null; u[d + 'h'] = h || null; u[d + 'g'] = g; u[d + 'heil'] = u['sec/heil']; u[d + 'gift'] = u['sec/gift']; u[d + 'fertig'] = a.ok ? true : null; }
       else if (t === 'maedchen') { u[`act/${x}`] = null; if (Math.random() < (a.weiter ? 0.1 : 0.2)) mitRolle('Werwolf').forEach((w) => { if (auf()[w] === 'wolf') u[`priv/${w}/data/merk`] = Date.now(); }); }
-      else if (t === 'jaeger' && phase() === 'morgen') { schlaf(u, x); const schon = R.sec.tote || {}; if (a.u && leb.includes(a.u) && !schon[a.u]) { mitLiebe([a.u], R.sec.love, { ...tot(), ...schon }).filter((q) => R.sec.rollen[q]).forEach((q) => { u[`sec/tote/${q}`] = R.sec.rollen[q]; }); u['sec/schuss'] = a.u; } }
-      else if (t === 'jaeger') { schlaf(u, x); if (a.u && leb.includes(a.u)) { const l = H.toeten(u, [a.u]); H.neuig(u, 'jaeger', l); } const c = R.pub.cap; if (c && tot()[c]) wecken(u, c, 'erbe', { da: true }); }
+      else if (t === 'jaeger' && phase() === 'morgen') { schlaf(u, x); const schon = R.sec.tote || {}; if (a.u && leb.includes(a.u) && !schon[a.u]) { mitLiebe([a.u], R.sec.love, { ...tot(), ...schon }).filter((q) => R.sec.rollen[q]).forEach((q) => { u[`sec/mit/${q}`] = R.sec.rollen[q]; }); u['sec/schuss'] = a.u; } }
+      else if (t === 'jaeger') { schlaf(u, x); if (a.u && leb.includes(a.u)) { const l = H.toeten(u, [a.u]); H.neuig(u, 'jaeger', l); u['pub/news'].schuss = { von: x, u: a.u }; } const c = R.pub.cap; if (c && tot()[c]) wecken(u, c, 'erbe', { da: true }); }
       else if (t === 'erbe') { if (!leb.includes(a.u)) continue; H.hauptmann(u, a.u); schlaf(u, x); }
       else if (t === 'stich' && a.k) { u['pub/gewaehlt'] = R.pub.round; schlaf(u, x); if (auto()) sprich(20); else melde('Der Hauptmann enthält sich. Niemand stirbt.'); }
       else if (t === 'stich') { if (!leb.includes(a.u)) continue; u['pub/gewaehlt'] = R.pub.round; schlaf(u, x); H.neuig(u, 'tag', H.toeten(u, [a.u])); }
@@ -398,14 +400,14 @@ const REGIE = {
   morgen(t) {
     if (H.jaegerZielt()) { if (!G.j) { G.j = t; schreib({ 'pub/frist': jetzt() + 45000 }); } if (t - G.j > 45000) H.ohneSchuss(); return; }
     const tote = Object.keys(R.sec.tote || {}); if (!G.s && !R.pub.news?.liste && !zuletzt(8, 9)) { G.s = 1; const d = sprich(tote.length ? 8 : 9); if (tote.length) { atmo('tote', d); if (G.plan) G.frei += 1800; } return; }
-    if (tote.length) { H.zeigen(tote.includes(R.sec.opfer) ? R.sec.opfer : tote.includes(R.sec.giftAn) ? R.sec.giftAn : tote[0]); G.frei = t + 6500; return; }
+    if (tote.length) { const x = tote.includes(R.sec.opfer) ? R.sec.opfer : tote.includes(R.sec.giftAn) ? R.sec.giftAn : tote[0], s = R.sec.schuss && R.sec.tote[x] === 'Jaeger'; H.zeigen(x); G.frei = t + (s ? SCHUSS.ende + 2000 : 6500); return; }
     if (R.pub.news?.offen) { H.zeigen(''); G.frei = t + 3500; return; } H.tag();
   },
   tag(t) {
     const au = Object.entries(auf()), g = R.sec.regie || {};
-    if (au.length) { const [x, a] = au[0]; if (G.a !== x + a) { G.a = x + a; G.at = t; schreib({ 'pub/frist': jetzt() + 60000 }); G.frei = t + (a === 'stich' ? 0 : 5500); G.sag = { jaeger: 17, erbe: 18, stich: 19 }[a]; return; } if (G.sag) { sprich(G.sag); G.sag = 0; return; }
+    if (au.length) { const [x, a] = au[0]; if (G.a !== x + a) { G.a = x + a; G.at = t; schreib({ 'pub/frist': jetzt() + 60000 }); G.frei = t + (a === 'stich' ? 0 : R.pub.news?.schuss ? SCHUSS.ende + 1000 : 5500); G.sag = { jaeger: 17, erbe: 18, stich: 19 }[a]; return; } if (G.sag) { sprich(G.sag); G.sag = 0; return; }
       if (t - G.at > 60000 || (!online(x) && t - G.at > 12000)) { const u = {}; schlaf(u, x); if (a === 'stich') u['pub/gewaehlt'] = R.pub.round; if (a === 'erbe') { const n = zufall(lebend()); if (n) H.hauptmann(u, n); else u['pub/cap'] = null; } if (a === 'jaeger' && R.pub.cap && tot()[R.pub.cap]) wecken(u, R.pub.cap, 'erbe', { da: true }); schreib(u); } return; }
-    if (G.a) { G.a = ''; G.frei = t + 6500; return; }
+    if (G.a) { G.a = ''; G.frei = t + (R.pub.news?.schuss ? SCHUSS.ende + 2000 : 6500); return; }
     const sg = stand(); if (sg) { if (!G.sg) { G.sg = 1; G.frei = t + 1500; return; } H.ende(sg); return; }
     const v = R.pub.vote; if (v?.open) {
       G.vb ||= t + 60000; const l = lebend().filter(online); if (l.every((u) => R.votes[u])) G.av ||= t; else G.av = 0;
@@ -427,7 +429,7 @@ const wahlZeit = () => (R.cfg?.min === 1 ? 30000 : 60000), wahlEnde = () => Math
 let tagFrei = 0; // Beim automatischen Sprecher erledigt das die Regie oben
 function tagesUhr() {
   if (!L.raum || !leitet() || auto() || !R.pub?.tEnd || R.pub.tHalt || !R.sec || dran || !L.da || phase() !== 'tag') return; const t = Date.now(), v = R.pub.vote, m = R.cfg.min ?? 5;
-  if (Object.keys(auf()).length) { tagFrei = t + 6500; return; } // Jäger, Nachfolger oder Stichwahl laufen noch
+  if (Object.keys(auf()).length) { tagFrei = t + SCHUSS.ende + 2000; return; } // Jäger, Nachfolger oder Stichwahl laufen noch
   if (v?.open) { if (!zuSpaet()) return; tagFrei = t + 6500; H.zaehlen(); if (v.kind === 'cap') schreib({ 'pub/tEnd': jetzt() + (m || 5) * 60000 }); return; }
   if (t < tagFrei || stand()) return;
   if (!R.sec.regie?.tag) { if (jetzt() > R.pub.tEnd - wahlZeit()) { H.wahl('tag', wahlEnde()); melde('Die Abstimmung ist offen. Bei 0:00 zählen die Stimmen und es wird Nacht.'); } } else if (zuSpaet()) H.nacht();
@@ -470,10 +472,22 @@ function vorladen() {
   if (!L.raum || !R.pub || navigator.connection?.saveData) return; const p = phase(), r = R.pub.round || 0;
   klang.vorladen({ karte: 'nacht', nacht: 'tag', tag: 'nacht' }[p], `${L.raum}${R.pub.spiel || ''}`, p === 'nacht' ? r : r + 1, !auto() ? [] : p === 'lobby' ? ['1-1'] : AUFNAHMEN);
 }
+// Der Schuss des Jägers läuft bei allen gleich ab (Zeiten in ms, die Bewegungen dazu stehen in stil.css): Im Ton fällt der Schuss nach 0,8 Sekunden, im Bild nach 3,1.
+const SCHUSS = { ton: 2300, ende: 6500 };
+// Wach und fertig mit der Aktion? null = hat nichts zu bestätigen
+function istFertig(u) { const t = auf()[u], f = R.sec?.fertig || {}; return !t || ['frei', 'maedchen'].includes(t) ? null : !!(f[t] || (t === 'liebe' && R.sec.ja?.[u]) || (t === 'wolf' && R.act[u]?.ok)); }
+const FERTIG = { dieb: 'Dieb ist fertig', amor: 'Amor ist fertig', liebe: 'Verliebte sind fertig', seherin: 'Seherin ist fertig', wolf: 'Werwölfe sind fertig', hexe: 'Hexe ist fertig' };
+const fertigWach = () => Object.values(auf()).find((t) => R.sec?.fertig?.[t] && FERTIG[t]);
+// Ein Ton nur für den Sprecher, sobald jemand fertig ist. Am selben Tisch bleibt er aus, dort würden ihn alle hören.
+function fertigTon() {
+  if (!bin() || phase() !== 'nacht' || !R.sec) { L.fer = null; return; } const f = Object.keys(R.sec.fertig || {}), wach = Object.values(auf()), neu = L.fer && f.some((t) => !L.fer.includes(t) && wach.includes(t)); L.fer = f;
+  if (neu && !einton()) { klang.sfx('fertig'); try { navigator.vibrate?.([70, 60, 70]); } catch { /* egal */ } }
+}
 function wechsel() {
   const p = phase(), neuDa = L.phase === null; geraeusche(neuDa); const k = `${R.pub?.spiel}/${R.pub?.round}/${p}/${auto()}`; if (L.vor !== k) { L.vor = k; clearTimeout(vorladen.t); vorladen.t = setTimeout(vorladen, ['lobby', 'karte'].includes(p) ? 300 : 6000); } if (L.phase !== p && R.pub) { lager.s('raum', `${L.raum}/${Date.now()}`); L.sel = []; L.menu = null; L.einst = false; L.warn = false; if (neuDa) { L.phase = p; L.um = false; } else if (L.ziel !== p) { L.ziel = p; klang.sfx('swish'); const auto = { morgen: 'morgen2', nacht: 'nacht1' }[p]; if (auto) setTimeout(() => spielen(auto), 500); const weiter = () => { if (!L.raum || !L.ziel) return; L.phase = L.ziel; L.ziel = null; L.um = false; malen(); stimmung(); }; kartenregen(weiter); } }
   const t = R.priv.task || null; if (t !== letzteAufgabe) { letzteAufgabe = t; L.sel = []; L.gift = false; L.heil = false; L.blinzel = false; L.klick = false; L.wfest = L.wnix = false; if (t === 'hexe') { const d = R.priv.data || {}; L.heil = !!d.h; L.gift = !!d.g; if (d.g) L.sel = [d.g]; } }
-  const n = R.pub?.news; if (n && L.news !== n.id) { L.news = n.id; L.newsBis = Date.now() + (n.kind === 'cap' ? 4200 : 6000); setTimeout(malen, 6100); if (n.liste) klang.sfx('flip'); const neuTot = n.kind === 'nacht' ? (n.liste || []).slice(-1) : n.liste || []; if (!neuDa && n.kind !== 'cap' && neuTot.some((x) => x.r === 'Jaeger')) setTimeout(() => spielen('k:schuss'), 1000); }
+  const n = R.pub?.news; if (n && L.news !== n.id) { L.news = n.id; const d = n.schuss ? SCHUSS.ende + (n.kind === 'nacht' ? 0 : 1500) : n.kind === 'cap' ? 4200 : 6000; L.newsBis = Date.now() + d; setTimeout(malen, Math.max(d, 6000) + 100); if (n.liste) klang.sfx('flip'); if (n.schuss && !neuDa) { L.schuss = n.id; setTimeout(() => { if (R.pub?.news?.id === n.id) spielen('k:schuss'); }, SCHUSS.ton); } }
+  fertigTon();
   const seen = R.priv.data?.seen?.u; if (seen && L.seen !== seen) klang.sfx('flip'); L.seen = seen; stimmung();
 }
 function stimmung() { if (!klang.an || !klang.A) return; const p = L.phase || 'lobby', n = R.pub?.news, frisch = n && n.kind !== 'cap' && Date.now() < L.newsBis; klang.play(!L.raum || p === 'lobby' ? 'lobby' : p === 'karte' ? 'karte' : p === 'nacht' ? ((einton() && auto() ? R.pub?.ansage?.n === 5 : ['wolf', 'maedchen'].includes(R.priv.task) || (bin() && R.sec?.step === 'wolf')) ? 'wolf' : 'nacht') : p === 'morgen' ? (n?.liste ? 'tod' : 'tag') : frisch ? 'tod' : 'tag', `${L.raum || ''}${R.pub?.spiel || ''}`, R.pub?.round || 1); }
@@ -566,12 +580,12 @@ function kachelnMalen() {
     const eigen = u === ich && p !== 'lobby'; const rand = d ? '#8d8d99' : host ? '#ffb7a0' : (eigen || bin() || R.pub.alle || (wach() && t === 'wolf')) && r ? ROLLEN[r].f : '#5a3a9a'; k.el.style.setProperty('--rand', rand); k.el.style.setProperty('--sf', t === 'amor' ? '#ff86bf' : t === 'hexe' ? '#c56bf0' : '#ffe08a');
     // Tot ohne Kamera: echte Rolle. Lebend ohne Kamera: immer die Rückseite. Nur der Sprecher sieht die Rolle.
     const front = host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || 'back'; setz(k.kb, bild(front)); if (seen) setz(k.hin, bild(R.priv.data.seen.r));
-    const c = k.el.classList; const an = (x2, w) => c.toggle(x2, !!w); an('bild', cam); an('ich', u === ich); an('tot', d); an('sel', sel && !seen); an('um', seen); an('gross', seen); an('wahl', waehlbar(u)); an('weg', q.on === false); an('ruht', bin() && p === 'nacht' && !d && !auf()[u]);
+    const c = k.el.classList; const an = (x2, w) => c.toggle(x2, !!w); an('bild', cam); an('ich', u === ich); an('tot', d); an('sel', sel && !seen); an('um', seen); an('gross', seen); an('wahl', waehlbar(u)); an('weg', q.on === false); an('ruht', bin() && p === 'nacht' && !d && !auf()[u]); an('erledigt', bin() && p === 'nacht' && !d && istFertig(u));
     k.f.setAttribute('aria-label', nam(u) + (d ? ', tot' : waehlbar(u) ? ' auswählen' : '')); k.f.disabled = false;
     let z = ''; const zeigR = d || R.pub.alle?.[u] || (bin() && p !== 'lobby') || (wach() && t === 'wolf' && r) || eigen;
     if (zeigR && r) z += `<span class="ab or" style="background:${d ? '#a5a5b0' : ROLLEN[r].f}" title="${ROLLEN[r].n}">${ic(r)}</span>`; if (host) z += `<span class="ab or" style="background:var(--acc)" title="Sprecher">${ic('horn')}</span>`;
     if (testet() && !host) z += L.fest[u] ? `<span class="ab or" style="background:${ROLLEN[L.fest[u]].f}" title="Bekommt: ${ROLLEN[L.fest[u]].n}">${ic(L.fest[u])}</span>` : `<span class="ab or" style="background:var(--cr)" title="Zufällige Rolle">${ic('dice')}</span>`;
-    if (d) z += `<span class="ab ol" style="background:#c9c9d2;color:#62626e" title="Tot">${ic('skull')}</span>`; else if (bin() && p === 'nacht' && !auf()[u]) z += `<span class="ab ol" style="background:#3a2a78;color:var(--cr)" title="Schläft">${ic('eyex')}</span>`; else if (bin() && p === 'nacht' && auf()[u] === 'hexe' && R.sec.fertig?.hexe) z += `<span class="ab ol" style="background:#8df0b0" title="Hat ihre Aktion beendet">${ic('ok')}</span>`; else if (q.on === false) z += `<span class="ab ol" style="background:#ff8f84" title="Verbindung weg">${ic('wifi')}</span>`;
+    if (d) z += `<span class="ab ol" style="background:#c9c9d2;color:#62626e" title="Tot">${ic('skull')}</span>`; else if (bin() && p === 'nacht' && !auf()[u]) z += `<span class="ab ol" style="background:#3a2a78;color:var(--cr)" title="Schläft">${ic('eyex')}</span>`; else if (bin() && p === 'nacht' && istFertig(u) !== null) z += istFertig(u) ? `<span class="erl">${ic('ok')}Fertig</span>` : `<span class="ab ol" style="background:#ffe08a" title="Ist noch dran">${ic('time')}</span>`; else if (q.on === false) z += `<span class="ab ol" style="background:#ff8f84" title="Verbindung weg">${ic('wifi')}</span>`;
     if (p === 'karte' && bin() && !host) z += `<span class="ab ol" style="background:${gesehen(u) ? '#8df0b0' : '#ff8f84'}" title="${gesehen(u) ? 'Hat die Karte angesehen' : 'Hat die Karte noch nicht angesehen'}">${ic(gesehen(u) ? 'ok' : 'time')}</span>`;
     if (bin() && R.sec && (p === 'nacht' || p === 'morgen')) { const e = []; if (R.sec.seher === u) e.push(['#b39bff', 'Seherin', 'Von der Seherin angesehen']); if (R.sec.opfer === u) e.push(['#ff6a5c', 'paw', 'Opfer der Werwölfe']); if (R.sec.gerettet && R.sec.opfer === u) e.push(['#46d18b', 'Hexe', 'Von der Hexe geheilt']); if (R.sec.giftAn === u) e.push(['#c56bf0', 'skull', 'Von der Hexe vergiftet']); if (e.length) z += `<span class="abr">${e.map(([f, i, t2]) => `<span class="ab" style="background:${f}${i === 'skull' ? ';color:#fff' : ''}" title="${t2}">${ic(i)}</span>`).join('')}</span>`; }
     if (R.pub.cap === u) z += `<span class="ab om" style="background:#ffd24a" title="Hauptmann">${ic('Hauptmann')}</span>`;
@@ -632,7 +646,7 @@ function leisteHtml() {
   if (p === 'nacht') {
     if (bin()) { const st = SCHRITTE.filter((s) => !s.nur1 || R.pub.round === 1).filter((s) => (R.cfg.rollen[s.r] || s.r === 'Werwolf')), X = R.sec || {}, st2 = [];
       if (X.love) st2.push(['#ff86bf', 'liebe', 'Verliebt', X.love.map(nam).join(' + ')]); if (X.seher) st2.push(['#b39bff', 'Seherin', 'Von der Seherin angesehen', `${nam(X.seher)}: ${ROLLEN[X.rollen[X.seher]]?.n || ''}`]); if (X.opfer) st2.push(['#ff6a5c', 'paw', 'Opfer', nam(X.opfer)]); if (X.gerettet) st2.push(['#46d18b', 'Hexe', 'Geheilt', nam(X.opfer)]); if (X.giftAn) st2.push(['#c56bf0', 'skull', 'Vergiftet', nam(X.giftAn)]); if (X.fertig?.hexe && !X.gerettet && !X.giftAn) st2.push(['#46d18b', 'Hexe', 'Hexe', 'nichts benutzt']);
-      return leiste(`${kopf('moon', `Nacht ${R.pub.round}`)}<div class="schr">${st.map((s) => { const li = s.id === 'liebe', n = li ? 'Verliebte' : ROLLEN[s.r].n, da = R.sec && leuteFuer(s.id).length; return `<button type="button" data-a="schritt" data-v="${s.id}" style="--f:${li ? '#ff5d8f' : ROLLEN[s.r].f}" class="${R.sec?.step === s.id ? 'an' : ''} ${R.sec?.fertig?.[s.id] ? 'fertig' : ''} ${da ? '' : 'weg'}" title="${n}${da ? '' : li ? ' (Amor hat noch niemanden gewählt)' : ' (nicht mehr dabei)'}" aria-label="${n} wecken">${ic(li ? 'liebe' : s.r)}</button>`; }).join('')}</div><div class="stand">${st2.map(([f, i, t2, n2]) => `<span style="--f:${f}" title="${t2}"${i === 'skull' ? ' class="gi"' : ''}>${ic(i)}${i === 'liebe' || i === 'paw' || i === 'Seherin' ? '' : `<b>${t2}:</b> `}${esc(n2)}</span>`).join('')}</div>${mikaus() ? '' : gross('leise', 'fluester', R.pub.leise ? 'Nur Wache hören dich' : 'Flüstern', R.pub.leise ? 'gruen' : 'leer', `aria-pressed="${!!R.pub.leise}" title="${R.pub.leise ? 'Wieder für alle sprechen' : 'Nur wer wach ist, hört dich'}"`)}${Object.keys(auf()).length ? gross('schlafen', 'eyex', 'Schlafen') + gross('morgen', 'sun', 'Morgen', 'leer') : gross('morgen', 'sun', 'Morgen')}`); }
+      const fw = fertigWach(); return leiste(`${fw ? `<div class="kopf erl2" role="status">${ic('ok')}<h1>${FERTIG[fw]}</h1></div>` : kopf('moon', `Nacht ${R.pub.round}`)}<div class="schr">${st.map((s) => { const li = s.id === 'liebe', n = li ? 'Verliebte' : ROLLEN[s.r].n, da = R.sec && leuteFuer(s.id).length; return `<button type="button" data-a="schritt" data-v="${s.id}" style="--f:${li ? '#ff5d8f' : ROLLEN[s.r].f}" class="${R.sec?.step === s.id ? 'an' : ''} ${R.sec?.fertig?.[s.id] ? 'fertig' : ''} ${da ? '' : 'weg'}" title="${n}${da ? '' : li ? ' (Amor hat noch niemanden gewählt)' : ' (nicht mehr dabei)'}${R.sec?.fertig?.[s.id] ? ' (fertig)' : ''}" aria-label="${n} wecken${R.sec?.fertig?.[s.id] ? ', fertig' : ''}">${ic(li ? 'liebe' : s.r)}${R.sec?.fertig?.[s.id] ? `<i>${ic('ok')}</i>` : ''}</button>`; }).join('')}</div><div class="stand">${st2.map(([f, i, t2, n2]) => `<span style="--f:${f}" title="${t2}"${i === 'skull' ? ' class="gi"' : ''}>${ic(i)}${i === 'liebe' || i === 'paw' || i === 'Seherin' ? '' : `<b>${t2}:</b> `}${esc(n2)}</span>`).join('')}</div>${mikaus() ? '' : gross('leise', 'fluester', R.pub.leise ? 'Nur Wache hören dich' : 'Flüstern', R.pub.leise ? 'gruen' : 'leer', `aria-pressed="${!!R.pub.leise}" title="${R.pub.leise ? 'Wieder für alle sprechen' : 'Nur wer wach ist, hört dich'}"`)}${Object.keys(auf()).length ? gross('schlafen', 'eyex', 'Schlafen', fw ? 'jetzt' : '') + gross('morgen', 'sun', 'Morgen', 'leer') : gross('morgen', 'sun', 'Morgen')}`); }
     if (totNacht()) return ''; if (tt) return leiste(`${kopf('skull', 'Du bist tot')}<p class="txt">Nur andere Tote hören dich.</p>`);
     if (t === 'liebe') return leiste(`${kopf('liebe', 'Verliebt')}<p class="txt">Du bist verliebt in ${esc(nam(R.priv.love))}. Stirbt einer von euch, stirbt der andere auch.</p>${d.fertig ? `<div class="g beendet" role="status">${ic('ok')}<span>Gleich schlaft ihr wieder</span></div>` : gross('tu', 'ok', 'Verstanden')}`);
     if (d.fertig && t && t !== 'hexe') { const wer = { seherin: 'Seherin', amor: 'Amor', wolf: 'Werwolf', dieb: 'Dieb' }[t]; return leiste(`${kopf(wer, t === 'wolf' ? 'Werwölfe' : ROLLEN[wer].n)}<p class="txt">${d.seen ? `${esc(nam(d.seen.u))} ist ${{ Kein: 'kein Werwolf', Werwolf: 'ein Werwolf' }[d.seen.r] || ROLLEN[d.seen.r].n}.` : t === 'amor' && R.priv.paar ? `${esc(nam(R.priv.paar[0]))} und ${esc(nam(R.priv.paar[1]))} sind jetzt verliebt.` : t === 'wolf' && s0 ? `Opfer: ${esc(nam(s0))}.` : t === 'dieb' ? `Du bist jetzt ${ROLLEN[R.priv.role].n}.` : 'Fertig.'} Der Sprecher schickt dich gleich schlafen.</p>`); }
@@ -682,12 +696,21 @@ const riesig = (n) => `<div style="color:var(--acc)">${ic(n).replace('"ic"', '"i
 function morgenHtml(n) {
   const t = Object.entries((bin() && R.sec?.tote) || {}); if (!bin()) return n?.offen ? `<div class="news">${riesig('sun')}<h1>Das Dorf erwacht</h1><p class="gr">Der Sprecher verkündet gleich, was passiert ist.</p></div>` : newsHtml(n, '');
   const j = H.jaegerZielt(); if (j) return `<div class="news">${riesig('Jaeger')}<h1>Der Jäger zielt</h1><p class="gr">${esc(nam(j))} ist gestorben und wählt, wen er mitnimmt. Das siehst nur du.</p>${gross('ohneschuss', 'x', 'Ohne Schuss weiter', 'leer')}</div>`;
+  if (n?.schuss && L.schuss === n.id && t.length && Date.now() < L.newsBis) return newsHtml(n, '');
   if (n?.offen && !t.length) return `<div class="news"><h1>Niemand ist gestorben</h1><p class="gr">Das siehst bisher nur du.</p>${gross('zeigen', 'sun', 'Allen zeigen', '', 'data-u=""')}</div>`;
-  if (!t.length) return newsHtml(n, gross('tag', 'sun', 'Tag beginnt'));
-  const warum = (x) => R.sec.schuss === x ? ['Jaeger', 'Vom Jäger erschossen'] : R.sec.giftAn === x ? ['skull', 'Vergiftet'] : R.sec.opfer === x && !R.sec.gerettet ? ['paw', 'Von Werwölfen getötet'] : ['liebe', 'Aus Liebe gestorben'], da = n?.liste || [];
-  return `<div class="news"><h1>${da.length ? 'Wen zeigst du als Nächstes?' : t.length > 1 ? 'Wen zeigst du zuerst?' : 'Diesen Toten zeigen?'}</h1><div class="reihe">${t.map(([x, r]) => `<button type="button" class="nk farbe wahl" data-a="zeigen" data-u="${x}" title="${esc(nam(x))} allen zeigen"><div class="q"><div class="seite" style="border-color:${ROLLEN[r].f}">${bild(r)}</div></div><h2>${esc(nam(x))}</h2><p class="gr">${ic(warum(x)[0])}${warum(x)[1]}</p></button>`).join('')}</div><p class="gr">${da.length ? `Schon gezeigt: ${da.map((x) => esc(nam(x.u))).join(', ')}` : 'Karte antippen, dann sehen es alle.'}</p></div>`;
+  if (!t.length) return newsHtml(n, gross('tag', 'sun', 'Tag beginnt', n?.schuss ? 'spaet' : ''));
+  const warum = (x) => R.sec.giftAn === x ? ['skull', 'Vergiftet'] : R.sec.opfer === x && !R.sec.gerettet ? ['paw', 'Von Werwölfen getötet'] : ['liebe', 'Aus Liebe gestorben'], da = n?.liste || [];
+  return `<div class="news"><h1>${da.length ? 'Wen zeigst du als Nächstes?' : t.length > 1 ? 'Wen zeigst du zuerst?' : 'Diesen Toten zeigen?'}</h1><div class="reihe">${t.map(([x, r]) => `<button type="button" class="nk farbe wahl" data-a="zeigen" data-u="${x}" title="${esc(nam(x))} allen zeigen"><div class="q"><div class="seite" style="border-color:${ROLLEN[r].f}">${bild(r)}</div></div><h2>${esc(nam(x))}</h2><p class="gr">${ic(warum(x)[0])}${warum(x)[1]}</p>${r === 'Jaeger' && R.sec.schuss ? `<p class="gr">${ic('Jaeger')}Schießt danach</p>` : ''}</button>`).join('')}</div><p class="gr">${da.length ? `Schon gezeigt: ${da.map((x) => esc(nam(x.u))).join(', ')}` : 'Karte antippen, dann sehen es alle.'}</p></div>`;
 }
-function newsHtml(n, k) { const l = n?.liste || []; const cap = n?.kind === 'cap'; return `<div class="news">${l.length ? `<h1>${cap ? 'Neuer Hauptmann' : n.kind === 'nacht' ? 'In der Nacht gestorben' : n.kind === 'jaeger' ? 'Der Jäger hat geschossen' : 'Das Dorf hat entschieden'}</h1><div class="reihe">${l.map((x, i) => `<div class="nk ${cap ? 'farbe' : ''} ${n.kind === 'nacht' && i < l.length - 1 ? 'alt' : ''}"><div class="q"><div class="dreh"><div class="seite">${bild('back')}</div><div class="seite hin">${bild(x.r)}</div></div></div><h2>${esc(nam(x.u))}</h2><p style="font-size:1.4rem;font-weight:700">${ROLLEN[x.r].n}</p></div>`).join('')}</div>` : `${riesig('sun')}<h1>Niemand ist gestorben</h1>`}${k}</div>`; }
+// Der Jäger zückt sein Gewehr und erschießt die gewählte Karte. Wer erst später dazukommt, sieht nur das Ergebnis.
+const GEWEHR = '<svg class="flinte" viewBox="0 0 240 70" aria-hidden="true"><g stroke="#1b1036" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 40Q4 34 10 31L62 22L92 22L92 36L70 38Q60 40 54 46L22 62Q12 64 10 54Z" fill="#8a4a24"/><path d="M12 38L58 29" stroke="#c07a44" fill="none"/><path d="M88 20H232V28H88Z" fill="#aab4c8"/><path d="M96 28H176Q180 28 178 33L174 37H96Z" fill="#a45c2e"/><path d="M80 17H118V31H80Z" fill="#6d7894"/><path d="M84 17L78 7L88 8L93 17Z" fill="#aab4c8"/><path d="M84 36Q84 48 96 47Q104 46 102 36" fill="none"/><path d="M92 36L95 42" fill="none"/><path d="M222 20V14H228V20" fill="#6d7894"/></g></svg>';
+const LOCH = '<svg class="loch" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 50L22 20L30 12M50 50L84 28M50 50L90 66L97 60M50 50L58 92M50 50L30 82L20 84M50 50L6 52M50 50L56 8" fill="none" stroke="#1b1036" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 36L55 42L63 40L61 48L67 54L59 57L57 65L50 60L42 64L42 56L34 52L41 47L39 39L46 42Z" fill="#fbf3d6" stroke="#1b1036" stroke-width="2"/><circle cx="50.5" cy="50" r="7" fill="#1b1036"/></svg>';
+const nkarte = (u, r, kl, dazu = '') => `<div class="nk ${kl}"><div class="q"><div class="dreh"><div class="seite">${bild('back')}</div><div class="seite hin">${bild(r)}</div></div>${dazu}</div><h2>${esc(nam(u))}</h2><p class="rnam">${ROLLEN[r].n}</p></div>`;
+function schussHtml(n, k) {
+  const { von, u } = n.schuss, l = n.liste || [], nachts = n.kind === 'nacht', r = l.find((x) => x.u === u)?.r; if (!r) return ''; const rest = l.filter((x) => x.u !== u && x.u !== von);
+  return `<div class="news knall ${L.schuss === n.id ? '' : 'steht2'}"><h1>${nachts ? 'In der Nacht gestorben' : 'Der Jäger schießt'}</h1><div class="reihe"><div class="duell">${nkarte(von, 'Jaeger', 'jag')}${nkarte(u, r, 'opf2', LOCH)}${GEWEHR}<i class="blitz"></i><i class="rauch"></i><i class="rauch r2"></i></div>${nachts ? '' : rest.map((x) => nkarte(x.u, x.r, 'nach')).join('')}</div>${nachts && rest.length ? `<p class="gr">Schon gezeigt: ${rest.map((x) => esc(nam(x.u))).join(', ')}</p>` : ''}${k}</div>`;
+}
+function newsHtml(n, k) { if (n?.schuss) return schussHtml(n, k); const l = n?.liste || []; const cap = n?.kind === 'cap'; return `<div class="news">${l.length ? `<h1>${cap ? 'Neuer Hauptmann' : n.kind === 'nacht' ? 'In der Nacht gestorben' : 'Das Dorf hat entschieden'}</h1><div class="reihe">${l.map((x, i) => `<div class="nk ${cap ? 'farbe' : ''} ${n.kind === 'nacht' && i < l.length - 1 ? 'alt' : ''}"><div class="q"><div class="dreh"><div class="seite">${bild('back')}</div><div class="seite hin">${bild(x.r)}</div></div></div><h2>${esc(nam(x.u))}</h2><p style="font-size:1.4rem;font-weight:700">${ROLLEN[x.r].n}</p></div>`).join('')}</div>` : `${riesig('sun')}<h1>Niemand ist gestorben</h1>`}${k}</div>`; }
 function lobbyHtml() {
   const c = R.cfg, sp = spieler().filter(online).length, kl = kartenListe(c, sp), h = leitet(), dis = h ? '' : 'disabled';
   const rl = ['Seherin', 'Hexe', 'Jaeger', 'Amor', 'Maedchen', 'Dieb', 'Hauptmann'];
