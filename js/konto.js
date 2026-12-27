@@ -1,7 +1,7 @@
 // Discord verknüpfen (freiwillig), Rechte verteilen und Freigaben anfragen.
 // Wer was darf, prüft allein die Datenbank (database.rules.json). Hier geht es nur um die Anzeige und die Knöpfe.
 // Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin, darf Rechte verteilen
-import { fb, stelle, hole, aendern } from './daten.js?v=38';
+import { fb, stelle, hole, aendern } from './daten.js?v=39';
 
 const HELFER = 'https://anmeldung.werwoelfe-spiel.workers.dev/', DISCORD = '1586545812488327208'; // Adresse des Helfers bei Cloudflare (werkzeug/anmeldung.js) und Client-ID der Discord-App
 const SEITE = 'https://xn--werwlfe-d1a.site/', STUFEN = [['auge', 'Nur spielen', 'Nur spielen'], ['horn', 'Räume erstellen', 'Räume erstellen'], ['schild', 'Rechte verteilen', 'Admin']];
@@ -32,7 +32,8 @@ export function Konto(w) {
     }), h(`anfragen/${u}`, (v) => { gefragt = v; lager.s('anfrage', v ? '1' : ''); }), () => alle?.());
   }
   // Räume, die seit über einem Tag niemand mehr gestartet hat, löscht der Browser eines Admins nebenbei
-  async function aufraeumen() { try { const r = (await hole('raeume')) || {}, grenze = Date.now() - 25 * 3600000; for (const c of Object.keys(r).filter((x) => r[x] < grenze)) await aendern({ [`rooms/${c}`]: null, [`raeume/${c}`]: null }); } catch (e) { console.warn('aufräumen', e.code || e.message); } }
+  async function aufraeumen() { try { const r = (await hole('raeume')) || {}, grenze = Date.now() - 25 * 3600000; for (const c of Object.keys(r).filter((x) => r[x] < grenze)) await aendern({ [`rooms/${c}`]: null, [`raeume/${c}`]: null });
+    const f = (await hole('aktiv')) || {}; for (const i of Object.keys(f).filter((x) => f[x].t < grenze)) await aendern({ [`aktiv/${i}`]: null }); } catch (e) { console.warn('aufräumen', e.code || e.message); } }
   async function darf() { await w.verbinden(); recht = +(await hole(`rechte/${ich()}`)) || 0; return recht > 0; }
 
   // ---------- Mit Discord verknüpfen: Discord schickt die Leute mit einem Code zurück, der Helfer prüft ihn und stellt eine Karte für Firebase aus

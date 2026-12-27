@@ -56,6 +56,17 @@
         "$x": { ".validate": false }
       }
     },
+    "aktiv": {
+      ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
+      "$i": {
+        ".read": "data.exists() && root.child('rooms/' + data.child('c').val() + '/host').exists()",
+        ".write": "auth != null && ((!newData.exists() && root.child('rechte/' + auth.uid).val() === 2) || ((!data.exists() || !root.child('rooms/' + data.child('c').val() + '/host').exists() || root.child('rooms/' + data.child('c').val() + '/host').val() === auth.uid) && (!newData.exists() || root.child('rooms/' + newData.child('c').val() + '/host').val() === auth.uid)))",
+        ".validate": "$i.matches(/^[a-f0-9]{24}$/) && newData.hasChildren(['c', 't'])",
+        "c": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{5}$/)" },
+        "t": { ".validate": "newData.val() === now" },
+        "$x": { ".validate": false }
+      }
+    },
     "raeume": {
       ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
       "$c": {

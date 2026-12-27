@@ -9,6 +9,8 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `werkzeug/zeichnungen.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` sowie `?b=` in `index.html` hochzählen
 - `js/konto.js`: Discord verknüpfen, Freigabe anfragen, Rechte verteilen
+- `dc/`: kleines Startfenster für Discord (Aktivität), `dc/discord-sdk.js` ist das Discord-SDK, gebündelt mit esbuild. URL-Zuordnungen in der Discord-App: `/fb` auf die Datenbank, `/` auf `dc`
+- `js/bestenliste.js`: Bestenliste der Glühwürmchen
 - `js/qr.js`: QR-Code für die Einladung, wird im Browser gezeichnet
 - `datenschutz.html`: Datenschutz-Seite, auch in der Discord-App als Link eingetragen
 - `werkzeug/anmeldung.js`: Helfer für die Anmeldung mit Discord, läuft bei Cloudflare Workers (dort einfügen und auf „Deploy“ klicken)

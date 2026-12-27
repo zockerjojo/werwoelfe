@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=38';
-import { Konto, gutesBild } from './konto.js?v=38';
-import { Bestenliste } from './bestenliste.js?v=38';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=38';
-import { Netz } from './rtc.js?v=38';
-import { Klang } from './klang.js?v=38';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=38';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=38';
-import { SYMBOLE } from './symbole.js?v=38';
-import { qrBild } from './qr.js?v=38';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=39';
+import { Konto, gutesBild } from './konto.js?v=39';
+import { Bestenliste } from './bestenliste.js?v=39';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=39';
+import { Netz } from './rtc.js?v=39';
+import { Klang } from './klang.js?v=39';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=39';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=39';
+import { SYMBOLE } from './symbole.js?v=39';
+import { qrBild } from './qr.js?v=39';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -96,6 +96,9 @@ async function mittendrin() {
   const c = letzterRaum(); if (!c) return false;
   try { await verbinden(); const [p, m] = await Promise.all([hole(`rooms/${c}/pub/phase`), hole(`rooms/${c}/players/${ich}`)]); return !!m && !!p && !['lobby', 'ende'].includes(p); } catch { return false; }
 }
+// Aus dem Startfenster in Discord gekommen (#dc=…): Der eigene Raum wird dort angezeigt, damit die anderen beitreten können.
+const dcFenster = (() => { const m = /^#dc=([a-f0-9]{24})$/.exec(location.hash); try { if (m) { history.replaceState(null, '', location.pathname + location.search); sessionStorage.setItem('dcf', m[1]); } return sessionStorage.getItem('dcf') || ''; } catch { return m?.[1] || ''; } })();
+function dcZeigen() { if (!dcFenster || !L.raum || R.host !== ich || L.dcr === L.raum) return; L.dcr = L.raum; fb.set(stelle(`aktiv/${dcFenster}`), { c: L.raum, t: fb.serverTimestamp() }).catch((e) => { console.warn('Discord-Fenster', e.code || e.message); }); }
 const DATEN = () => (location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu') ? 'http://127.0.0.1:9000' : KONFIG.databaseURL);
 const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, db: DATEN() });
 const konto = Konto({ rangWeg: () => beste.weg(), rangNeu: () => beste.auffrischen(), ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
@@ -202,7 +205,7 @@ const laeuft = () => ['karte', 'nacht', 'morgen', 'tag'].includes(phase()), da =
 async function verlassen(offen) {
   const h = leitet(), z = h && offen ? nachfolger() : null, raum = stelle(`rooms/${L.raum}`), mein = pfad(`players/${ich}`), weg = { on: false, weg: fb.serverTimestamp(), mic: false, cam: false }, r = phase() !== 'lobby';
   const u = z ? { host: z, ...(r ? { ...vertretung(ich), ...Object.fromEntries(Object.entries(weg).map(([k, v]) => [`players/${ich}/${k}`, v])) } : { [`players/${ich}`]: null, 'pub/vertritt': null, 'pub/mensch': null }) } : null;
-  raus(); if (!r || (h && !z)) lager.s('raum', ''); try { if (h && !z) await aendern({ [`rooms/${raum.key}`]: null, [`raeume/${raum.key}`]: null }); else if (z) await fb.update(raum, u); else if (r) await fb.update(mein, weg); else await fb.remove(mein); } catch (e) { console.warn(e); fb.update(mein, weg).catch(() => {}); }
+  raus(); if (!r || (h && !z)) lager.s('raum', ''); try { if (h && !z) await aendern({ [`rooms/${raum.key}`]: null, [`raeume/${raum.key}`]: null }).then(() => dcFenster && fb.remove(stelle(`aktiv/${dcFenster}`)).catch(() => {})); else if (z) await fb.update(raum, u); else if (r) await fb.update(mein, weg); else await fb.remove(mein); } catch (e) { console.warn(e); fb.update(mein, weg).catch(() => {}); }
 }
 // ---------- Der Raum-Ersteller ist weg: Sein Browser führt das Spiel, also muss ein anderer übernehmen
 const AUTO = { name: 'Sprecher', bot: true, on: true, mic: false, cam: false, t: 0 };
@@ -487,6 +490,7 @@ function fertigTon() {
   if (neu && !einton()) { klang.sfx('fertig'); try { navigator.vibrate?.([70, 60, 70]); } catch { /* egal */ } }
 }
 function wechsel() {
+  dcZeigen();
   const p = phase(), neuDa = L.phase === null; geraeusche(neuDa); const k = `${R.pub?.spiel}/${R.pub?.round}/${p}/${auto()}`; if (L.vor !== k) { L.vor = k; clearTimeout(vorladen.t); vorladen.t = setTimeout(vorladen, ['lobby', 'karte'].includes(p) ? 300 : 6000); } if (L.phase !== p && R.pub) { lager.s('raum', `${L.raum}/${Date.now()}`); L.sel = []; L.menu = null; L.einst = false; L.warn = false; if (neuDa) { L.phase = p; L.um = false; } else if (L.ziel !== p) { L.ziel = p; klang.sfx('swish'); const auto = { morgen: 'morgen2', nacht: 'nacht1' }[p]; if (auto) setTimeout(() => spielen(auto), 500); const weiter = () => { if (!L.raum || !L.ziel) return; L.phase = L.ziel; L.ziel = null; L.um = false; malen(); stimmung(); }; kartenregen(weiter); } }
   const t = R.priv.task || null; if (t !== letzteAufgabe) { letzteAufgabe = t; L.sel = []; L.gift = false; L.heil = false; L.blinzel = false; L.klick = false; L.wfest = L.wnix = false; if (t === 'hexe') { const d = R.priv.data || {}; L.heil = !!d.h; L.gift = !!d.g; if (d.g) L.sel = [d.g]; } }
   const n = R.pub?.news; if (n && L.news !== n.id) { L.news = n.id; const d = n.schuss ? SCHUSS.ende + (n.kind === 'nacht' ? 0 : 1500) : n.kind === 'cap' ? 4200 : 6000; L.newsBis = Date.now() + d; setTimeout(malen, Math.max(d, 6000) + 100); if (n.liste) klang.sfx('flip'); if (n.schuss && !neuDa) { L.schuss = n.id; setTimeout(() => { if (R.pub?.news?.id === n.id) spielen('k:schuss'); }, SCHUSS.ton); } }

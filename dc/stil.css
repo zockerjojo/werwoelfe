@@ -1,0 +1,16 @@
+/* Startfenster in Discord. Liegt mit eigener Schrift in diesem Ordner, weil Discord nur ihn sehen kann. */
+@font-face{font-family:Grenze;src:url(grenze.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Alegreya;src:url(alegreya.woff2);font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+html{font-size:clamp(9px,min(2.35vh,3.6vw),18px)}
+body{margin:0;min-height:100vh;display:flex;background:#2a1458 linear-gradient(#4a1a78,#7a2f86 58%,#1b1036 58.2%);color:#fbf3d6;font:700 1.35rem/1.35 Alegreya,sans-serif;text-align:center}
+main{margin:auto;padding:1.5rem;display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;max-width:34rem}
+.mond{width:9rem;height:9rem;border-radius:50%;background:#ffb59c;box-shadow:0 0 4rem rgba(255,181,156,.45);display:flex;align-items:center;justify-content:center}.mond svg{width:6rem}
+h1{font:700 4.6rem/1 Grenze,serif;margin:0;text-shadow:.12em .08em 0 #1b1036}
+#mitte{display:flex;flex-direction:column;align-items:center;gap:1rem;width:100%;background:rgba(23,12,56,.92);border-radius:1.6rem;padding:1.6rem}
+p{margin:0}.klein{color:#d9cdf0;font-size:1.15rem}
+.code{font-size:3.4rem;line-height:1;letter-spacing:.22em;padding-left:.22em;color:#ffe08a}
+button,a.g{font:700 1.75rem/1.1 Grenze,serif;border:0;border-radius:3rem;padding:.95rem 1.8rem;min-height:44px;width:100%;cursor:pointer;background:#ffb59c;color:#1b1036;text-decoration:none;display:block}
+button.leer{background:none;color:#fbf3d6;box-shadow:inset 0 0 0 .14rem #fbf3d6}
+button:focus-visible,a:focus-visible{outline:.25rem solid #ffe08a;outline-offset:.2rem}
+@media(max-height:330px){.mond,.klein,.leer{display:none!important}main{padding:.6rem;gap:.5rem}#mitte{padding:.8rem}}
