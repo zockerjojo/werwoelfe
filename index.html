@@ -2,17 +2,41 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<script>if (location.protocol === 'http:' && location.hostname.endsWith('xn--werwlfe-d1a.site')) location.replace('https://xn--werwlfe-d1a.site' + location.pathname + location.search + location.hash);</script>
+<script>
+if (location.protocol === 'http:' && location.hostname.endsWith('xn--werwlfe-d1a.site')) location.replace('https://xn--werwlfe-d1a.site' + location.pathname + location.search + location.hash);
+// Firebase lädt neben der Startseite her. Mit Einladungs-Link oder QR-Code geht es gleich in die Lobby, dann kommt es zuerst
+(function () {
+  var eilig = /^#\w{5}$/.test(location.hash), vorab = function (art, adresse) { var l = document.createElement('link'); l.rel = art; l.href = adresse; l.crossOrigin = ''; l.fetchPriority = eilig ? 'high' : 'low'; document.head.append(l); };
+  vorab('modulepreload', 'js/firebase.js?v=4'); if (eilig) vorab('preconnect', 'https://identitytoolkit.googleapis.com');
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Werwölfe</title>
 <meta name="theme-color" content="#170c38">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ffb7a0'/%3E%3Cpath d='M7 6l5 7h8l5-7 1 12-10 9L6 18z' fill='%231b1036'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="stil.css?v=33">
+<link rel="stylesheet" href="stil.css?v=34">
+<!-- Alles für die Startseite gleichzeitig laden statt nacheinander -->
+<link rel="modulepreload" href="js/app.js?v=34">
+<link rel="modulepreload" href="js/daten.js?v=34">
+<link rel="modulepreload" href="js/konto.js?v=34">
+<link rel="modulepreload" href="js/spiel.js?v=34">
+<link rel="modulepreload" href="js/rtc.js?v=34">
+<link rel="modulepreload" href="js/klang.js?v=34">
+<link rel="modulepreload" href="js/effekte.js?v=34">
+<link rel="modulepreload" href="js/klaenge.js?v=34">
+<link rel="modulepreload" href="js/stimme.js?v=34">
+<link rel="modulepreload" href="js/symbole.js?v=34">
+<link rel="modulepreload" href="js/qr.js?v=34">
+<link rel="preload" href="fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="bilder/back.webp?b=1" as="image">
+<link rel="preload" href="fonts/alegreya-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="fonts/alegreya-sans-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
+<link rel="preload" href="fonts/alegreya-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low">
 </head>
 <body>
 <div id="defs"></div>
-<div id="szene" aria-hidden="true"></div>
+<div id="szene" aria-hidden="true"><img src="bilder/nacht.webp?b=1" alt=""></div>
 <main id="spiel">
   <div id="kacheln"></div>
   <section id="leiste" aria-live="polite"></section>
@@ -31,6 +55,6 @@
 <div id="weg" role="status"></div>
 <div id="meldung" role="status"></div>
 <noscript>Bitte JavaScript einschalten.</noscript>
-<script type="module" src="js/app.js?v=33"></script>
+<script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>

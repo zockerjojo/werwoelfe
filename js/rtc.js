@@ -41,12 +41,11 @@ export class Netz {
   // Je mehr Leute, desto kleiner das Bild, damit es kostenlos ohne Server geht.
   async guete(x) {
     const n = this.p.size, [kb, fps, klein] = n <= 5 ? [300, 20, 1] : n <= 10 ? [140, 15, 1.4] : [70, 10, 1.9];
-    try { const q = x.v.getParameters(); if (q.encodings?.length) { Object.assign(q.encodings[0], { maxBitrate: kb * 1000, maxFramerate: fps, scaleResolutionDownBy: klein }); await x.v.setParameters(q); } const w = x.a.getParameters(); if (w.encodings?.length) { w.encodings[0].maxBitrate = 28000; await x.a.setParameters(w); } } catch (e) { /* Browser kann es nicht, dann eben ohne */ }
+    try { const q = x.v.getParameters(); if (q.encodings?.length) { Object.assign(q.encodings[0], { maxBitrate: kb * 1000, maxFramerate: fps, scaleResolutionDownBy: klein }); await x.v.setParameters(q); } const w = x.a.getParameters(); if (w.encodings?.length) { w.encodings[0].maxBitrate = 28000; await x.a.setParameters(w); } } catch { /* Browser kann es nicht, dann eben ohne */ }
   }
   pruefen() {
     for (const [u, x] of this.p) { const s = x.pc.connectionState, alt = Date.now() - x.seit; if (this.ich < u && this.leute?.[u]?.on !== false && (s === 'failed' || s === 'closed' || (s !== 'connected' && alt > 15000))) this.anbieten(u, x.sid); }
   }
   laut(u) { const x = this.p.get(u); if (!x) return 0; const r = x.pc.getReceivers().find((q) => q.track?.kind === 'audio'); return r?.getSynchronizationSources?.()[0]?.audioLevel || 0; }
-  stand(u) { return this.p.get(u)?.pc.connectionState; }
   ende() { clearInterval(this.uhr); for (const u of [...this.p.keys()]) this.weg(u); }
 }

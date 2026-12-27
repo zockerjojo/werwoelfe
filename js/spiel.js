@@ -20,9 +20,8 @@ export function mischen(a) { const b = [...a]; for (let i = b.length - 1; i > 0;
 
 export function kartenListe(cfg, anzahl) {
   const extra = Object.keys(cfg.rollen || {}).filter((r) => cfg.rollen[r] && r !== 'Hauptmann');
-  const brauch = anzahl + (cfg.rollen?.Dieb ? 2 : 0);
-  const dorf = brauch - extra.length - cfg.woelfe;
-  return { brauch, dorf, ok: dorf >= 0 && anzahl >= 3 && cfg.woelfe * 2 < anzahl, karten: dorf >= 0 ? [...Array(cfg.woelfe).fill('Werwolf'), ...extra, ...Array(dorf).fill('Dorfbewohner')] : [] };
+  const dorf = anzahl + (cfg.rollen?.Dieb ? 2 : 0) - extra.length - cfg.woelfe;
+  return { dorf, ok: dorf >= 0 && anzahl >= 3 && cfg.woelfe * 2 < anzahl, karten: dorf >= 0 ? [...Array(cfg.woelfe).fill('Werwolf'), ...extra, ...Array(dorf).fill('Dorfbewohner')] : [] };
 }
 // fest = { uid: Rolle } nur für Testrunden: diese Spieler bekommen genau diese Rolle.
 export function austeilen(cfg, uids, fest = {}) {
@@ -47,7 +46,7 @@ export function passend(cfg, anzahl) {
 // Wer hat die meisten Stimmen? Gibt alle Spitzenreiter zurück.
 export function auszaehlen(stimmen, gewicht = {}) {
   const z = {}; Object.entries(stimmen || {}).forEach(([von, an]) => { if (an) z[an] = (z[an] || 0) + (gewicht[von] || 1); });
-  const max = Math.max(0, ...Object.values(z)); return { z, max, top: Object.keys(z).filter((u) => z[u] === max && max > 0) };
+  const max = Math.max(0, ...Object.values(z)); return { z, top: Object.keys(z).filter((u) => z[u] === max && max > 0) };
 }
 // Liebeskummer: stirbt einer, stirbt der andere mit.
 export function mitLiebe(liste, liebe, tot) {

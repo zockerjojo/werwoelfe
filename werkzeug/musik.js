@@ -26,18 +26,12 @@ export const STUECKE = {
   schritte: { n: 'Schritte im Wald', z: 'abend', bpm: 98, takt: 8, ton: 'E', solo: ['klarinette', 'zupf'], mit: ['schleichen', 'besen'], extra: 'grillen',
     A: ['Em Em C B Em Em Am B', 'E5:1 -:1 G5:1 -:1 B5:1 A#5:1 B5:2|G5:1 F#5:1 E5:2 -:1 B4:1 E5:2|C5:1 -:1 E5:1 -:1 G5:1 F#5:1 G5:2|F#5:3 A5:1 B5:4|E5:1 -:1 G5:1 -:1 B5:1 A#5:1 B5:2|G5:1 F#5:1 E5:2 -:1 B4:1 E5:2|A5:1 -:1 E5:1 -:1 C5:1 B4:1 C5:2|B4:3 D#5:1 F#5:4'],
     B: ['Am Em F B Am Em F#m B', 'C5:2 -:1 E5:1 A5:2 G#5:1 A5:1|G5:2 -:1 E5:1 B4:4|A5:1 G5:1 F5:2 -:1 C5:1 F5:2|D#5:4 -:4|C5:2 -:1 E5:1 A5:2 B5:1 C6:1|B5:2 -:1 G5:1 E5:4|F#5:1 -:1 A5:1 -:1 C#5:2 E5:2|D#5:2 F#5:2 B5:4'] },
-  kerze: { n: 'Kerzenlicht', z: 'abend', bpm: 70, takt: 8, ton: 'C', solo: ['floete', 'cello'], mit: ['arp', 'chor'], extra: 'grillen',
-    A: ['Cm Ab Eb Bb Cm Ab Fm G', 'G4:4 C5:4|Eb5:6 C5:2|Bb4:4 G4:4|F4:8|G4:4 C5:4|Eb5:4 Ab5:4|Ab5:3 G5:1 F5:2 C5:2|D5:8'],
-    B: ['Ab Eb Bb Cm Ab Eb Fm G', 'C5:4 Eb5:4|G5:6 Eb5:2|F5:4 D5:4|Eb5:8|C5:2 D5:2 Eb5:2 C5:2|Bb4:4 G4:4|Ab4:4 C5:4|B4:8'] },
   spieluhr: { n: 'Die alte Spieluhr', z: 'abend', bpm: 104, takt: 6, ton: 'D', solo: ['uhr', 'uhr'], mit: ['uhrbass', 'flaeche'], extra: 'wind', schief: 14,
     A: ['Dm A Dm Gm Dm Bb A Dm', 'F5:2 A5:2 D6:2|C#6:4 A5:2|D6:2 A5:2 F5:2|G5:2 Bb5:2 D6:2|A5:2 F5:2 D5:2|F5:2 D5:2 Bb5:2|A5:2 G5:2 E5:2|D5:6'],
     B: ['Gm Dm Eb A Gm Dm A A', 'Bb5:4 G5:2|A5:4 F5:2|G5:2 Eb5:2 Bb5:2|A5:4 E5:2|D6:2 Bb5:2 G5:2|F5:2 A5:2 D6:2|C#6:2 G5:2 E5:2|A5:6'] },
   rudel: { n: 'Das Rudel', z: 'abend', bpm: 82, takt: 8, ton: 'D', solo: ['cello', 'chorsolo'], mit: ['bordun', 'herz', 'chor'], extra: 'wind',
     A: ['Dm Eb Dm Cm Dm Eb Cm Dm', 'D4:4 A4:4|Bb4:3 A4:1 G4:4|F4:4 A4:4|G4:2 Eb4:2 C4:4|A4:4 D5:4|Eb5:3 D5:1 Bb4:4|C5:2 Bb4:2 G4:4|A4:8'],
     B: ['Gm Dm Eb Dm Gm Bb A A', 'D5:4 Bb4:4|A4:8|G4:2 Bb4:2 Eb5:4|D5:8|Bb4:4 D5:4|F5:4 D5:4|C#5:4 E5:4|A4:8'] },
-  irrlicht: { n: 'Irrlichter', z: 'abend', bpm: 90, takt: 6, ton: 'B', solo: ['glas', 'floete'], mit: ['arp', 'flaeche'], extra: 'grillen',
-    A: ['Bm G Bm F# G Em F# Bm', 'F#5:3 D5:3|B4:3 D5:3|F#5:2 G5:1 F#5:3|C#5:5 -:1|D5:2 E5:1 D5:2 B4:1|G5:3 E5:3|F#5:2 E5:1 C#5:2 A#4:1|B4:5 -:1'],
-    B: ['Em Bm C F# Em Bm F# F#', 'G5:3 B5:3|F#5:3 D5:3|E5:2 G5:1 C5:3|A#4:5 -:1|B5:2 A5:1 G5:2 E5:1|D5:3 F#5:3|E5:3 C#5:3|F#5:5 -:1'] },
 };
 
 const STUFE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -117,11 +111,9 @@ function partitur(s, O) {
   return { e: e.sort((x, y) => x[0] - y[0]), dauer: ganz };
 }
 
-// Gleicht die Lautstärken der Stücke an
-const LAUT = {};
 // Spielt ein Stück ab. fertig() wird am Ende gerufen. Rückgabe: { stop(sekunden), dauer }
 export function spiele(A, ziel, name, fertig = () => {}) {
-  const s = STUECKE[name], aus = A.createGain(); aus.gain.value = LAUT[name] ?? 1; aus.connect(ziel); const start = A.currentTime + 0.1; let schieb = 0;
+  const s = STUECKE[name], aus = A.createGain(); aus.connect(ziel); const start = A.currentTime + 0.1; let schieb = 0;
   // Das Orchester rechnet in Stückzeit, hier kommt die Startzeit dazu
   const O = orchester(A, aus, s.schief), P = {}; for (const k in O) P[k] = (z, ...r) => O[k](Math.max(A.currentTime, start + schieb + z), ...r);
   const { e, dauer } = partitur(s, P); let i = 0, zu = false; const offline = typeof OfflineAudioContext !== 'undefined' && A instanceof OfflineAudioContext;
@@ -130,5 +122,3 @@ export function spiele(A, ziel, name, fertig = () => {}) {
   function stop(sek = 1.4) { if (zu) return; zu = true; clearInterval(uhr); const t = A.currentTime; aus.gain.cancelScheduledValues(t); aus.gain.setValueAtTime(aus.gain.value, t); aus.gain.linearRampToValueAtTime(0, t + sek); setTimeout(() => aus.disconnect(), sek * 1000 + 200); }
   return { stop, dauer, wo: () => Math.max(0, A.currentTime - start - schieb) };
 }
-// Mischt eine Liste für alle Spieler gleich, wenn der Schlüssel gleich ist (z. B. Raum + Runde)
-export function reihenfolge(zeit, schluessel = '') { const l = Object.keys(STUECKE).filter((k) => STUECKE[k].z === zeit); let h = 7; for (const c of String(schluessel)) h = (h * 31 + c.charCodeAt(0)) >>> 0; for (let i = l.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; }
