@@ -32,6 +32,30 @@
         ".validate": "newData.val() === false || (newData.isNumber() && newData.val() <= now && newData.parent().parent().child('leute/' + $u).exists())"
       }
     },
+    "rang": {
+      ".read": "query.orderByChild === 'n' && query.limitToLast <= 20",
+      ".indexOn": "n",
+      "$k": {
+        ".read": true,
+        ".write": "auth != null && ((!newData.exists() && root.child('rechte/' + auth.uid).val() === 2) || (auth.uid.beginsWith('dc') && root.child('rangid/' + auth.uid + '/k').val() === $k))",
+        ".validate": "newData.hasChildren(['name', 'n', 's']) && ((data.exists() && newData.child('n').val() === data.child('n').val() && newData.child('s').val() === data.child('s').val()) || (newData.child('n').isNumber() && newData.child('s').isNumber() && ((!data.exists() && newData.child('n').val() > 0 && newData.child('n').val() <= 3000) || (data.exists() && newData.child('s').val() > data.child('s').val() && newData.child('n').val() > data.child('n').val() && newData.child('n').val() <= data.child('n').val() + 3000)) && root.child('rooms/' + root.child('rangid/' + auth.uid + '/c').val() + '/pub/phase').val() === 'ende' && root.child('rooms/' + root.child('rangid/' + auth.uid + '/c').val() + '/pub/echt').val() === true && root.child('rooms/' + root.child('rangid/' + auth.uid + '/c').val() + '/pub/spiel').val() === newData.child('s').val() && root.child('rooms/' + root.child('rangid/' + auth.uid + '/c').val() + '/players/' + auth.uid).exists()))",
+        "name": { ".validate": "newData.isString() && newData.val() === auth.token.dn" },
+        "bild": { ".validate": "newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^data:image\\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+\\/=]+$/)" },
+        "n": { ".validate": "newData.isNumber()" },
+        "s": { ".validate": "newData.isNumber()" },
+        "$x": { ".validate": false }
+      }
+    },
+    "rangid": {
+      "$u": {
+        ".read": "auth != null && auth.uid === $u",
+        ".write": "auth != null && auth.uid === $u && $u.beginsWith('dc')",
+        ".validate": "newData.hasChildren(['k', 'c'])",
+        "k": { ".validate": "newData.isString() && newData.val().matches(/^[a-z2-7]{20}$/) && (data.exists() ? newData.val() === data.val() : !root.child('rang/' + newData.val()).exists())" },
+        "c": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9]{5}$/)" },
+        "$x": { ".validate": false }
+      }
+    },
     "raeume": {
       ".read": "auth != null && root.child('rechte/' + auth.uid).val() === 2",
       "$c": {

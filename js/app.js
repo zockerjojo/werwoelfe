@@ -1,12 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=35';
-import { Konto, gutesBild } from './konto.js?v=35';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=35';
-import { Netz } from './rtc.js?v=35';
-import { Klang } from './klang.js?v=35';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=35';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=35';
-import { SYMBOLE } from './symbole.js?v=35';
-import { qrBild } from './qr.js?v=35';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=36';
+import { Konto, gutesBild } from './konto.js?v=36';
+import { Bestenliste } from './bestenliste.js?v=36';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=36';
+import { Netz } from './rtc.js?v=36';
+import { Klang } from './klang.js?v=36';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=36';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=36';
+import { SYMBOLE } from './symbole.js?v=36';
+import { qrBild } from './qr.js?v=36';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -95,7 +96,9 @@ async function mittendrin() {
   const c = letzterRaum(); if (!c) return false;
   try { await verbinden(); const [p, m] = await Promise.all([hole(`rooms/${c}/pub/phase`), hole(`rooms/${c}/players/${ich}`)]); return !!m && !!p && !['lobby', 'ende'].includes(p); } catch { return false; }
 }
-const konto = Konto({ ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
+const DATEN = () => (location.hostname === 'localhost' && new URLSearchParams(location.search).has('emu') ? 'http://127.0.0.1:9000' : KONFIG.databaseURL);
+const beste = Bestenliste({ ic, esc, gross, knopf, lager, gutesBild, setz: (e, h) => setz(e, h), dialog: (h, k) => dialog(h, k), profil: () => konto.profil(), ich: () => ich, db: DATEN(), zeigen: () => !L.raum && !L.oeffne });
+const konto = Konto({ rangWeg: () => beste.weg(), rangNeu: () => beste.auffrischen(), ic, esc, gross, knopf, lager, L, verbinden, anmelden, abmelden, mittendrin, setz: (e, h) => setz(e, h), melde: (t) => melde(t), dialog: (h, k) => dialog(h, k), zu: () => K.zu(), malen: () => malen(), ich: () => ich, direkt: () => direkt(), gehe: (u) => { if (location.hostname === 'localhost' && window.__gehe) window.__gehe(u); else location.href = u; }, helfer: location.hostname === 'localhost' ? 'http://localhost:8124/' : '' });
 const neuerCode = () => { const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a = new Uint32Array(5); crypto.getRandomValues(a); return [...a].map((x) => z[x % z.length]).join(''); };
 const gesperrt = () => { try { return JSON.parse(lager.g('gesperrt')) || []; } catch { return []; } }, letzterRaum = () => { const [c, t] = (lager.g('raum') || '').split('/'); return c && Date.now() - t < 6 * 3600000 ? c : ''; };
 const meldung = (e) => (/^[A-ZÄÖÜ].*\.$/.test(e.message) && !e.code ? e.message : 'Verbindung hat nicht geklappt. Versuch es nochmal.');
@@ -271,7 +274,7 @@ const H = {
     const a = austeilen(R.cfg, da, da.some(istBot) ? L.fest : {}); if (!a) { startHilfe(da.length); return; } if (a.ohneWolf) { melde('Mindestens ein Spieler muss Werwolf sein.'); return; } const pack = menge(da.filter((x) => a.rollen[x] === 'Werwolf'));
     u.priv = Object.fromEntries(da.map((x) => [x, { role: a.rollen[x], ...(a.rollen[x] === 'Werwolf' ? { wolf: true, pack } : {}) }]));
     u.sec = { rollen: a.rollen, mitte: a.mitte, heil: R.cfg.heil ?? 1, gift: R.cfg.gift ?? 1, step: null }; u.act = null; u.votes = null; u.wchat = null;
-    u.pub = { phase: 'karte', round: 0, spiel: Date.now(), ...bleibt() }; schreib(u); fb.set(stelle(`raeume/${L.raum}`), fb.serverTimestamp()).catch(() => {});
+    u.pub = { phase: 'karte', round: 0, spiel: Date.now(), ...(da.some(istBot) ? {} : { echt: true }) /* ohne Testspieler: zählt für die Bestenliste */, ...bleibt() }; schreib(u); fb.set(stelle(`raeume/${L.raum}`), fb.serverTimestamp()).catch(() => {});
   },
   nacht() { const u = { 'pub/phase': 'nacht', 'pub/leise': null, 'pub/round': (R.pub.round || 0) + 1, 'pub/vote': null, 'pub/tEnd': null, 'pub/tAb': null, 'pub/tHalt': null, 'pub/news': null, votes: null, 'sec/opfer': null, 'sec/gerettet': null, 'sec/giftAn': null, 'sec/fertig': null, 'sec/step': null, 'sec/tote': null, 'sec/schuss': null, 'sec/mit': null, 'sec/seher': null, 'sec/ruf': null, 'sec/regie': null, 'sec/ja': null }; schlafAlle(u); schreib(u); },
   wolfEnde() { // true = kann weitergehen
@@ -607,6 +610,7 @@ const P = { an: false, n: 0, nr: 0, uhr: 0 };
 const merkP = (w) => { if (w) lager.s(`gw-${ich}`, w); return lager.g(`gw-${ich}`) || ''; };
 function punkteMelden() {
   if (!R.pub || !tisch() || bin()) return; if (P.nr !== R.pub.spiel && R.pub.spiel) { const [nr, n] = merkP().split('/'); P.nr = R.pub.spiel; P.n = +nr === P.nr ? +n || 0 : 0; }
+  if (phase() === 'ende' && R.pub.echt && P.nr && P.nr === R.pub.spiel && P.best !== P.nr) { P.best = P.nr; beste.melden(P.nr, P.n, L.raum); }
   const alt = R.players[ich]?.gw; if (phase() !== 'ende' || !P.nr || !R.players[ich] || alt?.s === P.nr || P.fort === P.nr) return; P.fort = P.nr; fb.update(pfad(`players/${ich}`), { gw: { s: P.nr, n: P.n, sum: (alt?.sum || 0) + P.n } }).catch(() => { P.fort = 0; });
 }
 // Rangliste: nach dem Spiel die Punkte dieser Runde, in der Lobby alle Runden zusammen
@@ -751,7 +755,7 @@ function chatMalen() {
 }
 function chatSenden() { const i = $('#wt'), t = i.value.trim().slice(0, R.cfg.mc); if (!t) return; const n = Object.keys(R.wchat['r' + R.pub.round]?.[ich] || {}).length; if (n >= R.cfg.mm) return; i.value = ''; fb.set(pfad(`wchat/r${R.pub.round}/${ich}/m${n}`), { i: n, x: t, t: fb.serverTimestamp() }).catch(() => melde('Nachricht wurde nicht gesendet.')); }
 function malen() {
-  konto.malen();
+  konto.malen(); beste.malen();
   document.documentElement.classList.toggle('lobby', !!L.raum && phase() === 'lobby'); const wh = wegHtml(); setz($('#weg'), wh); document.documentElement.classList.toggle('ut', !!wh || (!!L.raum && auto() && phase() !== 'lobby')); /* ut = Platz für Untertitel frei halten */ document.body.classList.toggle('tag', !!L.raum && ['morgen', 'tag', 'ende'].includes(pp()));
   const alt = { n: $('#name') === document.activeElement, c: $('#code') === document.activeElement }; const m = $('#mitte'), h = mitteHtml(); const gl = m._h === h; if (!gl) { const lo = m.querySelector('.lob'), ho = lo?.scrollTop, eo = lo?.classList.contains('einst'); queueMicrotask(() => { const l2 = m.querySelector('.lob'); if (ho && l2 && l2.classList.contains('einst') === eo) l2.scrollTop = ho; }); const klassen = m._art; m._art = (h.match(/class="([a-z]+)/) || [])[1]; setz(m, h); if (klassen === m._art) m.querySelectorAll('.auf').forEach((x) => x.classList.remove('auf')); }
   gastMalen(); if (!L.raum && !L.oeffne) { const n = $('#name'), c = $('#code'); if (n.value !== L.name) n.value = L.name; if (c.value !== L.code) c.value = L.code; if (!gl) { if (alt.n) n.focus(); if (alt.c) c.focus(); } const v = $('#vorschau'); if (v && v.srcObject !== medien.eigen) v.srcObject = medien.eigen || null; }
@@ -778,7 +782,7 @@ const K = {
   raus() {
     const z = leitet() && nachfolger(), r = laeuft(); dialog(`<h1>Raum verlassen?</h1><p>${z ? `Die anderen können ohne dich weiterspielen. Dann leitet ${esc(nam(z))} den Raum${r && bin() ? ', und der automatische Sprecher macht weiter' : ''}.${r ? ' Mit dem Code kommst du zurück.' : ''}` : leitet() ? 'Der Raum wird geschlossen.' : r ? 'Mit dem Code kommst du zurück und spielst mit deiner Karte weiter.' : 'Mit dem Code kannst du wieder beitreten.'}</p><div class="kn">${z ? gross('rausja', 'leave', 'Nur ich gehe', '', 'data-v="offen"') + gross('rausja', 'x', 'Raum schließen', 'rot') : gross('rausja', 'leave', leitet() ? 'Schließen' : 'Verlassen', 'rot')}${gross('zu', 'zur', 'Bleiben', 'leer')}</div>`);
   }, rausja(e) { K.zu(); verlassen(e.v === 'offen'); }, uebernehmen, async mikro() { dialog(`<h1>Mikrofon testen</h1><div id="mpegel" role="img" aria-label="Lautstärke deines Mikrofons">${ic('mic')}<span><i></i></span></div><p id="mtext" role="status">Mikrofon wird geöffnet …</p><label>Mikrofon<select id="dprobe"></select></label><div class="kn"><button type="button" class="g" id="maufn" data-a="mikaufn" disabled>${ic('mic')}Aufnehmen und anhören</button>${gross('zu', 'ok', 'Fertig', 'leer')}</div>`); await probeStart(); const g = await geraete(), s = $('#dprobe'); if (s) s.innerHTML = wahlListe(g, 'audioinput', probe?.spur?.getSettings().deviceId, 'Mikrofon'); },
-  mikaufn: probeAufnahme, zu(e) { probeEnde(); konto.zugemacht(); warteAb?.(); warteAb = null; $('#dialog').hidden = true; if (L.gast && !L.laedt) raus(); /* Frage nach dem Namen abgebrochen: zurück zur Startseite */ if (e?.u === 'einst') L.einst = true; },
+  mikaufn: probeAufnahme, zu(e) { probeEnde(); konto.zugemacht(); beste.zugemacht(); warteAb?.(); warteAb = null; $('#dialog').hidden = true; if (L.gast && !L.laedt) raus(); /* Frage nach dem Namen abgebrochen: zurück zur Startseite */ if (e?.u === 'einst') L.einst = true; },
   async geraete() { const g = await geraete(); dialog(`<h1>Einstellungen</h1>${L.raum && phase() === 'lobby' ? `<div class="nz">${ic('user')}<b>${esc(nam(ich))}</b>${gross('name', 'stift', 'Name ändern', 'kl2')}</div>` : ''}${[['Musik', 'vol', 60, klang.vol * 100], ['Geräusche', 'volg', 150, klang.volG * 100], ['Sprecher-Stimme', 'vols', 150, klang.volS * 100]].map(([t, i, m, w]) => `<label class="reg"><span>${t}</span><input type="range" id="d${i}" data-m="${m}" min="0" max="${m}" value="${Math.round(w)}"><b>${Math.round(w / m * 100)}</b></label>`).join('')}${(() => { const l = L.raum ? Object.keys(R.players).filter((u) => kannVol(u) && online(u)) : []; return l.length ? `<details class="falt"><summary>${ic('users')}<span>Stimmen der Mitspieler</span>${ic('ab')}</summary><div>${l.map((u) => stimmRegler(u, esc(nam(u)))).join('')}</div></details>` : ''; })()}<label>Mikrofon<select id="dton">${wahlListe(g, 'audioinput', medien.ton?.getSettings().deviceId, 'Mikrofon')}</select></label><button type="button" class="g kl2" data-a="mikro" style="align-self:flex-start">${ic('pegel')}Mikrofon testen</button><label>Kamera<select id="dbild">${wahlListe(g, 'videoinput', medien.bild?.getSettings().deviceId, 'Kamera')}</select></label><label class="hak"><input type="checkbox" id="dregen" ${regenAn() ? 'checked' : ''}> Karten-Animation beim Wechsel (aus, falls es bei dir ruckelt)</label><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`); },
   name() { if (!L.raum || phase() !== 'lobby') return; dialog(`<h1>Dein Name</h1><label class="ein">${ic('user')}<span class="vs">Dein Name</span><input id="neuname" maxlength="14" value="${esc(nam(ich))}" autocomplete="off"></label><p id="nfehler" role="alert"></p><div class="kn">${gross('nameja', 'ok', 'Speichern')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>`); $('#neuname').focus(); $('#neuname').select(); },
   nameja() {
@@ -806,7 +810,7 @@ const K = {
   tu() { const t = R.priv.task, s = L.sel[0]; if (t === 'amor') tue({ love: L.sel }); else if (t === 'liebe') tue({ ok: true }); else if (t === 'wolf') { L.wfest = true; L.wnix = false; tue({ v: s, ok: true }); } else if (t === 'hexe') hexe(true); else if (t === 'dieb') { tue({ ok: true, pick: L.pick ?? -1 }); L.pick = -1; } else tue({ u: s }); },
   kachel(e) { const u = e.u; if (!waehlbar(u)) return; if (testet()) { rolleGeben(u); return; } const t = R.priv.task; if (bin()) { H.einzeln(u); return; } if (t === 'seherin') { L.klick = true; tue({ look: u }); return; } if (t === 'amor') { L.sel = L.sel.includes(u) ? L.sel.filter((x) => x !== u) : [...L.sel, u].slice(-2); return; } if (t === 'wolf') { L.sel = [u]; L.wfest = L.wnix = false; tue({ v: u }); return; } if (t) { L.sel = L.sel[0] === u ? [] : [u]; if (t === 'hexe') hexe(); return; } if (R.pub.vote?.open) fb.set(pfad(`votes/${ich}`), R.votes[ich] === u ? null : u).catch(() => melde('Deine Stimme wurde nicht gezählt.')); },
 };
-Object.assign(K, konto.K);
+Object.assign(K, konto.K, beste.K);
 // Einstellungen der Runde. Schalter: Knopf → Name in cfg. Zahlen: Knopf → Name, kleinster und größter Wert, Schritt
 for (const [a, n] of Object.entries({ chatum: 'chat', tagum: 'tag', tischum: 'tisch', weiter: 'weiter', nurwolf: 'nurwolf', jsieg: 'jsieg', hexlaut: 'hexlaut', mikaus: 'mikaus', einton: 'einton' })) K[a] = () => H.cfg(n, !R.cfg[n]);
 for (const [a, [n, von, bis, s]] of Object.entries({ w: ['woelfe', 1, 6, 1], mm: ['mm', 1, 20, 1], mc: ['mc', 5, 200, 5], heil: ['heil', 0, 9, 1], gift: ['gift', 0, 9, 1] })) for (const [z, d] of [['-', -s], ['+', s]]) K[a + z] = () => H.cfg(n, Math.min(bis, Math.max(von, (R.cfg[n] ?? STANDARD[n]) + d)));
@@ -830,7 +834,7 @@ function spielerDialog(u, weg = false) {
   const q = R.players[u], m = R.pub.mod?.[u] || {}; if (!q) return; const z = (a, i, t, k = '') => gross(a, i, t, k, `data-u="${u}" data-d="1"`);
   dialog(`<h1>${esc(q.name)}</h1>${weg ? `<p>Wirklich aus dem Raum werfen? ${esc(q.name)} kann dann nicht mehr beitreten.</p><div class="kn">${z('kickja', 'kick', 'Rauswerfen', 'rot')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>` : `${kannVol(u) ? stimmRegler(u, 'Lautstärke') : ''}${leitet() ? `<div class="sp">${z('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera ist gesperrt' : 'Kamera ausschalten', m.c ? 'rot' : 'leer')}${mikaus() ? '' : z('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon ist gesperrt' : 'Mikrofon ausschalten', m.m ? 'rot' : 'leer')}${bin() && !einton() ? z('hoer', hoert(u) ? 'ohr' : 'ohrx', hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche', hoert(u) ? 'leer' : 'rot') : ''}${phase() === 'lobby' && !q.bot ? z('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'leer') : ''}${z('kick', 'kick', 'Rauswerfen', 'leer')}</div>` : ''}<div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`}`);
 }
-function dialog(h, k = '') { probeEnde(); konto.zugemacht(); const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
+function dialog(h, k = '') { probeEnde(); konto.zugemacht(); beste.zugemacht(); const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
 document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { if (!L.gast) K.zu(); return; } /* daneben getippt: Fenster zu, nur die Frage nach dem Namen bleibt */ if (L.menu && !e.target.closest('.men,[data-a="menu"]')) { L.menu = L.frage = null; malen(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (Date.now() < (L.sperr || 0) && b.closest('#spiel')) return; /* gerade noch Glühwürmchen gefangen: kein versehentlicher Zug */ if (a !== 'klang' && a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
 document.addEventListener('input', (e) => { const du = e.target.dataset.stimme; if (du) { const w = Math.abs(e.target.value - 100) < 6 ? 100 : +e.target.value; e.target.value = w; e.target.nextElementSibling.textContent = w; if (w === 100) delete stimmVol[volName(du)]; else stimmVol[volName(du)] = w; lager.s('stimmen', JSON.stringify(stimmVol)); const k = kach.get(du); if (k) stimmeStellen(k, du, darfEmpfangen(lage(), ich, du).ton); return; } if (e.target.id === 'name' || e.target.id === 'gname') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } const i = e.target.id, w = +e.target.value; if (i === 'vol' || i === 'dvol') { klang.laut(w / 100); stimmung(); /* auf 0 läuft keine Musik */ lager.s('vol', w); if (i === 'dvol' && $('#vol')) $('#vol').value = w; } if (i === 'dvolg') { klang.lautG(w / 100); lager.s('volg', w); } if (i === 'dvols') { klang.lautS(w / 100); lager.s('vols', w); } if (i.startsWith('dvol')) e.target.nextElementSibling.textContent = Math.round(w / e.target.dataset.m * 100); });
 document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('input')) e.preventDefault(); }); // Bilder nicht mit der Maus wegziehen
