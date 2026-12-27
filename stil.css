@@ -269,3 +269,5 @@ html:not(.handy) .rechte .rst,html:not(.handy) .rechte>.kn{display:none}
 .dcn{position:relative}.dcn small{position:absolute;right:0;top:calc(100% + .5rem);white-space:nowrap}
 /* Hinweis ohne verknüpftes Discord: Bestenliste und Lobby */
 .ohnedc{display:flex;align-items:center;gap:.8rem;padding:.7rem 1rem;border-radius:1rem;background:rgba(255,210,74,.14);color:#ffe08a;font-weight:700;text-align:left}.ohnedc .ic{flex:none;width:1.8rem;height:1.8rem}.ohnedc p{margin:0;font-size:1.1rem;line-height:1.3}
+/* Discord-Name unter dem Spielnamen, wenn jemand hier anders heißt */
+.name .mitav i:has(small){line-height:1.05;min-width:0;overflow:hidden;text-overflow:ellipsis}.name small{display:block;font-size:.8rem;font-weight:700;opacity:.85;overflow:hidden;text-overflow:ellipsis;max-width:11rem}.mt small{display:block;font-size:.95rem;font-weight:700;color:#d9cdf0;overflow:hidden;text-overflow:ellipsis}

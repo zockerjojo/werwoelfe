@@ -1,13 +1,13 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=41';
-import { Konto, gutesBild } from './konto.js?v=41';
-import { Bestenliste } from './bestenliste.js?v=41';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=41';
-import { Netz } from './rtc.js?v=41';
-import { Klang } from './klang.js?v=41';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=41';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=41';
-import { SYMBOLE } from './symbole.js?v=41';
-import { qrBild } from './qr.js?v=41';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=42';
+import { Konto, gutesBild } from './konto.js?v=42';
+import { Bestenliste } from './bestenliste.js?v=42';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=42';
+import { Netz } from './rtc.js?v=42';
+import { Klang } from './klang.js?v=42';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=42';
+import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=42';
+import { SYMBOLE } from './symbole.js?v=42';
+import { qrBild } from './qr.js?v=42';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -53,6 +53,8 @@ const spieler = () => Object.keys(R.players).filter((u) => u !== sprecher() && u
 const gesehen = (u) => !!R.players[u]?.bot || (!!R.pub?.spiel && R.players[u]?.ges === R.pub.spiel);
 const lebend = () => spieler().filter((u) => !tot()[u] && (phase() === 'lobby' || !R.sec || R.sec.rollen?.[u]));
 const nam = (u) => R.players[u]?.name || '?', online = (u) => R.players[u]?.on !== false;
+// Discord-Name, wenn jemand mit verknüpftem Discord hier anders heißt. Der Spielname fasst nur 14 Zeichen, gekürzt gilt deshalb als gleich.
+const dcName = (u) => { const q = R.players[u], d = u.startsWith('dc') && typeof q?.dcn === 'string' ? q.dcn.trim() : ''; return d && !d.toLowerCase().startsWith(String(q.name).trim().toLowerCase()) ? d : ''; };
 // Namen gibt es je Raum nur einmal, Groß- und Kleinschreibung egal. Wer gerade nicht verbunden ist, zählt nicht mit, sonst käme man nach einem Abbruch nicht mit seinem Namen zurück.
 const eng = (t) => String(t || '').trim().replace(/\s+/g, ' '), norm = (t) => eng(t).toLowerCase(), nameWeg = (n, leute, ohne) => Object.keys(leute || {}).find((u) => u !== ohne && leute[u]?.on !== false && norm(leute[u]?.name) === norm(n));
 const sauber = (t) => eng(t).slice(0, 14), nameFehler = (n) => (!n ? 'Gib deinen Namen ein.' : nameWeg(n, R.players, ich) ? `Den Namen „${n}“ gibt es hier schon.` : '');
@@ -164,7 +166,7 @@ function gastMalen() {
 async function betreten() {
   if (ersterTab() === ich) besetzen();
   sid = Math.random().toString(36).slice(2, 10); R = L.gast ? { ...leer(), host: R.host, cfg: R.cfg, players: R.players, pub: R.pub } : leer(); L.phase = null; L.news = null;
-  const mein = pfad(`players/${ich}`), vor = (await fb.get(mein)).val(); const da = () => ({ ges: vor?.ges ?? null, gw: vor?.gw ?? null, name: L.name, mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild, bild: konto.bild(), on: true, sid, t: vor?.t || fb.serverTimestamp() });
+  const mein = pfad(`players/${ich}`), vor = (await fb.get(mein)).val(); const da = () => ({ ges: vor?.ges ?? null, gw: vor?.gw ?? null, name: L.name, mic: L.mic && !!medien.ton, cam: L.cam && !!medien.bild, bild: konto.bild(), dcn: konto.profil()?.name?.slice(0, 40) || null, on: true, sid, t: vor?.t || fb.serverTimestamp() });
   await fb.set(mein, da()); if (L.gast) { ab.forEach((f) => f()); ab = []; L.gast = false; } lager.s('raum', `${L.raum}/${Date.now()}`); history.replaceState(null, '', `${location.pathname}${location.search}#${L.raum}`);
   netz = new Netz({ ich, sid, senden: (u, m) => fb.set(pfad(`sig/${u}/${ich}`), m).catch(() => {}), onStream: strom });
   netz.regel = (u) => (R.pub ? darfSenden(lage(), ich, u) : { ton: false, bild: false }); tracks();
@@ -612,10 +614,10 @@ function kachelnMalen() {
 setz(k.zu, z);
     // Fenster an der Karte (PC): Lautstärke für jeden, dazu die Knöpfe des Raum-Erstellers. Am Handy öffnet sich dafür ein Dialog.
     const mb = Math.max(best.s, 15.5), rechts = fl.x + fl.w + 1; k.el.style.setProperty('--mb', mb + 'rem'); k.el.style.setProperty('--mx', Math.min(Math.max(x + best.s / 2 - mb / 2, .8), rechts - mb) - x + 'rem');
-    setz(k.mz, L.menu !== u || u === ich ? '' : `<div class="men"><div class="mt"><b>${esc(q.name)}</b>${knopf('menu', 'x', 'Schließen', 'kl', `data-u="${u}"`)}</div>${kannVol(u) ? `<label class="mv" title="Lautstärke">${ic('snd')}<input type="range" data-stimme="${u}" min="0" max="200" step="5" aria-label="Lautstärke von ${esc(q.name)}"><b>100</b></label>` : ''}${leitet() && !host ? `<div class="mk">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' && !q.bot ? knopf('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>` : ''}</div>`);
+    setz(k.mz, L.menu !== u || u === ich ? '' : `<div class="men"><div class="mt"><b>${esc(q.name)}${dcName(u) ? `<small>Discord: ${esc(dcName(u))}</small>` : ''}</b>${knopf('menu', 'x', 'Schließen', 'kl', `data-u="${u}"`)}</div>${kannVol(u) ? `<label class="mv" title="Lautstärke">${ic('snd')}<input type="range" data-stimme="${u}" min="0" max="200" step="5" aria-label="Lautstärke von ${esc(q.name)}"><b>100</b></label>` : ''}${leitet() && !host ? `<div class="mk">${knopf('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera wieder erlauben' : 'Kamera ausschalten', 'kl ' + (m.c ? 'aus' : ''), `data-u="${u}"`)}${knopf('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon wieder erlauben' : 'Mikrofon ausschalten', 'kl ' + (m.m ? 'aus' : ''), `data-u="${u}"`)}${knopf('kick', L.frage === u ? 'ok' : 'kick', L.frage === u ? 'Wirklich rauswerfen' : 'Rauswerfen', 'kl ' + (L.frage === u ? 'aus' : ''), `data-u="${u}"`)}${p === 'lobby' && !q.bot ? knopf('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'kl', `data-u="${u}"`) : ''}</div>` : ''}</div>`);
     { const r = k.mz.querySelector('input'); if (r && document.activeElement !== r) { r.value = volVon(u); r.nextElementSibling.textContent = volVon(u); } }
-    const zi = ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx'), av = gutesBild(q.bild); /* wer sein Discord verknüpft hat, bekommt sein Bild an den Namen */
-    setz(k.nm, `<span class="${av ? 'mitav' : ''}">${av ? `<img class="av" src="${q.bild}" alt=""><i>${esc(q.name)}</i>${mikaus() ? '' : zi}` : `${zi}${esc(q.name)}`}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
+    const zi = ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx'), av = gutesBild(q.bild), dn = dcName(u); /* wer sein Discord verknüpft hat, bekommt sein Bild an den Namen */
+    setz(k.nm, `<span class="${av ? 'mitav' : ''}">${av ? `<img class="av" src="${q.bild}" alt=""><i>${esc(q.name)}${dn ? `<small title="Discord: ${esc(dn)}">DC: ${esc(dn)}</small>` : ''}</i>${mikaus() ? '' : zi}` : `${zi}${esc(q.name)}`}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
   });
 }
 // Minispiel am selben Tisch: Wer schläft, tippt Glühwürmchen an. So fällt nicht auf, wer gerade wach ist und tippt.
@@ -846,7 +848,7 @@ function probeAufnahme() {
 }
 function spielerDialog(u, weg = false) {
   const q = R.players[u], m = R.pub.mod?.[u] || {}; if (!q) return; const z = (a, i, t, k = '') => gross(a, i, t, k, `data-u="${u}" data-d="1"`);
-  dialog(`<h1>${esc(q.name)}</h1>${weg ? `<p>Wirklich aus dem Raum werfen? ${esc(q.name)} kann dann nicht mehr beitreten.</p><div class="kn">${z('kickja', 'kick', 'Rauswerfen', 'rot')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>` : `${kannVol(u) ? stimmRegler(u, 'Lautstärke') : ''}${leitet() ? `<div class="sp">${z('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera ist gesperrt' : 'Kamera ausschalten', m.c ? 'rot' : 'leer')}${mikaus() ? '' : z('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon ist gesperrt' : 'Mikrofon ausschalten', m.m ? 'rot' : 'leer')}${bin() && !einton() ? z('hoer', hoert(u) ? 'ohr' : 'ohrx', hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche', hoert(u) ? 'leer' : 'rot') : ''}${phase() === 'lobby' && !q.bot ? z('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'leer') : ''}${z('kick', 'kick', 'Rauswerfen', 'leer')}</div>` : ''}<div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`}`);
+  dialog(`<h1>${esc(q.name)}</h1>${dcName(u) ? `<p class="matt">Discord: <b>${esc(dcName(u))}</b></p>` : ''}${weg ? `<p>Wirklich aus dem Raum werfen? ${esc(q.name)} kann dann nicht mehr beitreten.</p><div class="kn">${z('kickja', 'kick', 'Rauswerfen', 'rot')}${gross('zu', 'x', 'Abbrechen', 'leer')}</div>` : `${kannVol(u) ? stimmRegler(u, 'Lautstärke') : ''}${leitet() ? `<div class="sp">${z('modc', m.c ? 'camx' : 'cam', m.c ? 'Kamera ist gesperrt' : 'Kamera ausschalten', m.c ? 'rot' : 'leer')}${mikaus() ? '' : z('modm', m.m ? 'micx' : 'mic', m.m ? 'Mikrofon ist gesperrt' : 'Mikrofon ausschalten', m.m ? 'rot' : 'leer')}${bin() && !einton() ? z('hoer', hoert(u) ? 'ohr' : 'ohrx', hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche', hoert(u) ? 'leer' : 'rot') : ''}${phase() === 'lobby' && !q.bot ? z('geben', 'horn', auto() ? 'Raum übergeben' : 'Zum Sprecher machen', 'leer') : ''}${z('kick', 'kick', 'Rauswerfen', 'leer')}</div>` : ''}<div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`}`);
 }
 function dialog(h, k = '') { probeEnde(); konto.zugemacht(); beste.zugemacht(); const d = $('#dialog'); d.innerHTML = `<div class="pan ${k}" role="dialog" aria-modal="true">${h}</div>`; d.hidden = false; d.querySelector('button.g,select')?.focus({ preventScroll: true }); }
 document.addEventListener('click', (e) => { if (klang.an && !klang.A) { klang.ctx(); stimmung(); } for (const k of kach.values()) if (k.a.srcObject && k.a.paused) k.a.play().catch(() => {}); if (e.target.id === 'dialog') { if (!L.gast) K.zu(); return; } /* daneben getippt: Fenster zu, nur die Frage nach dem Namen bleibt */ if (L.menu && !e.target.closest('.men,[data-a="menu"]')) { L.menu = L.frage = null; malen(); } const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a; if (Date.now() < (L.sperr || 0) && b.closest('#spiel')) return; /* gerade noch Glühwürmchen gefangen: kein versehentlicher Zug */ if (a !== 'klang' && a !== 'kachel' && a !== 'um' && a !== 'kick') klang.sfx('tap'); Promise.resolve(K[a]?.(b.dataset)).then(malen); malen(); });
