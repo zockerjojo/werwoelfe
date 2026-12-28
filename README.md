@@ -11,7 +11,7 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `aufnahme.html` (Sprecherin) und `aufnahme-mann.html` (Sprecher, leitet auf `aufnahme.html?mann`): Seite, auf der echte Stimmen die Sätze per Link einsprechen. Beide Aufnahmen sind getrennt. Speichert nur im Browser, am Ende entsteht eine Zip-Datei mit Namen wie in `stimme/`
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `werkzeug/zeichnungen.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` sowie `?b=` in `index.html` hochzählen
-- Das Bild des automatischen Sprechers richtet sich nach der gewählten Stimme (`sprecherKarte` in `js/app.js`): `bilder/Sprecher.webp` oder `bilder/Sprecherin.webp`. Die Sprecherin erscheint erst, wenn in `js/stimme.js` unter `FRAU` Aufnahmen stehen
+- Das Bild des automatischen Sprechers richtet sich nach der gewählten Stimme (`sprecherKarte` in `js/app.js`): `bilder/Sprecher.webp` oder `bilder/Sprecherin.webp`. In der Lobby spielt „Anhören“ auf der Karte den Satz `PROBE` aus `js/stimme.js`; bei der Sprecherin kommt ein Hinweis, solange ihre Aufnahme fehlt
 - `js/konto.js`: Discord verknüpfen, Freigabe anfragen, Rechte verteilen
 - `dc/`: kleines Startfenster für Discord (Aktivität), `dc/discord-sdk.js` ist das Discord-SDK, gebündelt mit esbuild. URL-Zuordnungen in der Discord-App: `/fb` auf die Datenbank, `/` auf `dc`
 - `js/bestenliste.js`: Bestenliste der Glühwürmchen
