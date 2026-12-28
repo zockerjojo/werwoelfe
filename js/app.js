@@ -20,7 +20,7 @@ const flasche = (art, k = 'fla') => `<svg class="${k}" viewBox="0 0 120 162" ari
 // Karten und Hintergrund sind fertige Bilder (gebaut mit werkzeug/bilder.py), denn manche Handys malen Zeichnungen fehlerhaft.
 // Nach der Startseite werden alle geladen und in „vorrat“ festgehalten, damit sie beim Umdrehen sofort da sind. Klappt eins nicht, wird es nochmal versucht.
 const FILM = 2; // hochzählen, wenn sich Videos in filme/ ändern
-const BILD = 1, bildAdr = (n) => `bilder/${n}.webp?b=${BILD}`, bild = (r) => `<img src="${bildAdr(r)}" alt="" draggable="false">`, vorrat = {};
+const BILD = 2, bildAdr = (n) => `bilder/${n}.webp?b=${BILD}`, bild = (r) => `<img src="${bildAdr(r)}" alt="" draggable="false">`, vorrat = {};
 const bildLaden = (n, mal = 0) => new Promise((ok) => {
   const i = vorrat[n] = new Image(); i.onload = () => { if (mal) document.querySelectorAll(`img[src="${bildAdr(n)}"]`).forEach((x) => { if (!x.naturalWidth) x.src = bildAdr(n); }); ok(i); };
   i.onerror = () => { if (mal < 5) setTimeout(() => bildLaden(n, mal + 1).then(ok), 1500 * (mal + 1)); else ok(null); }; i.src = bildAdr(n);
