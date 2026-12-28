@@ -12,7 +12,7 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `werkzeug/zeichnungen.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` sowie `?b=` in `index.html` hochzählen
 - Das Bild des automatischen Sprechers richtet sich nach der gewählten Stimme (`sprecherKarte` in `js/app.js`): `bilder/Sprecher.webp` oder `bilder/Sprecherin.webp`. In der Lobby spielt „Anhören“ auf der Karte den Satz `PROBE` aus `js/stimme.js`; bei der Sprecherin kommt ein Hinweis, solange ihre Aufnahme fehlt
-- `js/konto.js`: Discord verknüpfen, Freigabe anfragen, Rechte verteilen
+- `js/konto.js`: Discord verknüpfen, Freigabe anfragen
 - `dc/`: kleines Startfenster für Discord (Aktivität), `dc/discord-sdk.js` ist das Discord-SDK, gebündelt mit esbuild. URL-Zuordnungen in der Discord-App: `/fb` auf die Datenbank, `/` auf `dc`
 - `js/bestenliste.js`: Bestenliste der Glühwürmchen
 - `js/qr.js`: QR-Code für die Einladung, wird im Browser gezeichnet
@@ -30,7 +30,9 @@ Die Videos in `filme/` und ihre Texte in `js/filme.js` macht `werkzeug/rollenvid
 
 ## Rechte
 
-Mitspielen kann jeder mit dem Raum-Code. Räume erstellen darf nur, wer eine Freigabe hat. In der Datenbank steht das unter `rechte/<Nutzer>`: `1` = darf Räume erstellen, `2` = Admin, darf auch Rechte verteilen. Nutzer mit Discord heißen `dc<Discord-ID>`.
+Mitspielen kann jeder mit dem Raum-Code. Räume erstellen darf nur, wer eine Freigabe hat. In der Datenbank steht das unter `rechte/<Nutzer>`: `1` = darf Räume erstellen, `2` = Admin. Nutzer mit Discord heißen `dc<Discord-ID>`.
+
+Verteilt werden die Rechte im Admin-Bereich der Jojo-Seite (Repo `jojo-play`, `src/werwoelfe.js`). Sie greift mit einem Dienstkonto auf die Datenbank zu. Im Browser eines Admins läuft hier nur noch das Aufräumen alter Räume.
 
 `besitzer` ist der Nutzer, dem niemand die Rechte nehmen kann. Er wird nur von Hand in der Firebase-Konsole eingetragen, zusammen mit `rechte/<Besitzer>` = `2`.
 

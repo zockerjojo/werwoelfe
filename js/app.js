@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=59';
-import { Konto, gutesBild } from './konto.js?v=59';
-import { Bestenliste } from './bestenliste.js?v=59';
-import { FILME } from './filme.js?v=59';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=59';
-import { Netz } from './rtc.js?v=59';
-import { Klang, mischen as tonfolge } from './klang.js?v=59';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=59';
-import { TEXTE, FRAU, PROBE, aufnahme, satz, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=59';
-import { SYMBOLE } from './symbole.js?v=59';
-import { qrBild } from './qr.js?v=59';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=61';
+import { Konto, gutesBild } from './konto.js?v=61';
+import { Bestenliste } from './bestenliste.js?v=61';
+import { FILME } from './filme.js?v=61';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=61';
+import { Netz } from './rtc.js?v=61';
+import { Klang, mischen as tonfolge } from './klang.js?v=61';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=61';
+import { TEXTE, FRAU, PROBE, aufnahme, satz, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=61';
+import { SYMBOLE } from './symbole.js?v=61';
+import { qrBild } from './qr.js?v=61';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -186,7 +186,7 @@ async function betreten() {
     if (m && m.sid !== sid) { raus('Du spielst jetzt in einem anderen Tab oder auf einem anderen Gerät weiter.'); return; } // derselbe Spieler hat sich woanders neu angemeldet
     if (m?.on === false && L.da) fb.update(mein, { on: true, weg: null }); namenPruefen();
   });
-  h('pub', (v) => { R.pub = v; namenPruefen(); }); h('votes', (v) => { R.votes = v || {}; }); h(`priv/${ich}`, (v) => { R.priv = v || {}; mehr(); }); h(`ban/${ich}`, (v) => { if (v) { lager.s('gesperrt', JSON.stringify([...gesperrt().slice(-19), L.raum])); lager.s('raum', ''); raus('Der Sprecher hat dich entfernt.'); } });
+  h('pub', (v) => { R.pub = v; namenPruefen(); }); h('votes', (v) => { R.votes = v || {}; }); h(`priv/${ich}`, (v) => { R.priv = v || {}; mehr(); }); h(`ban/${ich}`, (v) => { if (v) { lager.s('gesperrt', JSON.stringify([...gesperrt().slice(-19), L.raum])); lager.s('raum', ''); raus('Du wurdest aus dem Raum entfernt.'); } });
   h(`sig/${ich}`, (v) => { if (!v || !netz) return; for (const [u, m] of Object.entries(v)) { fb.remove(pfad(`sig/${ich}/${u}`)).catch(() => {}); netz.empfangen(u, m); } });
   // Bricht die Verbindung ab, trägt der Server selbst ein, dass und seit wann man weg ist. Nach einem Abbruch wartet die Spielleitung kurz, bis klar ist, ob inzwischen jemand übernommen hat.
   let neuDa = true; ab.push(fb.onValue(stelle('.info/connected'), (s) => {
