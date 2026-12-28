@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=56';
-import { Konto, gutesBild } from './konto.js?v=56';
-import { Bestenliste } from './bestenliste.js?v=56';
-import { FILME } from './filme.js?v=56';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=56';
-import { Netz } from './rtc.js?v=56';
-import { Klang } from './klang.js?v=56';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=56';
-import { TEXTE, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=56';
-import { SYMBOLE } from './symbole.js?v=56';
-import { qrBild } from './qr.js?v=56';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=57';
+import { Konto, gutesBild } from './konto.js?v=57';
+import { Bestenliste } from './bestenliste.js?v=57';
+import { FILME } from './filme.js?v=57';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=57';
+import { Netz } from './rtc.js?v=57';
+import { Klang, mischen as tonfolge } from './klang.js?v=57';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=57';
+import { TEXTE, satz, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=57';
+import { SYMBOLE } from './symbole.js?v=57';
+import { qrBild } from './qr.js?v=57';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -408,7 +408,9 @@ function handeln() {
 
 // ---------- Automatischer Sprecher: läuft im Browser des Raum-Erstellers und benutzt dieselben Aufgaben wie der menschliche Sprecher
 let G = {}; const FRIST = { wolf: 90, amor: 60, liebe: 30, dieb: 60, seherin: 60, hexe: 60 };
-function sprich(n) { const f = TEXTE[n].da.length, v = f ? 1 + wuerfel(f) : 0, d = dauer(n, v); schreib({ 'pub/ansage': { id: Date.now(), n, v } }); G.frei = Date.now() + d + 700; G.still = Date.now() + d + 400; return d; }
+// Welche Fassung eines Satzes in dieser Runde dran ist. Bei allen gleich berechnet, damit jeder sie vorher laden kann. Sind nur manche aufgenommen, kommen nur die.
+function fassung(n, r) { const x = TEXTE[n], alle = [x.t, ...(x.mehr || [])].map((_, i) => i + 1), da = alle.filter((v) => x.da[v - 1]), l = tonfolge(da.length ? da : alle, `${L.raum}${R.pub.spiel || ''}${n}`); return l[r % l.length]; }
+function sprich(n) { const v = fassung(n, R.pub.round || 0), d = dauer(n, v); schreib({ 'pub/ansage': { id: Date.now(), n, v } }); G.frei = Date.now() + d + 700; G.still = Date.now() + d + 400; return d; }
 // Passendes Geräusch: höchstens drei je Nacht und zwei je Tag, nie in eine Ansage hinein, nie zweimal kurz hintereinander dasselbe
 const atmo0 = { zuletzt: [], t: 0 };
 function atmo(ort, nach = 0) { const [chance, liste] = ATMO[ort], d = liste.filter((x) => !atmo0.zuletzt.includes(x)); if (Math.random() > chance || !d.length || (G.nAtmo || 0) >= (phase() === 'nacht' ? 3 : 2)) return; G.plan = { n: zufall(d), um: Date.now() + nach }; }
@@ -495,9 +497,9 @@ function geraeusche(neuDa) { if (!R.pub) return; klang.stumm = einton() && !leit
 let ansageUhr; const ansageWeg = () => { clearTimeout(ansageUhr); $('#ansage').classList.remove('da'); document.documentElement.classList.remove('spricht'); klang.schweig(); };
 function ansage(neuDa) {
   const a = R.pub.ansage, e = $('#ansage'); if (L.ansage === (a?.id || 0)) return; L.ansage = a?.id || 0; if (!a) ansageWeg(); if (neuDa || !a || !TEXTE[a.n]) return;
-  if (a.v) klang.stimme(`${a.n}-${a.v}`); e.innerHTML = `${ic('horn')}<span>${TEXTE[a.n].t}</span>`; e.classList.add('da'); document.documentElement.classList.add('spricht'); clearTimeout(ansageUhr); ansageUhr = setTimeout(() => { e.classList.remove('da'); document.documentElement.classList.remove('spricht'); }, dauer(a.n, a.v) + 900);
+  if (TEXTE[a.n].da[a.v - 1]) klang.stimme(`${a.n}-${a.v}`); e.innerHTML = `${ic('horn')}<span>${satz(a.n, a.v)}</span>`; e.classList.add('da'); document.documentElement.classList.add('spricht'); clearTimeout(ansageUhr); ansageUhr = setTimeout(() => { e.classList.remove('da'); document.documentElement.classList.remove('spricht'); }, dauer(a.n, a.v) + 900);
 }
-const dauer = (n, v) => (v ? TEXTE[n].da[v - 1] : 1600 + TEXTE[n].t.length * 45);
+const dauer = (n, v) => TEXTE[n].da[v - 1] || 1600 + satz(n, v).length * 45;
 // Alle Geräusche des Sprechers: [Name im System, Bild, Text, gerade passend]
 function klangListe() {
   const S = R.sec || {}, n = phase() === 'nacht';
@@ -512,11 +514,11 @@ function pultHtml() {
   return `<div class="pult">${fest.length ? `<div class="pins">${fest.map(([n, i, t, da]) => `<button type="button" class="r kl ${da ? 'da' : ''}" data-a="klang" data-v="${n}" title="${t}" aria-label="Geräusch: ${t}">${i}</button>`).join('')}</div><i class="trenn"></i>` : ''}<button type="button" class="r kl mehr ${L.kbox ? 'an' : ''}" data-a="kbox" aria-expanded="${!!L.kbox}" title="Alle Geräusche" aria-label="Alle Geräusche">${ic('note')}</button><button type="button" class="r kl ${h ? '' : 'zu'}" data-a="hoeralle" aria-pressed="${h}" title="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}" aria-label="${h ? 'Geräusche für alle ausschalten' : 'Geräusche für alle einschalten'}">${ic(h ? 'ohr' : 'ohrx')}</button><button type="button" class="r kl aus" data-a="klangaus" title="Geräusch stoppen" aria-label="Geräusch stoppen">${ic('x')}</button><input type="range" id="tonv" min="0" max="100" value="${R.cfg.laut ?? 70}" title="Lautstärke der Geräusche für alle" aria-label="Lautstärke der Geräusche für alle"></div>${L.kbox ? `<div class="kbox pan"><div class="kk">${ic('note')}<h2>Geräusche</h2>${knopf('kbox', 'x', 'Schließen')}</div>${['Rollen', ...GRUPPEN].map((g) => `<h3>${g}</h3><div class="kg">${alle.filter((x) => x[4] === g).map(([n, i, t, da]) => { const f = L.pins.includes(n); return `<div class="kz"><button type="button" class="${da ? 'da' : ''}" data-a="klang" data-v="${n}">${i}<span>${t}</span></button><button type="button" class="nadel ${f ? 'an' : ''}" data-a="pin" data-v="${n}" aria-pressed="${f}" title="${f ? 'Aus der Leiste nehmen' : 'An die Leiste heften'}" aria-label="${t}: ${f ? 'aus der Leiste nehmen' : 'an die Leiste heften'}">${ic('pin')}</button></div>`; }).join('')}</div>`).join('')}</div>` : ''}`;
 }
 // Kurz nach jedem Wechsel schon holen, was danach kommt: das nächste Musikstück und die Aufnahmen des Sprechers.
-// Hat ein Satz mehrere Fassungen, steht erst beim Sprechen fest, welche es wird. Die lädt dann erst.
-const AUFNAHMEN = Object.keys(TEXTE).filter((n) => TEXTE[n].da.length === 1).map((n) => `${n}-1`);
+// Von jedem Satz nur die Fassung der Runde. In der Lobby steht das neue Spiel noch nicht fest, daher dort alle Fassungen der Begrüßung.
+const aufnahmen = (r) => Object.keys(TEXTE).map((n) => [n, fassung(n, r)]).filter(([n, v]) => TEXTE[n].da[v - 1]).map((x) => x.join('-'));
 function vorladen() {
   if (!L.raum || !R.pub || navigator.connection?.saveData) return; const p = phase(), r = R.pub.round || 0;
-  klang.vorladen({ karte: 'nacht', nacht: 'tag', tag: 'nacht' }[p], `${L.raum}${R.pub.spiel || ''}`, p === 'nacht' ? r : r + 1, !auto() ? [] : p === 'lobby' ? ['1-1'] : AUFNAHMEN);
+  klang.vorladen({ karte: 'nacht', nacht: 'tag', tag: 'nacht' }[p], `${L.raum}${R.pub.spiel || ''}`, p === 'nacht' ? r : r + 1, !auto() ? [] : p === 'lobby' ? TEXTE[1].da.map((_, i) => `1-${i + 1}`) : aufnahmen(p === 'nacht' ? r : r + 1));
 }
 // Der Schuss des Jägers läuft bei allen gleich ab (Zeiten in ms, die Bewegungen dazu stehen in stil.css): Im Ton fällt der Schuss nach 0,8 Sekunden, im Bild nach 3,1.
 const SCHUSS = { ton: 2300, ende: 6500 };

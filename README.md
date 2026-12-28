@@ -5,7 +5,7 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `index.html`, `stil.css`, `js/`: die Website (GitHub Pages)
 - `js/app.js`: Oberfläche und Sprecher-Logik, `js/spiel.js`: Spielregeln, `js/rtc.js`: Bild und Ton zwischen den Browsern, `js/symbole.js`: alle Symbole
 - `js/klang.js`: Musik und Geräusche abspielen, `js/effekte.js`: im Browser erzeugte Geräusche, `js/klaenge.js`: Liste der Geräusche für den Sprecher
-- `js/stimme.js` und `stimme/`: Texte und Aufnahmen des automatischen Sprechers (`stimme/<Nummer>-<Fassung>.mp3`, Längen in `js/stimme.js`), `werkzeug/stimme.py` säubert neue Aufnahmen
+- `js/stimme.js` und `stimme/`: Texte und Aufnahmen des automatischen Sprechers (`stimme/<Nummer>-<Fassung>.mp3`, Längen in `js/stimme.js`; je Satz mehrere Fassungen, jede Runde ist eine andere dran), `werkzeug/stimme.py` säubert neue Aufnahmen
 - Die Stimme des automatischen Sprechers ist eine KI-Stimme, erzeugt mit Phonon 40m Deutsch von Gradium ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), nur nicht kommerziell)
 - `aufnahme.html`: Seite für einen echten Sprecher, der die Sätze per Link einspricht. Speichert nur im Browser, am Ende entsteht eine Zip-Datei mit Namen wie in `stimme/`
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
