@@ -1,14 +1,14 @@
-import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=58';
-import { Konto, gutesBild } from './konto.js?v=58';
-import { Bestenliste } from './bestenliste.js?v=58';
-import { FILME } from './filme.js?v=58';
-import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=58';
-import { Netz } from './rtc.js?v=58';
-import { Klang, mischen as tonfolge } from './klang.js?v=58';
-import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=58';
-import { TEXTE, FRAU, aufnahme, satz, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=58';
-import { SYMBOLE } from './symbole.js?v=58';
-import { qrBild } from './qr.js?v=58';
+import { fb, fbLaden, setzDb, stelle, hole, aendern } from './daten.js?v=59';
+import { Konto, gutesBild } from './konto.js?v=59';
+import { Bestenliste } from './bestenliste.js?v=59';
+import { FILME } from './filme.js?v=59';
+import { ROLLEN, SCHRITTE, AUFGABE, STANDARD, kartenListe, austeilen, passend, auszaehlen, mitLiebe, sieger, darfSenden, darfEmpfangen } from './spiel.js?v=59';
+import { Netz } from './rtc.js?v=59';
+import { Klang, mischen as tonfolge } from './klang.js?v=59';
+import { KLAENGE, GRUPPEN, pegel } from './klaenge.js?v=59';
+import { TEXTE, FRAU, aufnahme, satz, WACH, SCHLAF, SIEG, ATMO } from './stimme.js?v=59';
+import { SYMBOLE } from './symbole.js?v=59';
+import { qrBild } from './qr.js?v=59';
 
 const KONFIG = { apiKey: 'AIzaSyD_Xwd_Qm47Pz9jD7-8jOCx1FB_Sj9o-fI', authDomain: 'werwolf-blutmond.firebaseapp.com', databaseURL: 'https://werwolf-blutmond-default-rtdb.europe-west1.firebasedatabase.app', projectId: 'werwolf-blutmond', appId: '1:334393031721:web:195e960499e6492351f038' };
 const MAX = 20;
@@ -26,7 +26,7 @@ const bildLaden = (n, mal = 0) => new Promise((ok) => {
   i.onerror = () => { if (mal < 5) setTimeout(() => bildLaden(n, mal + 1).then(ok), 1500 * (mal + 1)); else ok(null); }; i.src = bildAdr(n);
 });
 async function bilderLaden() {
-  bildLaden('nacht'); await bildLaden('back'); bahnenBauen(); await Promise.all([...Object.keys(ROLLEN), 'Kein', 'Sprecher'].map((k) => bildLaden(k)));
+  bildLaden('nacht'); await bildLaden('back'); bahnenBauen(); await Promise.all([...Object.keys(ROLLEN), 'Kein', 'Sprecher', 'Sprecherin'].map((k) => bildLaden(k)));
   const t = await bildLaden('tag'); if (t) { t.alt = ''; t.className = 'tg'; $('#szene').append(t); }
 }
 const knopf = (a, i, t, k = '', x = '') => `<button type="button" class="r ${k}" data-a="${a}" title="${t}" aria-label="${t}" ${x}>${ic(i)}</button>`;
@@ -54,7 +54,7 @@ const bin = () => leitet() && !auto() && !(R.priv.role && laeuft()) /* wer selbs
 const spieler = () => Object.keys(R.players).filter((u) => u !== sprecher() && u !== ROBO && !(R.pub?.mensch && u === R.pub.vertritt)).sort((a, b) => (R.players[a].t || 0) - (R.players[b].t || 0) || (a < b ? -1 : 1));
 const gesehen = (u) => !!R.players[u]?.bot || (!!R.pub?.spiel && R.players[u]?.ges === R.pub.spiel);
 const lebend = () => spieler().filter((u) => !tot()[u] && (phase() === 'lobby' || !R.sec || R.sec.rollen?.[u]));
-const nam = (u) => R.players[u]?.name || '?', online = (u) => R.players[u]?.on !== false;
+const nam = (u) => (u === ROBO && R.players[u] ? sprecherKarte() : R.players[u]?.name || '?'), online = (u) => R.players[u]?.on !== false;
 // Discord-Name, wenn jemand mit verknüpftem Discord hier anders heißt. Der Spielname fasst nur 14 Zeichen, gekürzt gilt deshalb als gleich.
 const dcZu = new Set(), dcName = (u) => { const q = R.players[u], d = u.startsWith('dc') && typeof q?.dcn === 'string' ? q.dcn.trim() : ''; return d && !d.toLowerCase().startsWith(String(q.name).trim().toLowerCase()) ? d : ''; };
 // Namen gibt es je Raum nur einmal, Groß- und Kleinschreibung egal. Wer gerade nicht verbunden ist, zählt nicht mit, sonst käme man nach einem Abbruch nicht mit seinem Namen zurück.
@@ -502,6 +502,7 @@ function ansage(neuDa) {
 // Jeder wählt seine Stimme selbst (nur auf diesem Gerät). Das Spiel wartet deshalb immer auf die längere der beiden Aufnahmen.
 const frauFertig = () => Object.keys(TEXTE).every((n) => TEXTE[n].da.every((_, i) => FRAU[n]?.[i]));
 const frau = () => lager.g('stimme') === 'frau';
+const sprecherKarte = () => (frau() && Object.keys(FRAU).length ? 'Sprecherin' : 'Sprecher'); // ihr Bild erst, wenn es Aufnahmen von ihr gibt, sonst spricht zu ihm die männliche Stimme
 const dauer = (n, v) => Math.max(TEXTE[n].da[v - 1] || 0, FRAU[n]?.[v - 1] || 0) || 1600 + satz(n, v).length * 45;
 // Alle Geräusche des Sprechers: [Name im System, Bild, Text, gerade passend]
 function klangListe() {
@@ -614,7 +615,7 @@ function waehlbar(u) {
 const roboDa = () => !!L.raum && !L.gast && auto() && pp() === 'nacht' && !!R.players[ROBO];
 function sprecherBild(ohneKachel, p) {
   const e = $('#sprecher'), v = e.querySelector('video'), robo = roboDa(), s = stroeme.get(sprecher()), an = !robo && L.raum && !bin() && ohneKachel && !!R.players[sprecher()]?.cam && !!s && !!s.getVideoTracks().length;
-  if (v.srcObject !== (an ? s : null)) { v.srcObject = an ? s : null; if (an) v.play().catch(() => {}); } setz(e.querySelector('div'), robo ? bild('Sprecher') : ''); v.hidden = robo;
+  if (v.srcObject !== (an ? s : null)) { v.srcObject = an ? s : null; if (an) v.play().catch(() => {}); } setz(e.querySelector('div'), robo ? bild(sprecherKarte()) : ''); v.hidden = robo;
   e.hidden = !robo && (!an || !v.videoWidth); e.classList.toggle('robo', robo); e.classList.toggle('dabei2', robo && !ohneKachel); e.classList.toggle('oben', p === 'karte'); e.querySelector('span').textContent = robo || an ? nam(sprecher()) : '';
 }
 // Mikrofon und Kamera sitzen an der eigenen Karte. Ist die gerade nicht zu sehen (Schlafen, Morgen, Meldungen, Glühwürmchen in der Lobby), stehen sie so lange oben.
@@ -646,7 +647,7 @@ function kachelnMalen() {
     k.el.style.setProperty('--s', best.s + 'rem'); k.el.style.transform = `translate(${x}rem,${y}rem) rotate(${sel || seen || L.menu === u ? 0 : a * .6}deg)`;
     const eigen = u === ich && p !== 'lobby'; const rand = d ? '#8d8d99' : host ? '#ffb7a0' : (eigen || bin() || R.pub.alle || rudel(u)) && r ? ROLLEN[r].f : '#5a3a9a'; k.el.style.setProperty('--rand', rand); k.el.style.setProperty('--sf', t === 'amor' ? '#ff86bf' : t === 'hexe' ? '#c56bf0' : '#ffe08a');
     // Tot ohne Kamera: echte Rolle. Lebend ohne Kamera: immer die Rückseite. Nur der Sprecher sieht die Rolle.
-    const front = u === ROBO ? 'Sprecher' : host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || (!seen && gesehenVon(u)) || 'back'; setz(k.kb, bild(front)); const bl = blickAuf(u); if (bl) setz(k.bl, AUGEN); if (k.bw !== bl) { k.bw = bl; k.el.style.setProperty('--bl', bl.toFixed(3)); k.el.style.setProperty('--blv', `-${streu(u) % 5000}ms`); } if (seen) setz(k.hin, bild(R.priv.data.seen.r));
+    const front = u === ROBO ? sprecherKarte() : host ? 'back' : d || R.pub.alle?.[u] || (bin() && p !== 'lobby' && r) || (!seen && gesehenVon(u)) || 'back'; setz(k.kb, bild(front)); const bl = blickAuf(u); if (bl) setz(k.bl, AUGEN); if (k.bw !== bl) { k.bw = bl; k.el.style.setProperty('--bl', bl.toFixed(3)); k.el.style.setProperty('--blv', `-${streu(u) % 5000}ms`); } if (seen) setz(k.hin, bild(R.priv.data.seen.r));
     const c = k.el.classList; const an = (x2, w) => c.toggle(x2, !!w); an('bild', cam); an('ich', u === ich); an('tot', d); an('sel', sel && !seen); an('um', seen); an('gross', seen); an('wahl', waehlbar(u)); an('weg', q.on === false); an('ruht', bin() && p === 'nacht' && !d && !auf()[u]); an('erledigt', bin() && p === 'nacht' && !d && istFertig(u));
     k.f.setAttribute('aria-label', nam(u) + (d ? ', tot' : waehlbar(u) ? ' auswählen' : '')); k.f.disabled = false;
     let z = ''; const zeigR = d || R.pub.alle?.[u] || (bin() && p !== 'lobby') || rudel(u) || eigen; const gs = !d && !seen && !zeigR ? gesehenVon(u) : null; if (gs) z += `<span class="ab or" style="background:${ROLLEN[gs]?.f || '#5fd39a'}" title="Von dir gesehen: ${ROLLEN[gs]?.n || 'kein Werwolf'}">${ic(ROLLEN[gs] ? gs : 'ok')}</span>`;
@@ -666,7 +667,7 @@ setz(k.zu, z);
     { const r = k.mz.querySelector('input'); if (r && document.activeElement !== r) { r.value = volVon(u); r.nextElementSibling.textContent = volVon(u); } }
     const zi = u === ich && !mikaus() ? '' : ic(u === ROBO ? 'horn' : q.bot ? 'dice' : mikaus() ? 'user' : q.mic && !m.m ? 'mic' : 'micx'), av = gutesBild(q.bild), dn = dcName(u); /* wer sein Discord verknüpft hat, bekommt sein Bild an den Namen */
     const zu = dcZu.has(u); /* Tipp aufs Namensschild klappt den Discord-Namen weg und wieder auf, nur auf diesem Gerät */
-    setz(k.nm, `<span class="${av ? 'mitav' : ''}"${dn && av ? ` role="button" tabindex="0" data-a="dcn" data-u="${u}" aria-expanded="${!zu}" title="Discord: ${esc(dn)}"` : ''}>${av ? `<img class="av" src="${q.bild}" alt=""><i>${esc(q.name)}${dn && !zu ? `<small>DC: ${esc(dn)}</small>` : ''}</i>${mikaus() ? '' : zi}` : `${zi}${esc(q.name)}`}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(q.name)} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(q.name)}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich ? eigeneKn() : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
+    setz(k.nm, `<span class="${av ? 'mitav' : ''}"${dn && av ? ` role="button" tabindex="0" data-a="dcn" data-u="${u}" aria-expanded="${!zu}" title="Discord: ${esc(dn)}"` : ''}>${av ? `<img class="av" src="${q.bild}" alt=""><i>${esc(nam(u))}${dn && !zu ? `<small>DC: ${esc(dn)}</small>` : ''}</i>${mikaus() ? '' : zi}` : `${zi}${esc(nam(u))}`}</span>${bin() && !host ? `<button type="button" class="oh ${hoert(u) ? '' : 'zu'}" data-a="hoer" data-u="${u}" aria-pressed="${hoert(u)}" title="${hoert(u) ? 'Hört die Geräusche' : 'Hört keine Geräusche'}" aria-label="${esc(nam(u))} ${hoert(u) ? 'hört die Geräusche' : 'hört keine Geräusche'}">${ic(hoert(u) ? 'ohr' : 'ohrx')}</button>` : ''}${(leitet() && !host && u !== ich) || kannVol(u) ? `<button type="button" data-a="menu" data-u="${u}" title="${leitet() ? 'Verwalten' : 'Lautstärke'}" aria-label="${esc(nam(u))}: ${leitet() ? 'verwalten' : 'Lautstärke'}">${ic(L.menu === u ? 'x' : 'gear')}</button>` : ''}${u === ich ? eigeneKn() : ''}${u === ich && p === 'lobby' ? `<button type="button" class="stift" data-a="name" title="Namen ändern" aria-label="Deinen Namen ändern">${ic('stift')}</button>` : ''}`);
   });
 }
 // Minispiel am selben Tisch: Wer schläft, tippt Glühwürmchen an. So fällt nicht auf, wer gerade wach ist und tippt.
@@ -956,7 +957,7 @@ document.addEventListener('input', (e) => { const b = e.target.closest('.reg')?.
 document.addEventListener('input', (e) => { const du = e.target.dataset.stimme; if (du) { const w = Math.abs(e.target.value - 100) < 6 ? 100 : +e.target.value; e.target.value = w; e.target.nextElementSibling.textContent = w; if (w === 100) delete stimmVol[volName(du)]; else stimmVol[volName(du)] = w; lager.s('stimmen', JSON.stringify(stimmVol)); const k = kach.get(du); if (k) stimmeStellen(k, du, darfEmpfangen(lage(), ich, du).ton); return; } if (e.target.id === 'name' || e.target.id === 'gname') L.name = e.target.value; if (e.target.id === 'code') { L.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (e.target.value !== L.code) e.target.value = L.code; } const i = e.target.id, w = +e.target.value; if (i === 'dvola') { klang.lautA(w / 100); lager.s('vola', w); for (const [u, k] of kach) if (u !== ich) stimmeStellen(k, u, darfEmpfangen(lage(), ich, u).ton); } if (i === 'dvol') { klang.laut(w / 100); stimmung(); /* auf 0 läuft keine Musik */ lager.s('vol', w); } if (i === 'dvolg') { klang.lautG(w / 100); lager.s('volg', w); } if (i === 'dvols') { klang.lautS(w / 100); lager.s('vols', w); } if (i.startsWith('dvol')) e.target.nextElementSibling.textContent = Math.round(w / e.target.dataset.m * 100); });
 document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('input')) e.preventDefault(); }); // Bilder nicht mit der Maus wegziehen
 document.addEventListener('wheel', (e) => { const p = e.target.closest?.('.pins'); if (p) p.scrollLeft += e.deltaY || e.deltaX; }, { passive: true });
-document.addEventListener('change', async (e) => { if (e.target.id === 'dvolg') { klang.ctx(); klang.geraeusch('k:eule', lautstark('k:eule')); } if (e.target.id === 'dvols') { klang.ctx(); klang.stimme(aufnahme(2, 1, frau())); } if (e.target.id === 'dstimme') { lager.s('stimme', e.target.value); $('#dfrau').hidden = !frau() || frauFertig(); klang.ctx(); klang.stimme(aufnahme(2, 1, frau())); vorladen(); } if (e.target.id === 'tonv') H.cfg('laut', +e.target.value); if (e.target.id === 'dregen') { lager.s('regen', e.target.checked ? '1' : '0'); lager.s('zaeh', '0'); } if (e.target.id === 'dprobe') { medien.tonId = e.target.value; lager.s('tonid', medien.tonId); if (medien.ton) { probeEnde(); await tonHolen(); sagen(); } await probeStart(); } if (e.target.id === 'dton') { medien.tonId = e.target.value; lager.s('tonid', medien.tonId); if (medien.ton) { await tonHolen(); sagen(); } } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
+document.addEventListener('change', async (e) => { if (e.target.id === 'dvolg') { klang.ctx(); klang.geraeusch('k:eule', lautstark('k:eule')); } if (e.target.id === 'dvols') { klang.ctx(); klang.stimme(aufnahme(2, 1, frau())); } if (e.target.id === 'dstimme') { lager.s('stimme', e.target.value); $('#dfrau').hidden = !frau() || frauFertig(); klang.ctx(); klang.stimme(aufnahme(2, 1, frau())); vorladen(); malen(); } if (e.target.id === 'tonv') H.cfg('laut', +e.target.value); if (e.target.id === 'dregen') { lager.s('regen', e.target.checked ? '1' : '0'); lager.s('zaeh', '0'); } if (e.target.id === 'dprobe') { medien.tonId = e.target.value; lager.s('tonid', medien.tonId); if (medien.ton) { probeEnde(); await tonHolen(); sagen(); } await probeStart(); } if (e.target.id === 'dton') { medien.tonId = e.target.value; lager.s('tonid', medien.tonId); if (medien.ton) { await tonHolen(); sagen(); } } if (e.target.id === 'dbild') { medien.bildId = e.target.value; if (L.cam) { await bildHolen(); sagen(); } } });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.a === 'dcn') { e.preventDefault(); e.target.click(); return; } if (e.key === 'Escape') { L.kbox = false; if ($('#dialog').hidden) L.wartet = false; if ($('#dialog').hidden) L.einst = false; K.zu(); L.menu = null; malen(); } if (e.key === 'Enter' && (e.target.id === 'name' || e.target.id === 'code')) rein(false); if (e.key === 'Enter' && e.target.id === 'neuname') K.nameja(); if (e.key === 'Enter' && e.target.id === 'gname') { K.gastja(); malen(); } });
 addEventListener('resize', () => { format(); malen(); clearTimeout(bahnenBauen.t); bahnenBauen.t = setTimeout(bahnenBauen, 300); }); const FASSUNG = new URL(import.meta.url).searchParams.get('v');
 async function neuesteFassung() { if (L.raum || L.laedt || document.hidden) return; try { const t = await (await fetch('index.html', { cache: 'no-store' })).text(), v = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (v && FASSUNG && +v > +FASSUNG && !L.raum && lager.g('geladen') !== v) { lager.s('geladen', v); location.replace(`${location.pathname}?n=${v}${location.hash}`); } } catch { /* egal */ } }
