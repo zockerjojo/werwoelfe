@@ -1,10 +1,10 @@
-// Discord verknüpfen (freiwillig), Rechte verteilen und Freigaben anfragen.
+// Discord verknüpfen (freiwillig) und Freigaben anfragen. Rechte verteilt der Admin-Bereich der Jojo-Seite (Repo jojo-play).
 // Wer was darf, prüft allein die Datenbank (database.rules.json). Hier geht es nur um die Anzeige und die Knöpfe.
-// Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin, darf Rechte verteilen
-import { fb, stelle, hole, aendern } from './daten.js?v=58';
+// Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin
+import { fb, stelle, hole, aendern } from './daten.js?v=60';
 
 const HELFER = 'https://anmeldung.werwoelfe-spiel.workers.dev/', DISCORD = '1586545812488327208'; // Adresse des Helfers bei Cloudflare (werkzeug/anmeldung.js) und Client-ID der Discord-App
-const SEITE = 'https://xn--werwlfe-d1a.site/', STUFEN = [['auge', 'Nur spielen', 'Nur spielen'], ['horn', 'Räume erstellen', 'Räume erstellen'], ['schild', 'Rechte verteilen', 'Admin']];
+const SEITE = 'https://xn--werwlfe-d1a.site/';
 const url64 = (d) => btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const BILDER = /^data:image\/(webp|png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/;
 export const gutesBild = (b) => typeof b === 'string' && b.length <= 20000 && BILDER.test(b);
@@ -13,9 +13,9 @@ const kurz = (t, n) => { let s = ''; for (const c of String(t || '').trim()) { i
 
 // w = Werkzeuge aus app.js
 export function Konto(w) {
-  const { ic, esc, gross, knopf, setz, melde, dialog, lager, L } = w, $ = (s) => document.querySelector(s), ich = () => w.ich(), jetzt = () => fb.serverTimestamp();
+  const { ic, esc, gross, setz, melde, dialog, lager, L } = w, $ = (s) => document.querySelector(s), ich = () => w.ich(), jetzt = () => fb.serverTimestamp();
   let profil = null; try { profil = JSON.parse(lager.g('dc')) || null; } catch { /* leer */ }
-  let recht = 0, bekannt = false, gefragt = null, offen = {}, laeuft = false, menue = false, ab = [], fenster = '', abF = [], leute = {}, rechte = {}, besitzer = null, suche = '';
+  let recht = 0, bekannt = false, gefragt = null, laeuft = false, menue = false, ab = [], fenster = '';
   const da = () => !!profil && (!ich() || ich() === `dc${profil.id}`); // in einem zweiten Tab kann man ohne Discord dabei sein
   const avatar = (b) => (gutesBild(b) ? `<img class="av" src="${b}" alt="">` : `<span class="av">${ic('user')}</span>`);
   const sicher = (p) => p.catch((e) => { console.warn(e.code || e.message); melde('Das hat nicht geklappt. Prüfe deine Verbindung.'); return 'fehler'; });
@@ -24,12 +24,12 @@ export function Konto(w) {
 
   // ---------- Was darf ich? Läuft mit, sobald man angemeldet ist
   function hoeren() {
-    ab.forEach((f) => f()); ab = []; recht = 0; bekannt = false; gefragt = null; offen = {}; const u = ich(); if (!u) return; let alle = null, sauber = false;
+    ab.forEach((f) => f()); ab = []; recht = 0; bekannt = false; gefragt = null; const u = ich(); if (!u) return; let sauber = false;
     const h = (p, f) => fb.onValue(stelle(p), (x) => { f(x.val()); zeichnen(); }, (e) => console.warn(p, e.code));
     ab.push(h(`rechte/${u}`, (v) => {
       const war = recht; recht = +v || 0; if (bekannt && !war && recht && fenster !== 'freigabe') melde('Du darfst jetzt Räume erstellen.'); bekannt = true; lager.s('recht', recht ? '1' : ''); if (recht) lager.s('anfrage', '');
-      if (recht === 2 && !alle) { alle = h('anfragen', (a) => { offen = a || {}; }); if (!sauber) { sauber = true; aufraeumen(); } } else if (recht !== 2 && alle) { alle(); alle = null; offen = {}; if (fenster === 'rechte') w.zu(); }
-    }), h(`anfragen/${u}`, (v) => { gefragt = v; lager.s('anfrage', v ? '1' : ''); }), () => alle?.());
+      if (recht === 2 && !sauber) { sauber = true; aufraeumen(); }
+    }), h(`anfragen/${u}`, (v) => { gefragt = v; lager.s('anfrage', v ? '1' : ''); }));
   }
   // Räume, die seit über einem Tag niemand mehr gestartet hat, löscht der Browser eines Admins nebenbei
   async function aufraeumen() { try { const r = (await hole('raeume')) || {}, grenze = Date.now() - 25 * 3600000; for (const c of Object.keys(r).filter((x) => r[x] < grenze)) await aendern({ [`rooms/${c}`]: null, [`raeume/${c}`]: null });
@@ -65,16 +65,16 @@ export function Konto(w) {
       await w.verbinden(); if (ich() === `dc${profil?.id}`) { await w.rangWeg(); const x = { [`leute/${ich()}`]: null, [`anfragen/${ich()}`]: null }; await aendern({ ...x, [`rechte/${ich()}`]: null }).catch(() => aendern(x)); /* beim Besitzer der Seite bleibt das Recht stehen */ }
       ab.forEach((f) => f()); ab = []; await w.abmelden();
     } catch (e) { console.warn(e.code || e.message); if (u) hoeren(); laeuft = false; melde('Das hat nicht geklappt. Prüfe deine Verbindung.'); w.malen(); return; }
-    profil = null; recht = 0; gefragt = null; offen = {}; ['dc', 'recht'].forEach((k) => lager.s(k, '')); laeuft = false; melde('Die Verknüpfung ist gelöst.'); w.malen();
+    profil = null; recht = 0; gefragt = null; ['dc', 'recht'].forEach((k) => lager.s(k, '')); laeuft = false; melde('Die Verknüpfung ist gelöst.'); w.malen();
   }
 
   // ---------- Oben rechts auf der Startseite
   function malen() {
-    const n = Object.values(offen).filter(Boolean).length, schild = recht === 2 ? `<button type="button" class="r schild" data-a="rechte" title="Rechte verteilen" aria-label="Rechte verteilen${n ? `, ${n} ${n === 1 ? 'neue Anfrage' : 'neue Anfragen'}` : ''}">${ic('schild')}${n ? `<b>${n}</b>` : ''}</button>` : '', medal = `<button type="button" class="r medal" data-a="best" title="Bestenliste" aria-label="Bestenliste der Glühwürmchen">${ic('medaille')}</button>`;
-    setz($('#konto'), L.raum || L.oeffne ? '' : da() ? `${schild}${medal}<button type="button" class="chip" data-a="dcm" aria-expanded="${menue}" title="Dein Discord">${avatar(profil.bild)}<span>${esc(profil.name)}</span>${ic('ab')}</button>${menue ? `<div class="dcm pan"><button type="button" data-a="dcneu">${ic('neu')}Bild und Namen neu laden</button><button type="button" data-a="dcweg">${ic('x')}Verknüpfung lösen</button><button type="button" data-a="daten">${ic('user')}Was wird gespeichert?</button></div>` : ''}`
-      : `${schild}${medal}<div class="dcn"><button type="button" class="dck" data-a="dc" ${laeuft ? 'disabled' : ''}>${ic('user')}<span>${laeuft ? 'Moment …' : 'Discord verknüpfen'}</span></button><small>${wozu}</small></div>`);
+    const medal = `<button type="button" class="r medal" data-a="best" title="Bestenliste" aria-label="Bestenliste der Glühwürmchen">${ic('medaille')}</button>`;
+    setz($('#konto'), L.raum || L.oeffne ? '' : da() ? `${medal}<button type="button" class="chip" data-a="dcm" aria-expanded="${menue}" title="Dein Discord">${avatar(profil.bild)}<span>${esc(profil.name)}</span>${ic('ab')}</button>${menue ? `<div class="dcm pan"><button type="button" data-a="dcneu">${ic('neu')}Bild und Namen neu laden</button><button type="button" data-a="dcweg">${ic('x')}Verknüpfung lösen</button><button type="button" data-a="daten">${ic('user')}Was wird gespeichert?</button></div>` : ''}`
+      : `${medal}<div class="dcn"><button type="button" class="dck" data-a="dc" ${laeuft ? 'disabled' : ''}>${ic('user')}<span>${laeuft ? 'Moment …' : 'Discord verknüpfen'}</span></button><small>${wozu}</small></div>`);
   }
-  function zeichnen() { w.malen(); if (fenster === 'rechte') liste(); if (fenster === 'freigabe') freigabeMalen(); }
+  function zeichnen() { w.malen(); if (fenster === 'freigabe') freigabeMalen(); }
 
   // ---------- Fenster: Raum erstellen ohne Freigabe
   function freigabe() { dialog('<div id="fr"></div>'); fenster = 'freigabe'; freigabeMalen(); $('#fr .g')?.focus({ preventScroll: true }); }
@@ -91,26 +91,6 @@ export function Konto(w) {
     await w.verbinden(); await sicher(aendern({ ...(da() ? {} : { [`leute/${ich()}`]: { name: kurz(n, 14), t: jetzt() } }), [`anfragen/${ich()}`]: jetzt() }));
   }
 
-  // ---------- Fenster: Rechte verteilen (nur für Admins)
-  function rechteAuf() {
-    menue = false; suche = ''; dialog(`<div class="rk">${ic('schild')}<h1>Rechte verteilen</h1>${knopf('zu', 'x', 'Schließen', 'kl')}</div><label class="ein">${ic('lupe')}<span class="vs">Name oder ID suchen</span><input id="rsuche" placeholder="Name oder ID suchen" autocomplete="off" spellcheck="false"></label><div class="rl"></div><div class="rv"><b>Jemanden vorab eintragen</b><div><label class="ein">${ic('user')}<span class="vs">Discord-ID</span><input id="rneu" inputmode="numeric" maxlength="24" placeholder="Discord-ID" autocomplete="off"></label>${knopf('rdazu', 'plus', 'Eintragen')}</div></div><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`, 'rechte');
-    fenster = 'rechte'; document.activeElement?.blur(); const h = (p, f) => abF.push(fb.onValue(stelle(p), (x) => { f(x.val() || {}); liste(); }, (e) => console.warn(p, e.code))); h('rechte', (v) => { rechte = v; }); h('leute', (v) => { leute = v; if (Object.keys(rechte).length) veraltet(); }); h('besitzer', (v) => { besitzer = v; }); liste();
-  }
-  // Wer ohne Discord gefragt hat und keine Rechte bekam, fällt nach 60 Tagen aus der Liste
-  function veraltet() { const x = {}, g = Date.now() - 60 * 86400000; for (const [u, p] of Object.entries(leute)) if (!u.startsWith('dc') && !rechte[u] && !offen[u] && p.t < g) { x[`leute/${u}`] = null; x[`anfragen/${u}`] = null; } if (Object.keys(x).length) aendern(x).catch((e) => console.warn('veraltet', e.code || e.message)); }
-  function liste() {
-    const e = $('#dialog .rl'); if (!e) return; const q = suche.trim().toLowerCase(), zahl = /^\d+$/.test(q);
-    // Der Besitzer der Seite und man selbst stehen nicht in der Liste
-    const alle = [...new Set([...Object.keys(leute), ...Object.keys(rechte)])].filter((u) => u !== besitzer && u !== ich()).map((u) => ({ u, id: u.startsWith('dc') ? u.slice(2) : '', name: leute[u]?.name || 'Ohne Namen', bild: leute[u]?.bild, vorab: !!leute[u]?.vorab, n: rechte[u] || 0, fragt: offen[u] || 0 })).filter((p) => !q || (!zahl && p.name.toLowerCase().includes(q)) || (zahl && (p.id.includes(q) || p.name.includes(q))));
-    alle.sort((a, b) => a.fragt - b.fragt || a.name.localeCompare(b.name, 'de')); const fr = alle.filter((p) => p.fragt), li = alle.filter((p) => !p.fragt), nr = (p) => (p.id ? `ID ${p.id}` : 'Ohne Discord');
-    setz(e, `${fr.map((p) => `<div class="rzeile fragt">${avatar(p.bild)}<div class="rname"><b>${esc(p.name)} fragt an</b><span>Möchte Räume erstellen</span><span class="nr">${nr(p)}</span></div><div class="ra">${gross('rja', 'ok', 'Erlauben', 'gruen', `data-u="${esc(p.u)}"`)}${gross('rnein', 'x', 'Ablehnen', 'leer', `data-u="${esc(p.u)}"`)}</div></div>`).join('')}${li.map((p) => `<div class="rzeile">${avatar(p.bild)}<div class="rname ${zahl ? 'idsuche' : ''}"><b>${esc(p.vorab ? 'Noch nie hier' : p.name)}</b><span class="rst">${STUFEN[p.n][1]}</span><span class="nr">${nr(p)}</span></div><div class="stufen" role="group" aria-label="Rechte von ${esc(p.name)}">${STUFEN.map(([i, t, k], n) => `<button type="button" class="s${n} ${p.n === n ? 'an' : ''}" data-a="rstufe" data-u="${esc(p.u)}" data-v="${n}" aria-pressed="${p.n === n}" title="${t}" aria-label="${t}">${ic(i)}<span>${k}</span></button>`).join('')}</div></div>`).join('')}${alle.length ? '' : `<p class="matt">${q ? 'Niemand gefunden.' : 'Noch niemand da.'} Hier steht, wer sein Discord verknüpft oder eine Freigabe angefragt hat.</p>`}`);
-  }
-  const stufe = (u, n) => sicher(aendern({ [`rechte/${u}`]: n || null, ...(offen[u] !== undefined ? { [`anfragen/${u}`]: null } : {}) }));
-  async function dazu() {
-    const e = $('#rneu'), id = e.value.replace(/\D/g, ''), u = `dc${id}`; if (id.length < 17 || id.length > 20) { melde('Eine Discord-ID hat 17 bis 20 Ziffern.'); e.focus(); return; } if (u === besitzer || u === ich()) { melde('Das bist du selbst oder der Besitzer der Seite.'); return; }
-    if (leute[u] || rechte[u]) { e.value = ''; suche = $('#rsuche').value = id; liste(); melde('Diese ID steht schon in der Liste.'); return; } if (await sicher(aendern({ [`leute/${u}`]: { name: 'Noch nie hier', vorab: true, t: jetzt() }, [`rechte/${u}`]: 1 })) !== 'fehler') { e.value = ''; melde('Eingetragen. Nach dem Verknüpfen darf die Person Räume erstellen.'); }
-  }
-
   // ---------- Fenster: Was wird gespeichert?
   function daten() {
     menue = false; const z = (t, x) => `<div><b>${t}</b><p>${x}</p></div>`;
@@ -118,14 +98,13 @@ export function Konto(w) {
   }
   const K = {
     dc: starten, dcneu() { menue = false; return starten(); }, dcm() { menue = !menue; }, dcweg() { menue = false; dialog(`<h1>Verknüpfung lösen?</h1><p>Dein Name, dein Bild und deine Discord-ID werden hier gelöscht, auch deine Freigabe und deine Punkte in der Bestenliste. Du kannst danach ohne Discord weiterspielen.</p><div class="kn">${gross('dcwegja', 'x', 'Lösen', 'rot')}${gross('zu', 'zur', 'Abbrechen', 'leer')}</div>`); }, dcwegja: loesen,
-    daten, fragen, rechte: rechteAuf, rja: (e) => stufe(e.u, 1), rnein: (e) => sicher(aendern({ [`anfragen/${e.u}`]: false })), rstufe: (e) => stufe(e.u, +e.v), rdazu: dazu,
+    daten, fragen,
   };
-  document.addEventListener('input', (e) => { if (e.target.id === 'rsuche') { suche = e.target.value; liste(); } if (e.target.id === 'rneu') { const s = e.target.value.replace(/\D/g, ''); if (s !== e.target.value) e.target.value = s; } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'rneu') dazu(); if (e.key === 'Escape' && menue) { menue = false; w.malen(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menue) { menue = false; w.malen(); } });
   document.addEventListener('click', (e) => { if (menue && !e.target.closest('#konto')) { menue = false; w.malen(); } });
   addEventListener('pageshow', (e) => { if (e.persisted && laeuft) { laeuft = false; w.malen(); } }); // mit der Zurück-Taste von Discord wiedergekommen
-  // Wer schon mal hier war, wird gleich verbunden, damit Schild und Freigabe stimmen
+  // Wer schon mal hier war, wird gleich verbunden, damit die Freigabe stimmt
   async function los(link) { const z = await zurueck(); if (z === 'direkt' || (!z && link)) { await w.direkt(); return; } if (z) return; if (profil || lager.g('recht') || lager.g('anfrage')) try { await w.verbinden(); w.malen(); } catch (e) { console.warn('verbinden', e.code || e.message); } }
   const verknuepfen = () => (da() ? '' : `${dcKn}<p class="matt frei">${wozu} <a href="datenschutz.html" target="_blank" rel="noopener">Datenschutz</a></p>`);
-  return { K, malen, hoeren, verknuepfen, frisch: async (ausweis) => (await helfer({ ausweis })).token, darf, freigabe, los, zugemacht() { fenster = ''; abF.forEach((f) => f()); abF = []; }, frei: () => recht > 0 || (!bekannt && !!lager.g('recht')), bild: () => (da() && ich() ? profil.bild : null), profil: () => (da() ? profil : null) };
+  return { K, malen, hoeren, verknuepfen, frisch: async (ausweis) => (await helfer({ ausweis })).token, darf, freigabe, los, zugemacht() { fenster = ''; }, frei: () => recht > 0 || (!bekannt && !!lager.g('recht')), bild: () => (da() && ich() ? profil.bild : null), profil: () => (da() ? profil : null) };
 }
