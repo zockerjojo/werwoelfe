@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sprecher-Aufnahme – Werwölfe</title>
+<meta name="theme-color" content="#170c38">
+<style>
+@font-face{font-family:Grenze;src:url(fonts/grenze-gotisch-latin-700-normal.woff2);font-weight:700;font-display:swap}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-500-normal.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-sans-latin-800-normal.woff2);font-weight:800;font-display:swap}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:#170c38;color:#fbf3d5;font:500 1.125rem/1.5 Alegreya,"Trebuchet MS",sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:46rem;padding:1.5rem 1.25rem 4rem}
+h1,h2,#satz{font-family:Grenze,serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:2.6rem}h2{font-size:1.75rem;margin:2.4rem 0 .6rem;color:#ffb7a0}
+p{margin:.5rem 0}a{color:#ffd0bf}b{font-weight:800}
+button,.datei,.zip{font:800 1.125rem/1.2 Alegreya,sans-serif;min-height:2.9rem;padding:.4rem 1.2rem;border:2px solid #fbf3d5;border-radius:2rem;background:none;color:#fbf3d5;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible,.datei:focus-within{outline:3px solid #ffe08a;outline-offset:3px}
+.voll{background:#ffb7a0;border-color:#ffb7a0;color:#1b1036}
+#studio{margin:1.4rem 0 0;padding:1.4rem 1.25rem 1.5rem;border-radius:1.4rem;background:#331c66;text-align:center}
+#satz{font-size:clamp(1.7rem,6vw,2.5rem);min-height:3.5em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+#regie{color:#ffe08a;margin:.6rem 0 1.2rem}
+#rec{width:6.6rem;height:6.6rem;border-radius:50%;border:6px solid #fbf3d5;background:#ff6a5c;color:#1b1036;padding:0}
+#rec.an{background:#fbf3d5;border-color:#ff6a5c}
+#pegel{height:.6rem;max-width:18rem;margin:1rem auto .3rem;border-radius:1rem;background:#170c38;overflow:hidden}#pegel i{display:block;height:100%;width:0;background:#ffe08a}
+#stand{min-height:1.5em;margin:.2rem 0 1rem}
+.reihe{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:.7rem}
+.datei input{position:absolute;opacity:0;width:1px;height:1px}
+ol{list-style:none;margin:0;padding:0}
+li button{width:100%;border:0;border-bottom:1px solid #4a3480;border-radius:0;font-weight:500;justify-content:flex-start;text-align:left;gap:.9rem;padding:.7rem .4rem}
+li button[aria-current=true]{background:#331c66}
+li i{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;border:2px solid #8f7cc0;font:800 1rem/1.45rem Alegreya,sans-serif;text-align:center}
+li .da i{background:#ffe08a;border-color:#ffe08a;color:#1b1036}
+label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:pointer}label.ja input{flex:none;width:1.6rem;height:1.6rem;margin:.1rem 0 0;accent-color:#ffb7a0}
+.leise{color:#d9cdf0}
+</style>
+</head>
+<body>
+<main>
+<h1>Leih Werwölfe deine Stimme</h1>
+<p>Sprich die Sätze des Spielleiters ein, so geheimnisvoll und gefühlvoll, wie du magst. Du kannst jeden Satz anhören und beliebig oft wiederholen.</p>
+<p class="leise">Am besten in einem ruhigen Raum, das Handy eine Handbreit vom Mund entfernt.</p>
+<section id="studio" aria-label="Aufnahme">
+<div id="zahl" class="leise"></div>
+<p id="satz"></p><p id="regie"></p>
+<button id="rec" type="button"></button>
+<div id="pegel" aria-hidden="true"><i></i></div>
+<p id="stand" role="status"></p>
+<div class="reihe"><button id="hoer" type="button">Anhören</button><label class="datei">Datei einfügen<input id="datei" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.flac"></label><button id="weg" type="button">Löschen</button></div>
+<div class="reihe"><button id="vor" type="button">Zurück</button><button id="nach" type="button" class="voll">Nächster Satz</button></div>
+</section>
+<h2 id="fertig"></h2>
+<p>Deine Aufnahmen bleiben auf diesem Gerät, bis du sie selbst verschickst. Du kannst die Seite schließen und später im selben Browser weitermachen.</p>
+<label class="ja"><input id="ja" type="checkbox"><span>Ich bin einverstanden, dass meine Aufnahmen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind und sich Kopien vielleicht nicht vollständig zurückholen lassen.</span></label>
+<div class="reihe" style="justify-content:flex-start"><button id="speichern" type="button" class="voll">Als eine Datei speichern</button><button id="teilen" type="button" hidden>Direkt verschicken</button></div>
+<p id="zipstand" role="status"></p>
+<p class="leise">Schick die gespeicherte Datei (werwoelfe-sprecher.zip) danach der Person, von der du den Link hast. Auch ein Teil der Sätze hilft schon.</p>
+<h2>Alle Sätze</h2>
+<ol id="liste"></ol>
+<p class="leise"><a href="datenschutz.html">Datenschutz</a></p>
+</main>
+<script type="module">
+// Aufnahme-Seite für einen echten Sprecher. Alles bleibt im Browser, nichts wird hochgeladen. Am Ende entsteht eine Zip-Datei.
+// Die Dateien darin heißen wie in stimme/: <Nummer>-1.<Endung>
+const { TEXTE } = await import(`./js/stimme.js?t=${Date.now()}`);
+const REGIE = {
+  1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
+  8: 'Erst hell und warm, dann ernst und traurig', 9: 'Erleichtert und staunend', 10: 'Streng und drängend', 11: 'Leise, mit einem kleinen Grinsen', 12: 'Heimlich, neugierig', 13: 'Leise, wie im Vorbeihuschen', 14: 'Verträumt und verspielt', 15: 'Zärtlich und warm', 16: 'Feierlich und laut',
+  17: 'Schwer und spannend, mit Pause vor dem zweiten Satz', 18: 'Ernst und betroffen', 19: 'Knapp und spannend', 20: 'Enttäuscht, dann erleichtert', 21: 'Jubelnd', 22: 'Düster und siegessicher', 23: 'Gerührt und warm', 24: 'Ganz leise und traurig', 35: 'Zärtlich, fast geflüstert', 36: 'Leise und verträumt', 37: 'Spannend, am Ende jubelnd',
+};
+const NR = Object.keys(TEXTE).map(Number), $ = (i) => document.getElementById(i), da = new Map(), ton = new Audio(), MAX = 60000;
+let i = 0, rec = null, strom = null, A = null, mess = 0, start = false, adresse = null, db = null;
+// Zwischenspeicher im Browser. Geht das nicht (z. B. privates Fenster), bleibt alles nur bis zum Schließen da.
+const laden = (z) => new Promise((ok, nein) => { z.onsuccess = () => ok(z.result); z.onerror = () => nein(z.error); });
+try {
+  const o = indexedDB.open('werwoelfe-aufnahme', 1); o.onupgradeneeded = () => o.result.createObjectStore('ton'); db = await laden(o);
+  const s = db.transaction('ton').objectStore('ton'), [k, v] = await Promise.all([laden(s.getAllKeys()), laden(s.getAll())]);
+  k.forEach((n, x) => { if (TEXTE[n]) da.set(n, { b: new Blob([v[x].d], { type: v[x].t }), e: v[x].e }); });
+} catch (e) { db = null; console.warn('Zwischenspeicher', e); }
+async function merken(n, b, e) {
+  da.set(n, { b, e }); if (!db) return true;
+  try { const d = await b.arrayBuffer(), t = db.transaction('ton', 'readwrite'); t.objectStore('ton').put({ d, t: b.type, e }, n); await new Promise((ok, nein) => { t.oncomplete = ok; t.onerror = t.onabort = () => nein(t.error); }); return true; } catch (f) { console.warn(f); return false; }
+}
+function vergessen(n) { da.delete(n); if (db) db.transaction('ton', 'readwrite').objectStore('ton').delete(n); }
+const sag = (t) => { $('stand').textContent = t; };
+function malen() {
+  const n = NR[i], h = da.has(n), an = !!rec;
+  $('zahl').textContent = `Satz ${i + 1} von ${NR.length}`; $('satz').textContent = TEXTE[n].t; $('regie').textContent = REGIE[n] || '';
+  $('rec').className = an ? 'an' : ''; $('rec').textContent = an ? 'Stopp' : h ? 'Neu' : 'Start'; $('rec').disabled = start; $('rec').setAttribute('aria-label', an ? 'Aufnahme beenden' : h ? 'Satz neu aufnehmen' : 'Aufnahme starten');
+  $('hoer').disabled = $('weg').disabled = !h || an || start; $('datei').disabled = $('vor').disabled = $('nach').disabled = an || start; $('vor').disabled ||= i === 0; $('nach').disabled ||= i === NR.length - 1; $('hoer').textContent = ton.paused ? 'Anhören' : 'Stopp';
+  $('fertig').textContent = da.size === NR.length ? 'Alle Sätze sind fertig' : `${da.size} von ${NR.length} Sätzen fertig`; $('speichern').disabled = $('teilen').disabled = !da.size || !$('ja').checked || an || start;
+  [...$('liste').children].forEach((l, x) => { const b = l.firstChild, f = da.has(NR[x]); b.className = f ? 'da' : ''; b.disabled = an || start; b.setAttribute('aria-current', x === i); b.firstChild.textContent = f ? '✓' : ''; b.setAttribute('aria-label', `${TEXTE[NR[x]].t} ${f ? 'Aufgenommen' : 'Noch offen'}`); });
+}
+const still = () => { ton.pause(); };
+function gehe(x) { still(); i = Math.max(0, Math.min(NR.length - 1, x)); sag(''); malen(); }
+const zu = () => { strom?.getTracks().forEach((t) => t.stop()); strom = null; };
+async function aufnehmen() {
+  if (rec) { rec.stop(); return; } still(); start = true; malen(); const n = NR[i];
+  try {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('fehlt');
+    if (!strom || strom.getAudioTracks()[0].readyState !== 'live') strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const art = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)), r = new MediaRecorder(strom, { ...(art ? { mimeType: art } : {}), audioBitsPerSecond: 192000 }), teile = [];
+    A ||= new (window.AudioContext || window.webkitAudioContext)(); A.resume(); const q = A.createMediaStreamSource(strom), a = A.createAnalyser(), w = new Float32Array(a.fftSize); q.connect(a); let laut = 0, uhr = 0;
+    const takt = () => { a.getFloatTimeDomainData(w); let m = 0; for (const v of w) m = Math.max(m, Math.abs(v)); laut = Math.max(laut, m); $('pegel').firstChild.style.width = `${Math.min(100, Math.sqrt(m) * 100)}%`; mess = requestAnimationFrame(takt); };
+    r.ondataavailable = (e) => { if (e.data.size) teile.push(e.data); };
+    r.onstart = () => { start = false; sag('Aufnahme läuft, sprich jetzt'); malen(); takt(); uhr = setTimeout(() => { if (r.state !== 'inactive') r.stop(); }, MAX); };
+    r.onstop = async () => {
+      clearTimeout(uhr); cancelAnimationFrame(mess); q.disconnect(); $('pegel').firstChild.style.width = 0; rec = null; start = false; if (document.hidden) zu();
+      const typ = r.mimeType || art || 'audio/webm', b = new Blob(teile, { type: typ }); if (!b.size) { sag('Das hat nicht geklappt. Bitte nochmal aufnehmen.'); malen(); return; }
+      const fest = await merken(n, b, /mp4/.test(typ) ? 'm4a' : /ogg/.test(typ) ? 'ogg' : 'webm');
+      sag(laut < 0.03 ? 'Sehr leise. Ist das richtige Mikrofon an? Hör es dir an.' : laut > 0.98 ? 'Etwas zu laut. Geh ein Stück vom Mikrofon weg.' : fest ? 'Aufgenommen. Hör es dir an.' : 'Aufgenommen, bleibt aber nur bis zum Schließen der Seite da.'); malen();
+    };
+    rec = r; r.start();
+  } catch (e) {
+    console.warn(e); rec = null; start = false; zu(); malen();
+    sag(e.name === 'NotAllowedError' ? 'Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen des Browsers für diese Seite.' : e.name === 'NotFoundError' ? 'Es wurde kein Mikrofon gefunden.' : 'Aufnehmen geht hier nicht. Öffne den Link direkt in Chrome oder Safari, oder füge eine Datei ein.');
+  }
+}
+function hoeren() {
+  if (!ton.paused) { still(); return; } const x = da.get(NR[i]); if (!x) return; if (adresse) URL.revokeObjectURL(adresse); adresse = URL.createObjectURL(x.b); ton.src = adresse;
+  ton.play().then(malen).catch((e) => { if (e.name !== 'AbortError') sag('Diese Datei kann dein Browser nicht abspielen.'); malen(); });
+}
+ton.addEventListener('ended', malen); ton.addEventListener('pause', malen);
+$('datei').addEventListener('change', async (e) => {
+  const f = e.target.files[0], n = NR[i]; e.target.value = ''; if (!f) return; const end = (f.name.match(/\.(\w{2,4})$/)?.[1] || '').toLowerCase();
+  if (!['mp3', 'wav', 'm4a', 'aac', 'mp4', 'ogg', 'opus', 'webm', 'flac'].includes(end)) { sag('Bitte eine Tondatei wählen, zum Beispiel MP3, WAV oder M4A.'); return; } if (f.size > 20e6) { sag('Die Datei ist zu groß. Bitte nur diesen einen Satz einfügen.'); return; }
+  still(); const fest = await merken(n, f, end); if (NR[i] === n) sag(fest ? 'Datei eingefügt. Hör sie dir an.' : 'Datei eingefügt, bleibt aber nur bis zum Schließen der Seite da.'); malen();
+});
+// Zip ohne Verkleinern: Ton ist schon klein
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = (d) => { let c = ~0; for (const v of d) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return ~c >>> 0; };
+async function zip() {
+  const jetzt = new Date(), tag = ((jetzt.getFullYear() - 1980) << 9) | ((jetzt.getMonth() + 1) << 5) | jetzt.getDate(), T = new TextEncoder(), vorn = [], hinten = []; let ort = 0, gr = 0;
+  const text = `Einverständnis vom ${jetzt.toLocaleDateString('de-DE')}: Meine Aufnahmen dürfen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind.\n\n` + NR.map((n) => `${n}: ${TEXTE[n].t}${da.has(n) ? '' : ' (fehlt noch)'}`).join('\n');
+  for (const [name, b] of [['liesmich.txt', new Blob([text])], ...NR.filter((n) => da.has(n)).map((n) => [`${n}-1.${da.get(n).e}`, da.get(n).b])]) {
+    const d = new Uint8Array(await b.arrayBuffer()), nn = T.encode(name), k = new DataView(new ArrayBuffer(26)); k.setUint16(0, 20, true); k.setUint16(2, 0x800, true); k.setUint16(8, tag, true); k.setUint32(10, crc(d), true); k.setUint32(14, d.length, true); k.setUint32(18, d.length, true); k.setUint16(22, nn.length, true);
+    const z = new DataView(new ArrayBuffer(46)); z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); new Uint8Array(z.buffer).set(new Uint8Array(k.buffer), 6); z.setUint32(42, ort, true);
+    vorn.push(new Uint8Array([80, 75, 3, 4]), k.buffer, nn, d); hinten.push(z.buffer, nn); ort += 30 + nn.length + d.length; gr += 46 + nn.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)), m = hinten.length / 2; e.setUint32(0, 0x06054b50, true); e.setUint16(8, m, true); e.setUint16(10, m, true); e.setUint32(12, gr, true); e.setUint32(16, ort, true);
+  return new File([...vorn, ...hinten, e.buffer], 'werwoelfe-sprecher.zip', { type: 'application/zip' });
+}
+$('speichern').addEventListener('click', async () => { const a = document.createElement('a'), u = URL.createObjectURL(await zip()); a.href = u; a.download = 'werwoelfe-sprecher.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('zipstand').textContent = `Gespeichert, mit ${da.size} von ${NR.length} Sätzen. Du findest die Datei bei deinen Downloads.`; });
+try { if (navigator.canShare?.({ files: [new File(['x'], 'a.zip', { type: 'application/zip' })] })) $('teilen').hidden = false; } catch { /* gibt es hier nicht */ }
+$('teilen').addEventListener('click', async () => { try { await navigator.share({ files: [await zip()] }); } catch (e) { if (e.name !== 'AbortError') $('zipstand').textContent = 'Verschicken geht hier nicht. Nimm bitte „Als eine Datei speichern“.'; } });
+$('liste').innerHTML = NR.map((n) => `<li><button type="button"><i></i><span>${TEXTE[n].t}</span></button></li>`).join('');
+[...$('liste').children].forEach((l, x) => l.firstChild.addEventListener('click', () => { gehe(x); $('studio').scrollIntoView({ block: 'start' }); }));
+$('rec').addEventListener('click', aufnehmen); $('hoer').addEventListener('click', hoeren); $('ja').addEventListener('change', malen);
+$('vor').addEventListener('click', () => gehe(i - 1)); $('nach').addEventListener('click', () => gehe(i + 1));
+$('weg').addEventListener('click', () => { if ($('weg').dataset.sicher !== String(i)) { $('weg').dataset.sicher = i; sag('Nochmal auf „Löschen“ tippen, dann ist die Aufnahme weg.'); return; } delete $('weg').dataset.sicher; still(); vergessen(NR[i]); sag('Gelöscht.'); malen(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (rec) rec.stop(); else zu(); } });
+const offen = NR.findIndex((n) => !da.has(n)); gehe(offen < 0 ? 0 : offen);
+</script>
+</body>
+</html>
