@@ -11,7 +11,7 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `aufnahme.html` (Sprecherin) und `aufnahme-mann.html` (Sprecher, leitet auf `aufnahme.html?mann`): Seite, auf der echte Stimmen die Sätze per Link einsprechen. Beide Aufnahmen sind getrennt. Speichert nur im Browser, am Ende entsteht eine Zip-Datei mit Namen wie in `stimme/`. Erst ein Satz je Kategorie, dann gehen die weiteren auf. Geänderte und eigene Texte (`<Nummer>-eigen<Nr>`) stehen in `texte.json` in der Zip. Mit persönlichem Link (`#k=…`) und nach Zustimmung speichert die Seite alles auch online, im Repo `jojo-play` (`src/stimmen.js`). Anhören kann es dort nur der Besitzer. Er kann dort auch Aufnahmen zum Wiederholen markieren und Texte für beide ändern oder hinzufügen (`<Nummer>-extra<Nr>`). Dafür liest `jojo-play` die Datei `saetze.json`: Nach Änderungen an `js/stimme.js` oder `js/stellen.js` mit `node werkzeug/saetze.mjs` neu schreiben
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `werkzeug/zeichnungen.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` sowie `?b=` in `index.html` hochzählen
-- `js/konto.js`: Discord verknüpfen, Freigabe anfragen, Rechte verteilen
+- `js/konto.js`: Discord verknüpfen, Freigabe anfragen
 - `dc/`: kleines Startfenster für Discord (Aktivität), `dc/discord-sdk.js` ist das Discord-SDK, gebündelt mit esbuild. URL-Zuordnungen in der Discord-App: `/fb` auf die Datenbank, `/` auf `dc`
 - `js/bestenliste.js`: Bestenliste der Glühwürmchen
 - `js/qr.js`: QR-Code für die Einladung, wird im Browser gezeichnet
@@ -29,7 +29,9 @@ Die Videos in `filme/` und ihre Texte in `js/filme.js` macht `werkzeug/rollenvid
 
 ## Rechte
 
-Mitspielen kann jeder mit dem Raum-Code. Räume erstellen darf nur, wer eine Freigabe hat. In der Datenbank steht das unter `rechte/<Nutzer>`: `1` = darf Räume erstellen, `2` = Admin, darf auch Rechte verteilen. Nutzer mit Discord heißen `dc<Discord-ID>`.
+Mitspielen kann jeder mit dem Raum-Code. Räume erstellen darf nur, wer eine Freigabe hat. In der Datenbank steht das unter `rechte/<Nutzer>`: `1` = darf Räume erstellen, `2` = Admin. Nutzer mit Discord heißen `dc<Discord-ID>`.
+
+Verteilt werden die Rechte im Admin-Bereich der Jojo-Seite (Repo `jojo-play`, `src/werwoelfe.js`). Sie greift mit einem Dienstkonto auf die Datenbank zu. Im Browser eines Admins läuft hier nur noch das Aufräumen alter Räume.
 
 `besitzer` ist der Nutzer, dem niemand die Rechte nehmen kann. Er wird nur von Hand in der Firebase-Konsole eingetragen, zusammen mit `rechte/<Besitzer>` = `2`.
 
