@@ -43,20 +43,21 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 #studio h2{margin:0;color:var(--akz)}
 #liste h3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem;margin:1.6rem 0 .2rem;font:800 1.2rem/1.3 Alegreya,sans-serif;color:var(--akz)}#liste h3 span{font-weight:500;font-size:1rem;color:#d9cdf0}
 #schild{margin:0 0 .8rem;padding:1rem 1.25rem 1.1rem;border-radius:1.4rem;background:var(--akz);color:#1b1036;text-align:center}#schild small{display:block;font:800 1.125rem/1.3 Alegreya,sans-serif}#schild strong{display:block;font:700 clamp(3rem,15vw,4.6rem)/1 Grenze,serif}
-#wechsel{margin:0 0 1.8rem;text-align:center}
-#fuer{display:inline-block;margin:0 0 .9rem;padding:.15rem 1rem;border-radius:1rem;background:var(--akz);color:#1b1036;font-weight:800}
+#wechsel{margin:0 0 1.2rem;text-align:center}
+/* Bleibt beim Scrollen oben stehen */
+#fuer{position:sticky;top:0;z-index:2;margin:0 -1.25rem 1.6rem;padding:.45rem 1.25rem;background:var(--akz);color:#1b1036;font-weight:800;text-align:center}#studio{scroll-margin-top:3.4rem}
 </style>
 </head>
 <body>
 <main>
 <p id="schild"><small>Diese Seite ist für</small><strong></strong></p>
 <p id="wechsel"><span></span> <a></a></p>
+<div id="fuer"></div>
 <h1>Leih Werwölfe deine Stimme</h1>
 <p>Sprich die Sätze des Spielleiters ein, so geheimnisvoll und gefühlvoll, wie du magst. Du kannst jeden Satz anhören und beliebig oft wiederholen.</p>
 <p>Für jede Stelle im Spiel gibt es zwei oder drei Varianten, damit es abwechslungsreich bleibt. Über dem Satz steht, wohin er gehört.</p>
 <p class="leise">Am besten in einem ruhigen Raum, das Handy eine Handbreit vom Mund entfernt.</p>
 <section id="studio" aria-label="Aufnahme">
-<div id="fuer"></div>
 <h2 id="titel"></h2><div id="zahl" class="leise"></div>
 <p id="satz"></p><p id="regie"></p>
 <button id="rec" type="button"></button>
@@ -79,7 +80,7 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 // Aufnahme-Seite für einen echten Sprecher. Alles bleibt im Browser, nichts wird hochgeladen. Am Ende entsteht eine Zip-Datei.
 // Die Dateien darin heißen wie in stimme/: <Nummer>-<Fassung>.<Endung>
 // Zwei Seiten in einer: ohne Zusatz für die Sprecherin, mit ?mann für den Sprecher (aufnahme-mann.html leitet dorthin). Aufnahmen und Datei sind getrennt.
-const MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
+const STIMME = new URLSearchParams(location.search).has('mann') ? 'männliche Stimme' : 'weibliche Stimme', MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
 const { TEXTE, satz } = await import(`./js/stimme.js?t=${Date.now()}`);
 const REGIE = {
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
@@ -108,7 +109,7 @@ function vergessen(n) { da.delete(n); if (db) db.transaction('ton', 'readwrite')
 const sag = (t) => { $('stand').textContent = t; };
 function malen() {
   const n = NR[i], h = da.has(n), an = !!rec;
-  $('titel').textContent = S[n].titel; $('zahl').textContent = `Variante ${S[n].v} von ${S[n].von}`; $('satz').textContent = S[n].t; $('regie').textContent = REGIE[S[n].n] || '';
+  $('titel').textContent = S[n].titel; $('zahl').textContent = `${WER}, Variante ${S[n].v} von ${S[n].von}`; $('satz').textContent = S[n].t; $('regie').textContent = REGIE[S[n].n] || '';
   $('rec').className = an ? 'an' : ''; $('rec').textContent = an ? 'Stopp' : h ? 'Neu' : 'Start'; $('rec').disabled = start; $('rec').setAttribute('aria-label', an ? 'Aufnahme beenden' : h ? 'Satz neu aufnehmen' : 'Aufnahme starten');
   $('hoer').disabled = $('weg').disabled = !h || an || start; $('datei').disabled = $('vor').disabled = $('nach').disabled = an || start; $('vor').disabled ||= i === 0; $('nach').disabled ||= i === NR.length - 1; $('hoer').textContent = ton.paused ? 'Anhören' : 'Stopp';
   $('fertig').textContent = da.size === NR.length ? 'Alle Sätze sind fertig' : `${da.size} von ${NR.length} Sätzen fertig`; $('speichern').disabled = $('teilen').disabled = !da.size || !$('ja').checked || an || start;
@@ -170,7 +171,7 @@ $('teilen').addEventListener('click', async () => { try { await navigator.share(
 $('liste').innerHTML = STELLEN.map(([n, titel]) => `<section><h3>${titel}<span></span></h3><ol>${LISTE.filter((x) => x.n === n).map((x) => `<li><button type="button"><i></i><span>${x.t}</span></button></li>`).join('')}</ol></section>`).join('');
 const KNOPF = [...$('liste').querySelectorAll('button')];
 KNOPF.forEach((b, x) => b.addEventListener('click', () => { gehe(x); $('studio').scrollIntoView({ block: 'start' }); }));
-$('schild').firstChild.textContent = `Diese Seite ist für ${MANN ? 'den' : 'die'}`; $('schild').lastChild.textContent = WER; $('fuer').textContent = MANN ? 'Männliche Stimme' : 'Weibliche Stimme';
+$('schild').firstChild.textContent = `Diese Seite ist für ${MANN ? 'den' : 'die'}`; $('schild').lastChild.textContent = WER; $('fuer').textContent = `${WER}: ${STIMME}`;
 $('wechsel').firstChild.textContent = MANN ? 'Du bist die Sprecherin?' : 'Du bist der Sprecher?'; $('wechsel').lastChild.textContent = 'Zu deiner Seite'; $('wechsel').lastChild.href = MANN ? 'aufnahme.html' : 'aufnahme-mann.html';
 document.querySelector('meta[name=theme-color]').content = MANN ? '#07232f' : '#170c38'; $('zipname').textContent = ZIP; document.title = `Aufnahme ${WER} – Werwölfe`;
 $('rec').addEventListener('click', aufnehmen); $('hoer').addEventListener('click', hoeren); $('ja').addEventListener('change', malen);
