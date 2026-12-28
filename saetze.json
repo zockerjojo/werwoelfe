@@ -1,0 +1,405 @@
+[
+ {
+  "datei": "40-1",
+  "nr": 40,
+  "kategorie": "Hörprobe deiner Stimme",
+  "text": "So hört sich die Stimme des automatischen Sprechers an.",
+  "frau": "So hört sich die Stimme der automatischen Sprecherin an."
+ },
+ {
+  "datei": "1-1",
+  "nr": 1,
+  "kategorie": "Willkommen im Dorf",
+  "text": "Willkommen im Dorf. Sieh dir deine Karte an. Erzähle niemandem, wer du bist."
+ },
+ {
+  "datei": "1-2",
+  "nr": 1,
+  "kategorie": "Willkommen im Dorf",
+  "text": "Kommt näher, ihr Dorfbewohner. Seht euch eure Karte an und behaltet euer Geheimnis gut für euch."
+ },
+ {
+  "datei": "1-3",
+  "nr": 1,
+  "kategorie": "Willkommen im Dorf",
+  "text": "Ein neuer Abend im Dorf beginnt. Schau auf deine Karte. Aber vertraue niemandem."
+ },
+ {
+  "datei": "2-1",
+  "nr": 2,
+  "kategorie": "Die Nacht beginnt",
+  "text": "Die Nacht bricht ein. Das ganze Dorf schläft ein."
+ },
+ {
+  "datei": "2-2",
+  "nr": 2,
+  "kategorie": "Die Nacht beginnt",
+  "text": "Der Mond steht hoch am Himmel. Das Dorf schließt die Augen."
+ },
+ {
+  "datei": "2-3",
+  "nr": 2,
+  "kategorie": "Die Nacht beginnt",
+  "text": "Die Lichter im Dorf gehen aus. Schlaft gut, wenn ihr könnt."
+ },
+ {
+  "datei": "12-1",
+  "nr": 12,
+  "kategorie": "Der Dieb erwacht",
+  "text": "Der Dieb erwacht. Zwei Karten liegen vor dir. Möchtest du tauschen?"
+ },
+ {
+  "datei": "12-2",
+  "nr": 12,
+  "kategorie": "Der Dieb erwacht",
+  "text": "Eine Gestalt schleicht durch die Gassen. Der Dieb erwacht. Behältst du deine Karte, oder nimmst du eine andere?"
+ },
+ {
+  "datei": "13-1",
+  "nr": 13,
+  "kategorie": "Der Dieb schläft ein",
+  "text": "Der Dieb verschwindet in der Dunkelheit und schläft wieder ein."
+ },
+ {
+  "datei": "13-2",
+  "nr": 13,
+  "kategorie": "Der Dieb schläft ein",
+  "text": "Auf leisen Sohlen schleicht der Dieb nach Hause und schläft wieder ein."
+ },
+ {
+  "datei": "14-1",
+  "nr": 14,
+  "kategorie": "Amor erwacht",
+  "text": "Amor erwacht. Wen treffen heute deine Pfeile?"
+ },
+ {
+  "datei": "14-2",
+  "nr": 14,
+  "kategorie": "Amor erwacht",
+  "text": "Amor spannt seinen Bogen. Welche zwei Herzen sollen zueinander finden?"
+ },
+ {
+  "datei": "15-1",
+  "nr": 15,
+  "kategorie": "Amor schläft ein",
+  "text": "Zwei Herzen schlagen nun im selben Takt. Amor schläft wieder ein."
+ },
+ {
+  "datei": "15-2",
+  "nr": 15,
+  "kategorie": "Amor schläft ein",
+  "text": "Die Pfeile haben getroffen. Amor schließt zufrieden die Augen."
+ },
+ {
+  "datei": "35-1",
+  "nr": 35,
+  "kategorie": "Die Verliebten erwachen",
+  "text": "Die Verliebten erwachen. Schaut euch tief in die Augen."
+ },
+ {
+  "datei": "35-2",
+  "nr": 35,
+  "kategorie": "Die Verliebten erwachen",
+  "text": "Zwei Verliebte öffnen die Augen. Erkennt ihr einander?"
+ },
+ {
+  "datei": "36-1",
+  "nr": 36,
+  "kategorie": "Die Verliebten schlafen ein",
+  "text": "Die Verliebten träumen voneinander und schlafen wieder ein."
+ },
+ {
+  "datei": "36-2",
+  "nr": 36,
+  "kategorie": "Die Verliebten schlafen ein",
+  "text": "Die Verliebten schließen die Augen und träumen vom nächsten Tag."
+ },
+ {
+  "datei": "3-1",
+  "nr": 3,
+  "kategorie": "Die Seherin erwacht",
+  "text": "Die Seherin erwacht. Wessen wahres Gesicht möchtest du heute Nacht sehen?"
+ },
+ {
+  "datei": "3-2",
+  "nr": 3,
+  "kategorie": "Die Seherin erwacht",
+  "text": "Die Seherin schlägt die Augen auf. Welches Geheimnis möchtest du heute Nacht lüften?"
+ },
+ {
+  "datei": "3-3",
+  "nr": 3,
+  "kategorie": "Die Seherin erwacht",
+  "text": "Im Haus der Seherin flackert eine Kerze. Wen möchtest du dir genauer ansehen?"
+ },
+ {
+  "datei": "4-1",
+  "nr": 4,
+  "kategorie": "Die Seherin schläft ein",
+  "text": "Du hast genug gesehen. Die Seherin schläft wieder ein."
+ },
+ {
+  "datei": "4-2",
+  "nr": 4,
+  "kategorie": "Die Seherin schläft ein",
+  "text": "Die Karten haben gesprochen. Die Seherin schließt wieder die Augen."
+ },
+ {
+  "datei": "4-3",
+  "nr": 4,
+  "kategorie": "Die Seherin schläft ein",
+  "text": "Bewahre dein Wissen gut. Die Seherin schläft wieder ein."
+ },
+ {
+  "datei": "5-1",
+  "nr": 5,
+  "kategorie": "Die Werwölfe erwachen",
+  "text": "Die Werwölfe erwachen. Und sie haben Hunger. Wen holt ihr euch heute Nacht?"
+ },
+ {
+  "datei": "5-2",
+  "nr": 5,
+  "kategorie": "Die Werwölfe erwachen",
+  "text": "Ein Heulen zieht durch den Wald. Die Werwölfe erwachen. Wer steht heute auf eurer Speisekarte?"
+ },
+ {
+  "datei": "5-3",
+  "nr": 5,
+  "kategorie": "Die Werwölfe erwachen",
+  "text": "Krallen kratzen an den Türen. Die Werwölfe sind wach. Wen wollt ihr fressen?"
+ },
+ {
+  "datei": "6-1",
+  "nr": 6,
+  "kategorie": "Die Werwölfe schlafen ein",
+  "text": "Die Wahl ist getroffen. Die Werwölfe schleichen zurück und schlafen ein."
+ },
+ {
+  "datei": "6-2",
+  "nr": 6,
+  "kategorie": "Die Werwölfe schlafen ein",
+  "text": "Im Wald wird es wieder still. Die Werwölfe legen sich schlafen."
+ },
+ {
+  "datei": "6-3",
+  "nr": 6,
+  "kategorie": "Die Werwölfe schlafen ein",
+  "text": "Die Werwölfe verschwinden im Nebel und schließen die Augen."
+ },
+ {
+  "datei": "7-1",
+  "nr": 7,
+  "kategorie": "Die Hexe erwacht",
+  "text": "Die Hexe erwacht. Vor ihr stehen ihre Tränke. Möchtest du heilen, vergiften oder einfach zusehen?"
+ },
+ {
+  "datei": "7-2",
+  "nr": 7,
+  "kategorie": "Die Hexe erwacht",
+  "text": "Im Kessel brodelt es. Die Hexe erwacht. Rettest du ein Leben, oder nimmst du eines?"
+ },
+ {
+  "datei": "7-3",
+  "nr": 7,
+  "kategorie": "Die Hexe erwacht",
+  "text": "Die Hexe öffnet die Augen und greift nach ihren Fläschchen. Heiltrank, Gift oder gar nichts?"
+ },
+ {
+  "datei": "11-1",
+  "nr": 11,
+  "kategorie": "Die Hexe schläft ein",
+  "text": "Die Hexe verkorkt ihre Tränke und schläft wieder ein."
+ },
+ {
+  "datei": "11-2",
+  "nr": 11,
+  "kategorie": "Die Hexe schläft ein",
+  "text": "Der Kessel kühlt ab. Die Hexe schließt wieder die Augen."
+ },
+ {
+  "datei": "11-3",
+  "nr": 11,
+  "kategorie": "Die Hexe schläft ein",
+  "text": "Die Hexe löscht das Feuer und schläft wieder ein."
+ },
+ {
+  "datei": "8-1",
+  "nr": 8,
+  "kategorie": "Morgen: Jemand ist gestorben",
+  "text": "Die Sonne geht auf. Doch nicht alle sind noch am Leben."
+ },
+ {
+  "datei": "8-2",
+  "nr": 8,
+  "kategorie": "Morgen: Jemand ist gestorben",
+  "text": "Der Hahn kräht. Doch nicht jeder im Dorf hört ihn noch."
+ },
+ {
+  "datei": "8-3",
+  "nr": 8,
+  "kategorie": "Morgen: Jemand ist gestorben",
+  "text": "Der Morgen graut. Das Dorf erwacht, und es fehlt jemand."
+ },
+ {
+  "datei": "9-1",
+  "nr": 9,
+  "kategorie": "Morgen: Alle leben noch",
+  "text": "Die Sonne geht auf. Und wie durch ein Wunder leben alle noch."
+ },
+ {
+  "datei": "9-2",
+  "nr": 9,
+  "kategorie": "Morgen: Alle leben noch",
+  "text": "Der Hahn kräht, und alle sind noch da. Was für ein Glück!"
+ },
+ {
+  "datei": "9-3",
+  "nr": 9,
+  "kategorie": "Morgen: Alle leben noch",
+  "text": "Ein neuer Tag beginnt. Niemand fehlt. Das Dorf atmet auf."
+ },
+ {
+  "datei": "17-1",
+  "nr": 17,
+  "kategorie": "Der Jäger ist gestorben",
+  "text": "Der Jäger ist gefallen. Doch sein Gewehr ist noch geladen."
+ },
+ {
+  "datei": "17-2",
+  "nr": 17,
+  "kategorie": "Der Jäger ist gestorben",
+  "text": "Der Jäger geht nicht allein. Eine Kugel hat er noch."
+ },
+ {
+  "datei": "16-1",
+  "nr": 16,
+  "kategorie": "Wahl des Hauptmanns",
+  "text": "Das Dorf braucht einen Anführer. Wer soll euer Hauptmann sein?"
+ },
+ {
+  "datei": "16-2",
+  "nr": 16,
+  "kategorie": "Wahl des Hauptmanns",
+  "text": "Jemand muss das Dorf führen. Wem vertraut ihr das Amt des Hauptmanns an?"
+ },
+ {
+  "datei": "18-1",
+  "nr": 18,
+  "kategorie": "Der Hauptmann ist gestorben",
+  "text": "Der Hauptmann ist tot. Wem gibt er sein Amt weiter?"
+ },
+ {
+  "datei": "18-2",
+  "nr": 18,
+  "kategorie": "Der Hauptmann ist gestorben",
+  "text": "Der Hauptmann ist gefallen. Wer soll an seine Stelle treten?"
+ },
+ {
+  "datei": "10-1",
+  "nr": 10,
+  "kategorie": "Die Abstimmung beginnt",
+  "text": "Genug geredet. Das Dorf muss sich entscheiden. Wen klagt ihr an?"
+ },
+ {
+  "datei": "10-2",
+  "nr": 10,
+  "kategorie": "Die Abstimmung beginnt",
+  "text": "Die Zeit ist um. Wem traut ihr am wenigsten?"
+ },
+ {
+  "datei": "10-3",
+  "nr": 10,
+  "kategorie": "Die Abstimmung beginnt",
+  "text": "Jetzt wird es ernst. Wer von euch ist ein Werwolf? Stimmt ab."
+ },
+ {
+  "datei": "19-1",
+  "nr": 19,
+  "kategorie": "Gleichstand: Der Hauptmann entscheidet",
+  "text": "Gleichstand. Der Hauptmann hat das letzte Wort."
+ },
+ {
+  "datei": "19-2",
+  "nr": 19,
+  "kategorie": "Gleichstand: Der Hauptmann entscheidet",
+  "text": "Die Stimmen sind gleich verteilt. Jetzt entscheidet der Hauptmann."
+ },
+ {
+  "datei": "20-1",
+  "nr": 20,
+  "kategorie": "Niemand wird gewählt",
+  "text": "Das Dorf ist sich nicht einig. Heute stirbt niemand."
+ },
+ {
+  "datei": "20-2",
+  "nr": 20,
+  "kategorie": "Niemand wird gewählt",
+  "text": "Das Dorf kann sich nicht entscheiden. Heute muss niemand gehen."
+ },
+ {
+  "datei": "20-3",
+  "nr": 20,
+  "kategorie": "Niemand wird gewählt",
+  "text": "Keine Entscheidung. Für heute kommen alle mit dem Leben davon."
+ },
+ {
+  "datei": "21-1",
+  "nr": 21,
+  "kategorie": "Das Dorf gewinnt",
+  "text": "Alle Werwölfe sind besiegt. Das Dorf ist gerettet!"
+ },
+ {
+  "datei": "21-2",
+  "nr": 21,
+  "kategorie": "Das Dorf gewinnt",
+  "text": "Der letzte Werwolf ist gefallen. Endlich kann das Dorf wieder ruhig schlafen!"
+ },
+ {
+  "datei": "37-1",
+  "nr": 37,
+  "kategorie": "Das Dorf gewinnt durch den Jäger",
+  "text": "Nur noch ein Werwolf ist übrig. Doch der Jäger hat ihn schon im Visier. Das Dorf hat gewonnen!"
+ },
+ {
+  "datei": "37-2",
+  "nr": 37,
+  "kategorie": "Das Dorf gewinnt durch den Jäger",
+  "text": "Der letzte Werwolf steht dem Jäger gegenüber. Ein Schuss, und es ist vorbei. Das Dorf hat gewonnen!"
+ },
+ {
+  "datei": "22-1",
+  "nr": 22,
+  "kategorie": "Die Werwölfe gewinnen",
+  "text": "Die Werwölfe haben gewonnen. Das Dorf gehört jetzt ihnen."
+ },
+ {
+  "datei": "22-2",
+  "nr": 22,
+  "kategorie": "Die Werwölfe gewinnen",
+  "text": "Das letzte Licht im Dorf erlischt. Die Werwölfe haben gewonnen."
+ },
+ {
+  "datei": "23-1",
+  "nr": 23,
+  "kategorie": "Die Liebenden gewinnen",
+  "text": "Nur die Liebenden sind noch am Leben. Die Liebe hat gewonnen."
+ },
+ {
+  "datei": "23-2",
+  "nr": 23,
+  "kategorie": "Die Liebenden gewinnen",
+  "text": "Alle anderen sind fort. Zwei Herzen sind geblieben. Die Liebenden haben gewonnen."
+ },
+ {
+  "datei": "24-1",
+  "nr": 24,
+  "kategorie": "Niemand hat überlebt",
+  "text": "Niemand hat überlebt. Im Dorf ist es still geworden."
+ },
+ {
+  "datei": "24-2",
+  "nr": 24,
+  "kategorie": "Niemand hat überlebt",
+  "text": "Kein Licht, keine Stimme, kein Leben. Niemand hat gewonnen."
+ }
+]
