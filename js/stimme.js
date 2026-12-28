@@ -31,6 +31,10 @@ export const TEXTE = {
   36: { t: 'Die Verliebten träumen voneinander und schlafen wieder ein.', mehr: ['Die Verliebten schließen die Augen und träumen vom nächsten Tag.'], da: [3239, 3396] },
   37: { t: 'Nur noch ein Werwolf ist übrig. Doch der Jäger hat ihn schon im Visier. Das Dorf hat gewonnen!', mehr: ['Der letzte Werwolf steht dem Jäger gegenüber. Ein Schuss, und es ist vorbei. Das Dorf hat gewonnen!'], da: [6713, 7210] },
 };
+// Zwei Stimmen: männlich liegt in stimme/ (Längen in da), weiblich in stimme/frau/ unter denselben Namen (Längen hier, z. B. 1: [6100, 6500, 6000]).
+// Was die Sprecherin noch nicht aufgenommen hat, spricht die männliche Stimme.
+export const FRAU = {};
+export const aufnahme = (n, v, frau) => `${frau && FRAU[n]?.[v - 1] ? 'frau/' : ''}${n}-${v}`;
 export const satz = (n, v) => TEXTE[n].mehr?.[v - 2] || TEXTE[n].t;
 export const WACH = { dieb: 12, amor: 14, liebe: 35, seherin: 3, wolf: 5, hexe: 7 }, SCHLAF = { dieb: 13, amor: 15, liebe: 36, seherin: 4, wolf: 6, hexe: 11 };
 export const SIEG = { dorf: 21, jaeger: 37, wolf: 22, liebe: 23, niemand: 24 };
