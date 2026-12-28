@@ -38,11 +38,13 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 .leise{color:#d9cdf0}
 #studio h2{margin:0;color:#ffb7a0}
 #liste h3{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 1rem;margin:1.6rem 0 .2rem;font:800 1.2rem/1.3 Alegreya,sans-serif;color:#ffb7a0}#liste h3 span{font-weight:500;font-size:1rem;color:#d9cdf0}
+#wer{display:flex;flex-wrap:wrap;gap:.2rem 1rem}#wer b{color:#ffe08a}
 </style>
 </head>
 <body>
 <main>
 <h1>Leih Werwölfe deine Stimme</h1>
+<p id="wer"><b></b> <a></a></p>
 <p>Sprich die Sätze des Spielleiters ein, so geheimnisvoll und gefühlvoll, wie du magst. Du kannst jeden Satz anhören und beliebig oft wiederholen.</p>
 <p>Für jede Stelle im Spiel gibt es zwei oder drei Varianten, damit es abwechslungsreich bleibt. Über dem Satz steht, wohin er gehört.</p>
 <p class="leise">Am besten in einem ruhigen Raum, das Handy eine Handbreit vom Mund entfernt.</p>
@@ -60,7 +62,7 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 <label class="ja"><input id="ja" type="checkbox"><span>Ich bin einverstanden, dass meine Aufnahmen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind und sich Kopien vielleicht nicht vollständig zurückholen lassen.</span></label>
 <div class="reihe" style="justify-content:flex-start"><button id="speichern" type="button" class="voll">Als eine Datei speichern</button><button id="teilen" type="button" hidden>Direkt verschicken</button></div>
 <p id="zipstand" role="status"></p>
-<p class="leise">Schick die gespeicherte Datei (werwoelfe-sprecher.zip) danach der Person, von der du den Link hast. Auch ein Teil der Sätze hilft schon.</p>
+<p class="leise">Schick die gespeicherte Datei (<span id="zipname"></span>) danach der Person, von der du den Link hast. Auch ein Teil der Sätze hilft schon.</p>
 <h2>Alle Sätze</h2>
 <div id="liste"></div>
 <p class="leise"><a href="datenschutz.html">Datenschutz</a></p>
@@ -68,6 +70,8 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 <script type="module">
 // Aufnahme-Seite für einen echten Sprecher. Alles bleibt im Browser, nichts wird hochgeladen. Am Ende entsteht eine Zip-Datei.
 // Die Dateien darin heißen wie in stimme/: <Nummer>-<Fassung>.<Endung>
+// Zwei Seiten in einer: ohne Zusatz für die Sprecherin, mit ?mann für den Sprecher (aufnahme-mann.html leitet dorthin). Aufnahmen und Datei sind getrennt.
+const MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
 const { TEXTE, satz } = await import(`./js/stimme.js?t=${Date.now()}`);
 const REGIE = {
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
@@ -84,7 +88,7 @@ let i = 0, rec = null, strom = null, A = null, mess = 0, start = false, adresse 
 // Zwischenspeicher im Browser. Geht das nicht (z. B. privates Fenster), bleibt alles nur bis zum Schließen da.
 const laden = (z) => new Promise((ok, nein) => { z.onsuccess = () => ok(z.result); z.onerror = () => nein(z.error); });
 try {
-  const o = indexedDB.open('werwoelfe-aufnahme', 1); o.onupgradeneeded = () => o.result.createObjectStore('ton'); db = await laden(o);
+  const o = indexedDB.open(MANN ? 'werwoelfe-aufnahme-mann' : 'werwoelfe-aufnahme', 1); o.onupgradeneeded = () => o.result.createObjectStore('ton'); db = await laden(o);
   const s = db.transaction('ton').objectStore('ton'), [k, v] = await Promise.all([laden(s.getAllKeys()), laden(s.getAll())]);
   k.forEach((n, x) => { if (S[n]) da.set(n, { b: new Blob([v[x].d], { type: v[x].t }), e: v[x].e }); });
 } catch (e) { db = null; console.warn('Zwischenspeicher', e); }
@@ -143,21 +147,22 @@ const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) 
 const crc = (d) => { let c = ~0; for (const v of d) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return ~c >>> 0; };
 async function zip() {
   const jetzt = new Date(), tag = ((jetzt.getFullYear() - 1980) << 9) | ((jetzt.getMonth() + 1) << 5) | jetzt.getDate(), T = new TextEncoder(), vorn = [], hinten = []; let ort = 0, gr = 0;
-  const text = `Einverständnis vom ${jetzt.toLocaleDateString('de-DE')}: Meine Aufnahmen dürfen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind.\n\n` + LISTE.map((x) => `${x.datei} (${x.titel}): ${x.t}${da.has(x.k) ? '' : ' (fehlt noch)'}`).join('\n');
+  const text = `Aufnahmen: ${WER}\nEinverständnis vom ${jetzt.toLocaleDateString('de-DE')}: Meine Aufnahmen dürfen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind.\n\n` + LISTE.map((x) => `${x.datei} (${x.titel}): ${x.t}${da.has(x.k) ? '' : ' (fehlt noch)'}`).join('\n');
   for (const [name, b] of [['liesmich.txt', new Blob([text])], ...NR.filter((n) => da.has(n)).map((n) => [`${S[n].datei}.${da.get(n).e}`, da.get(n).b])]) {
     const d = new Uint8Array(await b.arrayBuffer()), nn = T.encode(name), k = new DataView(new ArrayBuffer(26)); k.setUint16(0, 20, true); k.setUint16(2, 0x800, true); k.setUint16(8, tag, true); k.setUint32(10, crc(d), true); k.setUint32(14, d.length, true); k.setUint32(18, d.length, true); k.setUint16(22, nn.length, true);
     const z = new DataView(new ArrayBuffer(46)); z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); new Uint8Array(z.buffer).set(new Uint8Array(k.buffer), 6); z.setUint32(42, ort, true);
     vorn.push(new Uint8Array([80, 75, 3, 4]), k.buffer, nn, d); hinten.push(z.buffer, nn); ort += 30 + nn.length + d.length; gr += 46 + nn.length;
   }
   const e = new DataView(new ArrayBuffer(22)), m = hinten.length / 2; e.setUint32(0, 0x06054b50, true); e.setUint16(8, m, true); e.setUint16(10, m, true); e.setUint32(12, gr, true); e.setUint32(16, ort, true);
-  return new File([...vorn, ...hinten, e.buffer], 'werwoelfe-sprecher.zip', { type: 'application/zip' });
+  return new File([...vorn, ...hinten, e.buffer], ZIP, { type: 'application/zip' });
 }
-$('speichern').addEventListener('click', async () => { const a = document.createElement('a'), u = URL.createObjectURL(await zip()); a.href = u; a.download = 'werwoelfe-sprecher.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('zipstand').textContent = `Gespeichert, mit ${da.size} von ${NR.length} Sätzen. Du findest die Datei bei deinen Downloads.`; });
+$('speichern').addEventListener('click', async () => { const a = document.createElement('a'), u = URL.createObjectURL(await zip()); a.href = u; a.download = ZIP; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); $('zipstand').textContent = `Gespeichert, mit ${da.size} von ${NR.length} Sätzen. Du findest die Datei bei deinen Downloads.`; });
 try { if (navigator.canShare?.({ files: [new File(['x'], 'a.zip', { type: 'application/zip' })] })) $('teilen').hidden = false; } catch { /* gibt es hier nicht */ }
 $('teilen').addEventListener('click', async () => { try { await navigator.share({ files: [await zip()] }); } catch (e) { if (e.name !== 'AbortError') $('zipstand').textContent = 'Verschicken geht hier nicht. Nimm bitte „Als eine Datei speichern“.'; } });
 $('liste').innerHTML = STELLEN.map(([n, titel]) => `<section><h3>${titel}<span></span></h3><ol>${LISTE.filter((x) => x.n === n).map((x) => `<li><button type="button"><i></i><span>${x.t}</span></button></li>`).join('')}</ol></section>`).join('');
 const KNOPF = [...$('liste').querySelectorAll('button')];
 KNOPF.forEach((b, x) => b.addEventListener('click', () => { gehe(x); $('studio').scrollIntoView({ block: 'start' }); }));
+$('wer').firstChild.textContent = `Seite für ${MANN ? 'den Sprecher' : 'die Sprecherin'}`; $('wer').lastChild.textContent = `Zur Seite für ${MANN ? 'die Sprecherin' : 'den Sprecher'}`; $('wer').lastChild.href = MANN ? 'aufnahme.html' : 'aufnahme-mann.html'; $('zipname').textContent = ZIP; document.title = `Aufnahme ${WER} – Werwölfe`;
 $('rec').addEventListener('click', aufnehmen); $('hoer').addEventListener('click', hoeren); $('ja').addEventListener('change', malen);
 $('vor').addEventListener('click', () => gehe(i - 1)); $('nach').addEventListener('click', () => gehe(i + 1));
 $('weg').addEventListener('click', () => { if ($('weg').dataset.sicher !== String(i)) { $('weg').dataset.sicher = i; sag('Nochmal auf „Löschen“ tippen, dann ist die Aufnahme weg.'); return; } delete $('weg').dataset.sicher; still(); vergessen(NR[i]); sag('Gelöscht.'); malen(); });
