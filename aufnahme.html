@@ -46,6 +46,7 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 #wechsel{margin:0 0 1.2rem;text-align:center}
 /* Bleibt beim Scrollen oben stehen */
 #fuer{position:sticky;top:0;z-index:2;margin:0 -1.25rem 1.6rem;padding:.45rem 1.25rem;background:var(--akz);color:#1b1036;font-weight:800;text-align:center}#studio{scroll-margin-top:3.4rem}
+#nochmal{margin:1.4rem 0;padding:1.2rem 1.25rem;border-radius:1.4rem;background:var(--feld)}#nochmal h2{margin:0 0 .4rem}#nochmal ul{list-style:none;margin:0;padding:0}#nochmal button{width:100%;border:0;border-top:1px solid var(--linie);border-radius:0;padding:.7rem .2rem;display:block;text-align:left;font-weight:500}#nochmal small{display:block;color:#ffe08a;font-size:1rem}
 #online{margin:1.4rem 0;padding:1.2rem 1.25rem;border:2px solid var(--akz);border-radius:1.4rem}#online h2{margin:0}#online .reihe{justify-content:flex-start}#ostand{color:#ffe08a;margin-bottom:0}#ostand:empty{display:none}
 #aufnahme{margin-top:1.4rem}#textkn button{min-height:2.4rem;font-size:1rem;border-color:var(--akz)}
 #editor{text-align:left;margin:1rem 0}#editor label{font-weight:800}#feld{display:block;width:100%;margin:.4rem 0;padding:.8rem 1rem;border:0;border-radius:.9rem;background:#fbf3d5;color:#1b1036;font:500 1.25rem/1.4 Alegreya,sans-serif;resize:vertical}#feldstand{color:#ffe08a}
@@ -64,12 +65,13 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 <p>Gefällt dir ein Text nicht, kannst du ihn ändern oder einen eigenen hinzufügen.</p>
 <p class="leise">Am besten in einem ruhigen Raum, das Handy eine Handbreit vom Mund entfernt.</p>
 <section id="online" hidden><h2>Online speichern</h2><p id="otext"></p><div class="reihe"><button id="oja" type="button" class="voll">Ja, online speichern</button><button id="onein" type="button">Nein, nur auf diesem Gerät</button><button id="oweg" type="button">Online alles löschen</button></div><p id="ostand" role="status"></p></section>
+<section id="nochmal" hidden><h2>Bitte noch mal aufnehmen</h2><ul></ul></section>
 <section id="studio" aria-label="Aufnahme">
 <h2 id="titel"></h2><div id="zahl" class="leise"></div><p id="zuerst" hidden></p>
 <p id="satz"></p>
 <div id="editor" hidden><label for="feld" id="feldname"></label><textarea id="feld" rows="4" maxlength="300"></textarea><p id="feldstand" role="status"></p><div class="reihe"><button id="eok" type="button" class="voll">Text speichern</button><button id="eorig" type="button">Alten Text zurückholen</button><button id="ezu" type="button">Abbrechen</button></div></div>
 <p id="regie"></p>
-<div class="reihe" id="textkn"><button id="tand" type="button">Text ändern</button><button id="tneu" type="button">Eigenen Text hinzufügen</button><button id="tweg" type="button">Eigenen Text entfernen</button></div>
+<div class="reihe" id="textkn"><button id="tand" type="button">Text ändern</button><button id="tneuer" type="button">Neuen Text übernehmen</button><button id="tneu" type="button">Eigenen Text hinzufügen</button><button id="tweg" type="button">Eigenen Text entfernen</button></div>
 <div id="aufnahme">
 <button id="rec" type="button"></button>
 <div id="pegel" aria-hidden="true"><i></i></div>
@@ -94,33 +96,35 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 // Die Dateien darin heißen wie in stimme/: <Nummer>-<Fassung>.<Endung>
 // Zwei Seiten in einer: ohne Zusatz für die Sprecherin, mit ?mann für den Sprecher (aufnahme-mann.html leitet dorthin). Aufnahmen und Datei sind getrennt.
 const STIMME = new URLSearchParams(location.search).has('mann') ? 'männliche Stimme' : 'weibliche Stimme', MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
-const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`);
+const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`), { STELLEN } = await import(`./js/stellen.js?t=${Date.now()}`);
 const REGIE = {
   [PROBE.n]: 'Freundlich und ein bisschen geheimnisvoll. Diesen Satz hört man, wenn man deine Stimme auswählt',
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
   8: 'Erst hell und warm, dann ernst und traurig', 9: 'Erleichtert und staunend', 10: 'Streng und drängend', 11: 'Leise, mit einem kleinen Grinsen', 12: 'Heimlich, neugierig', 13: 'Leise, wie im Vorbeihuschen', 14: 'Verträumt und verspielt', 15: 'Zärtlich und warm', 16: 'Feierlich und laut',
   17: 'Schwer und spannend, mit Pause vor dem zweiten Satz', 18: 'Ernst und betroffen', 19: 'Knapp und spannend', 20: 'Enttäuscht, dann erleichtert', 21: 'Jubelnd', 22: 'Düster und siegessicher', 23: 'Gerührt und warm', 24: 'Ganz leise und traurig', 35: 'Zärtlich, fast geflüstert', 36: 'Leise und verträumt', 37: 'Spannend, am Ende jubelnd',
 };
-// Stellen im Spiel, in der Reihenfolge einer Runde
-const STELLEN = [[PROBE.n, 'Hörprobe deiner Stimme'], [1, 'Willkommen im Dorf'], [2, 'Die Nacht beginnt'], [12, 'Der Dieb erwacht'], [13, 'Der Dieb schläft ein'], [14, 'Amor erwacht'], [15, 'Amor schläft ein'], [35, 'Die Verliebten erwachen'], [36, 'Die Verliebten schlafen ein'], [3, 'Die Seherin erwacht'], [4, 'Die Seherin schläft ein'], [5, 'Die Werwölfe erwachen'], [6, 'Die Werwölfe schlafen ein'], [7, 'Die Hexe erwacht'], [11, 'Die Hexe schläft ein'],
-  [8, 'Morgen: Jemand ist gestorben'], [9, 'Morgen: Alle leben noch'], [17, 'Der Jäger ist gestorben'], [16, 'Wahl des Hauptmanns'], [18, 'Der Hauptmann ist gestorben'], [10, 'Die Abstimmung beginnt'], [19, 'Gleichstand: Der Hauptmann entscheidet'], [20, 'Niemand wird gewählt'], [21, 'Das Dorf gewinnt'], [37, 'Das Dorf gewinnt durch den Jäger'], [22, 'Die Werwölfe gewinnen'], [23, 'Die Liebenden gewinnen'], [24, 'Niemand hat überlebt']];
 // Ein Eintrag je Fassung. Die erste heißt im Zwischenspeicher nur nach der Nummer, so bleiben ältere Aufnahmen erhalten.
 // Eigenes liegt nur in diesem Browser und kommt mit in die Zip-Datei: texte = geänderte Texte, neu = hinzugefügte, auf = Text, zu dem die Aufnahme gehört.
-// Für das Online-Speichern: marke = Kennung der jeweils neuesten Aufnahme, hoch = Kennung, die schon online ist, weg = online noch zu löschen
-const $ = (x) => document.getElementById(x), da = new Map(), ton = new Audio(), MAX = 60000, eigen = { texte: {}, neu: [], auf: {}, marke: {}, hoch: {}, weg: [] };
+// Für das Online-Speichern: marke = Kennung der jeweils neuesten Aufnahme, hoch = Kennung, die schon online ist, weg = online noch zu löschen.
+// Vom Betreiber: vorgaben = geänderte und hinzugefügte Texte, wuensche = was noch mal aufgenommen werden soll. basis = Text, den jemand vor sich hatte, als er ihn selbst geändert hat
+const $ = (x) => document.getElementById(x), da = new Map(), ton = new Audio(), MAX = 60000, eigen = { texte: {}, neu: [], auf: {}, marke: {}, hoch: {}, weg: [], basis: {}, vorgaben: [], wuensche: [] };
 let LISTE = [], NR = [], S = {};
 function bauen() {
   LISTE = STELLEN.flatMap(([n, titel]) => {
     const fest = [1, ...(TEXTE[n]?.mehr || []).map((_, x) => x + 2)];
-    return [...fest.map((v) => { const k = v === 1 ? `${n}` : `${n}-${v}`, orig = n === PROBE.n ? (MANN ? PROBE.mann : PROBE.frau) : satz(n, v); return { k, n, v, von: fest.length, titel, orig, t: eigen.texte[k] || orig, datei: `${n}-${v}` }; }),
-      ...eigen.neu.filter((x) => x.n === n).map((x) => ({ k: `${n}-eigen${x.nr}`, n, v: 90 + x.nr, eigen: true, titel, orig: x.t, t: x.t, datei: `${n}-eigen${x.nr}` }))];
+    const vor = (datei) => eigen.vorgaben.find((x) => x.datei === datei)?.text;
+    return [...fest.map((v) => { const k = v === 1 ? `${n}` : `${n}-${v}`, grund = n === PROBE.n ? (MANN ? PROBE.mann : PROBE.frau) : satz(n, v), orig = vor(`${n}-${v}`) || grund; return { k, n, v, von: fest.length, titel, grund, orig, t: eigen.texte[k] || orig, datei: `${n}-${v}` }; }),
+      ...eigen.vorgaben.filter((x) => x.nr === n && x.datei.includes('extra')).map((x) => ({ k: x.datei, n, v: 40 + +x.datei.split('extra')[1], extra: true, titel, grund: x.text, orig: x.text, t: eigen.texte[x.datei] || x.text, datei: x.datei })),
+      ...eigen.neu.filter((x) => x.n === n).map((x) => ({ k: `${n}-eigen${x.nr}`, n, v: 90 + x.nr, eigen: true, titel, grund: x.t, orig: x.t, t: x.t, datei: `${n}-eigen${x.nr}` }))];
   });
   S = Object.fromEntries(LISTE.map((x) => [x.k, x])); NR = LISTE.map((x) => x.k).sort((a, b) => S[a].v - S[b].v); // erst alle ersten Sätze, dann alle zweiten …
 }
 bauen();
 // Weitere Sätze gehen erst auf, wenn jede Kategorie einen hat. Was schon aufgenommen ist, bleibt immer offen.
 const fehlt = () => STELLEN.filter(([n]) => !LISTE.some((x) => x.n === n && da.has(x.k))).length, zu1 = (k) => S[k].v > 1 && !da.has(k) && fehlt() > 0;
-const veraltet = (k) => da.has(k) && (eigen.auf[k] ?? S[k].orig) !== S[k].t; // Text nach der Aufnahme geändert
+const veraltet = (k) => da.has(k) && (eigen.auf[k] ?? S[k].grund) !== S[k].t; // Text nach der Aufnahme geändert
+const wunsch = (k) => (da.has(k) ? eigen.wuensche.find((x) => x.datei === S[k].datei) : undefined), nochmalK = (k) => veraltet(k) || !!wunsch(k);
+const anders = (k) => !!eigen.texte[k] && (eigen.basis[k] ?? S[k].grund) !== S[k].orig && eigen.texte[k] !== S[k].orig; // selbst geändert, danach hat ihn auch der Betreiber geändert
 let akt = NR[0], edit = '', rec = null, strom = null, A = null, mess = 0, start = false, adresse = null, db = null;
 // Zwischenspeicher im Browser. Geht das nicht (z. B. privates Fenster), bleibt alles nur bis zum Schließen da.
 const laden = (z) => new Promise((ok, nein) => { z.onsuccess = () => ok(z.result); z.onerror = () => nein(z.error); });
@@ -133,7 +137,7 @@ try {
 // Früher waren die Schlüssel der ersten Sätze Zahlen. Das bleibt so, damit nichts doppelt liegt.
 const schl = (k) => (/^\d+$/.test(k) ? +k : k);
 async function merken(n, b, e) {
-  da.set(n, { b, e }); eigen.auf[n] = S[n].t; eigen.marke[n] = `${Date.now()}${Math.random()}`; eigen.weg = eigen.weg.filter((x) => x !== S[n].datei); setTimeout(abgleich); if (!db) return true;
+  da.set(n, { b, e }); eigen.auf[n] = S[n].t; eigen.wuensche = eigen.wuensche.filter((x) => x.datei !== S[n].datei); eigen.marke[n] = `${Date.now()}${Math.random()}`; eigen.weg = eigen.weg.filter((x) => x !== S[n].datei); setTimeout(abgleich); if (!db) return true;
   try { const d = await b.arrayBuffer(), t = db.transaction('ton', 'readwrite'); t.objectStore('ton').put({ d, t: b.type, e }, schl(n)); t.objectStore('ton').put({ eigen }, 'eigenes'); await new Promise((ok, nein) => { t.oncomplete = ok; t.onerror = t.onabort = () => nein(t.error); }); return true; } catch (f) { console.warn(f); return false; }
 }
 function vergessen(n) { da.delete(n); delete eigen.auf[n]; delete eigen.marke[n]; if (eigen.hoch[n] || laeuftHoch === n) eigen.weg.push(S[n].datei); delete eigen.hoch[n]; setTimeout(abgleich); if (db) db.transaction('ton', 'readwrite').objectStore('ton').delete(schl(n)); eigenesMerken(); }
@@ -143,15 +147,18 @@ const sag = (t) => { $('stand').textContent = t; };
 function nachbar(d) { const x = NR.indexOf(akt); for (let y = x + d; y >= 0 && y < NR.length; y += d) if (!zu1(NR[y])) return NR[y]; return d > 0 ? NR.find((k) => k !== akt && !da.has(k) && !zu1(k)) : undefined; }
 function malen() {
   const n = akt, x = S[n], h = da.has(n), an = !!rec, f1 = fehlt(), sperr = zu1(n), fest = an || start || !!edit;
-  $('titel').textContent = x.titel; $('zahl').textContent = `${WER}${x.eigen ? ', eigener Text' : x.von > 1 ? `, Variante ${x.v} von ${x.von}` : ''}${!x.eigen && x.t !== x.orig ? ', Text geändert' : ''}`; $('satz').textContent = x.t; $('regie').textContent = REGIE[x.n] || '';
-  $('zuerst').hidden = !sperr && !veraltet(n); $('zuerst').textContent = sperr ? `Noch gesperrt: Sprich erst aus jeder Kategorie einen Satz ein. Es ${f1 === 1 ? 'fehlt noch 1' : `fehlen noch ${f1}`}.` : 'Der Text ist neuer als deine Aufnahme. Nimm den Satz bitte neu auf.';
-  $('satz').hidden = $('regie').hidden = $('textkn').hidden = $('aufnahme').hidden = !!edit; $('editor').hidden = !edit; $('tand').disabled = $('tneu').disabled = $('tweg').disabled = fest; $('tneu').hidden = x.n === PROBE.n; $('tweg').hidden = !x.eigen; if (edit) $('zuerst').hidden = true;
+  $('titel').textContent = x.titel; $('zahl').textContent = `${WER}${x.eigen ? ', eigener Text' : x.extra ? ', weiterer Text' : x.von > 1 ? `, Variante ${x.v} von ${x.von}` : ''}${!x.eigen && x.t !== x.orig ? ', Text geändert' : ''}`; $('satz').textContent = x.t; $('regie').textContent = REGIE[x.n] || '';
+  const w = wunsch(n); $('zuerst').hidden = !sperr && !nochmalK(n) && !anders(n); $('zuerst').textContent = anders(n) ? `Der Betreiber hat diesen Text geändert: „${x.orig}“ Deiner bleibt, bis du seinen übernimmst.` : w ? `Bitte noch mal aufnehmen${w.notiz ? `: ${w.notiz}` : '.'}` : sperr ? `Noch gesperrt: Sprich erst aus jeder Kategorie einen Satz ein. Es ${f1 === 1 ? 'fehlt noch 1' : `fehlen noch ${f1}`}.` : 'Der Text ist neuer als deine Aufnahme. Nimm den Satz bitte neu auf.';
+  $('satz').hidden = $('regie').hidden = $('textkn').hidden = $('aufnahme').hidden = !!edit; $('editor').hidden = !edit; $('tand').disabled = $('tneu').disabled = $('tweg').disabled = fest; $('tneu').hidden = x.n === PROBE.n; $('tweg').hidden = !x.eigen; $('tneuer').hidden = !anders(n); $('tneuer').disabled = fest; if (edit) $('zuerst').hidden = true;
   $('rec').className = an ? 'an' : ''; $('rec').textContent = an ? 'Stopp' : h ? 'Neu' : 'Start'; $('rec').disabled = start || sperr; $('rec').setAttribute('aria-label', an ? 'Aufnahme beenden' : h ? 'Satz neu aufnehmen' : 'Aufnahme starten');
   $('hoer').disabled = $('weg').disabled = !h || fest; $('datei').disabled = fest || sperr; $('datei').parentElement.classList.toggle('aus', fest || sperr); $('vor').disabled = fest || !nachbar(-1); $('nach').disabled = fest || !nachbar(1); $('hoer').textContent = ton.paused ? 'Anhören' : 'Stopp';
   $('fertig').textContent = da.size === NR.length ? 'Alle Sätze sind fertig' : `${da.size} von ${NR.length} Sätzen fertig`; $('speichern').disabled = $('teilen').disabled = !da.size || !$('ja').checked || fest;
   $('runde').textContent = f1 ? `Erste Runde: ${STELLEN.length - f1} von ${STELLEN.length} Kategorien haben einen Satz. Danach gehen die weiteren Sätze auf.` : 'Jede Kategorie hat einen Satz. Jetzt sind alle weiteren Sätze offen.';
+  const nm = NR.filter(nochmalK), nmText = nm.map((k) => `${k}${S[k].t}${wunsch(k)?.notiz}`).join(); $('nochmal').hidden = !nm.length;
+  if ($('nochmal').dataset.t !== nmText) { $('nochmal').dataset.t = nmText; $('nochmal').lastChild.replaceChildren(...nm.map((k) => { const l = document.createElement('li'), b = document.createElement('button'), m = document.createElement('small'), q = wunsch(k); b.type = 'button'; b.textContent = S[k].t; m.textContent = q ? q.notiz || 'Gewünscht vom Betreiber' : 'Der Text wurde geändert'; b.append(m); b.addEventListener('click', () => { gehe(k); $('studio').scrollIntoView({ block: 'start' }); }); l.append(b); return l; })); }
+  $('nochmal').querySelectorAll('button').forEach((b) => { b.disabled = fest; });
   document.querySelectorAll('#liste h3 span').forEach((b, y) => { const l = LISTE.filter((z) => z.n === STELLEN[y][0]); b.textContent = `${l.filter((z) => da.has(z.k)).length} von ${l.length} fertig`; });
-  KNOPF.forEach((b, y) => { const z = LISTE[y], f = da.has(z.k), g = zu1(z.k), v = veraltet(z.k); b.className = v ? 'neu' : f ? 'da' : g ? 'zu' : ''; b.disabled = fest; b.setAttribute('aria-current', z.k === n); b.firstChild.innerHTML = v ? '!' : f ? '✓' : g ? '<svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg>' : ''; b.setAttribute('aria-label', `${z.t} ${v ? 'Text geändert, bitte neu aufnehmen' : f ? 'Aufgenommen' : g ? 'Noch gesperrt' : 'Noch offen'}`); });
+  KNOPF.forEach((b, y) => { const z = LISTE[y], f = da.has(z.k), g = zu1(z.k), v = nochmalK(z.k); b.className = v ? 'neu' : f ? 'da' : g ? 'zu' : ''; b.disabled = fest; b.setAttribute('aria-current', z.k === n); b.firstChild.innerHTML = v ? '!' : f ? '✓' : g ? '<svg viewBox="0 0 16 16"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg>' : ''; b.setAttribute('aria-label', `${z.t} ${v ? 'Bitte noch mal aufnehmen' : f ? 'Aufgenommen' : g ? 'Noch gesperrt' : 'Noch offen'}`); });
 }
 // Texte ändern und hinzufügen: edit ist leer, 'aendern' oder 'neu'
 function editor(art) { still(); edit = art; const x = S[akt]; $('feldname').textContent = art === 'neu' ? `Eigener Text für „${x.titel}“` : 'Text ändern'; $('feld').value = art === 'neu' ? '' : x.t; $('eorig').hidden = art === 'neu' || x.eigen || x.t === x.orig; $('feldstand').textContent = ''; malen(); $('feld').focus(); }
@@ -159,7 +166,7 @@ function textFertig() {
   const t = $('feld').value.replace(/\s+/g, ' ').trim(), x = S[akt]; if (!t) { $('feldstand').textContent = 'Bitte erst einen Text eintippen.'; return; }
   if (edit === 'neu') { const nr = Math.max(0, ...eigen.neu.filter((y) => y.n === x.n).map((y) => y.nr)) + 1; eigen.neu.push({ n: x.n, nr, t }); akt = `${x.n}-eigen${nr}`; }
   else if (x.eigen) { const y = eigen.neu.find((z) => `${z.n}-eigen${z.nr}` === x.k); if (da.has(x.k)) eigen.auf[x.k] ??= x.t; y.t = t; }
-  else if (t === x.orig) delete eigen.texte[x.k]; else eigen.texte[x.k] = t;
+  else if (t === x.orig) { delete eigen.texte[x.k]; delete eigen.basis[x.k]; } else { eigen.texte[x.k] = t; eigen.basis[x.k] = x.orig; }
   edit = ''; eigenesMerken(); setTimeout(abgleich); bauen(); listeBauen(); sag('Text gespeichert.'); malen();
 }
 const still = () => { ton.pause(); };
@@ -198,7 +205,7 @@ $('datei').addEventListener('change', async (e) => {
   still(); const fest = await merken(n, f, end); if (akt === n) sag(fest ? 'Datei eingefügt. Hör sie dir an.' : 'Datei eingefügt, bleibt aber nur bis zum Schließen der Seite da.'); malen();
 });
 // Damit Ton und Text im Spiel zusammenpassen: text ist, was in der Aufnahme gesprochen wird
-const uebersicht = () => ({ stimme: MANN ? 'mann' : 'frau', saetze: LISTE.map((x) => ({ datei: x.datei, nr: x.n, kategorie: x.titel, text: da.has(x.k) ? eigen.auf[x.k] ?? x.orig : x.t, ...(x.t !== x.orig ? { original: x.orig } : {}), ...(veraltet(x.k) ? { neuerText: x.t } : {}), eigen: !!x.eigen, aufgenommen: da.has(x.k) })) });
+const uebersicht = () => ({ stimme: MANN ? 'mann' : 'frau', saetze: LISTE.map((x) => ({ datei: x.datei, nr: x.n, kategorie: x.titel, text: da.has(x.k) ? eigen.auf[x.k] ?? x.grund : x.t, ...(x.t !== x.grund ? { original: x.grund } : {}), ...(eigen.texte[x.k] ? { eigenerText: eigen.texte[x.k] } : {}), ...(veraltet(x.k) ? { neuerText: x.t } : {}), eigen: !!x.eigen, aufgenommen: da.has(x.k) })) });
 // ---------- Online speichern (Repo jojo-play, src/stimmen.js). Geht nur mit dem persönlichen Link (#k=…) und erst nach der Zustimmung. Anhören kann nur der Besitzer
 const SERVER = location.hostname === 'localhost' ? 'http://localhost:8799' : 'https://jojo-play.werwoelfe-spiel.workers.dev', FACH = `aufnahme-${MANN ? 'mann' : 'frau'}`;
 const lager = { g: (k) => { try { return localStorage.getItem(`${FACH}-${k}`); } catch { return null; } }, s: (k, v) => { try { localStorage.setItem(`${FACH}-${k}`, v); } catch { /* egal */ } } };
@@ -225,7 +232,7 @@ async function abgleich() {
       const st = JSON.stringify(uebersicht()); if (st !== lager.g('stand') && (da.size || eigen.neu.length || Object.keys(eigen.texte).length || lager.g('stand'))) { await ruf('PUT', 'stand', st, { 'Content-Type': 'application/json' }); lager.s('stand', st); }
       for (let k; ja === '1' && !eigen.weg.length && (k = offenHoch().find((x) => !zuGross.has(x)));) {
         const x = da.get(k), m = eigen.marke[k] || 'alt', z = offenHoch().length; onlineMalen(`Wird online gespeichert, noch ${z === 1 ? '1 Satz' : `${z} Sätze`} …`); laeuftHoch = k;
-        try { await ruf('PUT', `ton/${S[k].datei}`, x.b, { 'Content-Type': 'application/octet-stream', 'X-Endung': x.e, 'X-Text': encodeURIComponent(eigen.auf[k] ?? S[k].orig) }); if ((eigen.marke[k] || 'alt') === m && da.has(k)) { eigen.hoch[k] = m; eigenesMerken(); } } catch (f) { if (![400, 413].includes(f.status)) throw f; zuGross.add(k); } finally { laeuftHoch = ''; }
+        try { await ruf('PUT', `ton/${S[k].datei}`, x.b, { 'Content-Type': 'application/octet-stream', 'X-Endung': x.e, 'X-Text': encodeURIComponent(eigen.auf[k] ?? S[k].grund) }); if ((eigen.marke[k] || 'alt') === m && da.has(k)) { eigen.hoch[k] = m; eigenesMerken(); } } catch (f) { if (![400, 413].includes(f.status)) throw f; zuGross.add(k); } finally { laeuftHoch = ''; }
       }
     } while ((nochmal || eigen.weg.length) && ja === '1');
     if (ja === '1') onlineMalen(zuGross.size ? `${zuGross.size === 1 ? 'Ein Satz ließ' : `${zuGross.size} Sätze ließen`} sich nicht online speichern. Nimm ${zuGross.size === 1 ? 'ihn' : 'sie'} bitte neu auf.` : da.size ? 'Alles ist online gespeichert.' : 'Verbunden. Sobald du etwas aufnimmst, wird es gespeichert.');
@@ -234,8 +241,14 @@ async function abgleich() {
     else { onlineMalen(f.message === 'voll' ? 'Online ist kein Platz mehr. Sag bitte Bescheid.' : 'Gerade keine Verbindung. Es wird von allein nochmal versucht, auf diesem Gerät ist alles gespeichert.'); wieder = setTimeout(abgleich, 15000); }
   } finally { amWerk = false; }
 }
+// Neue Texte und Wünsche des Betreibers holen, beim Öffnen und dann alle 20 Sekunden
+function vomBetreiber(a) {
+  if (rec || start || edit || amWerk) return; const v = a.vorgaben || [], w = (a.wuensche || []).filter((x) => { const k = NR.find((y) => S[y].datei === x.datei); return !k || eigen.hoch[k] === (eigen.marke[k] || 'alt'); }); // eine neuere Aufnahme ist schon unterwegs
+  if (JSON.stringify([v, w]) === JSON.stringify([eigen.vorgaben, eigen.wuensche])) return; eigen.vorgaben = v; eigen.wuensche = w; eigenesMerken(); bauen(); if (!S[akt]) akt = NR[0]; listeBauen(); malen(); abgleich();
+}
+async function nachsehen() { if (document.hidden || gesperrt || !schluessel) return; try { vomBetreiber(await ruf('GET', 'stand')); } catch (f) { if (f.status === 403) onlineAn(); } }
 async function onlineAn() {
-  try { const a = await ruf('GET', 'stand'); if (a.wer !== (MANN ? 'mann' : 'frau')) { gesperrt = 'Dieser Link gehört zur anderen Seite. Tippe oben auf „Zu deiner Seite“.'; lager.s('k', ''); $('wechsel').lastChild.hash = `k=${schluessel}`; onlineMalen(''); return; } } catch (f) { if (f.status === 403) { gesperrt = 'Dieser Link gilt nicht mehr. Frag bitte nach einem neuen. Deine Aufnahmen auf diesem Gerät sind noch da.'; onlineMalen(''); return; } }
+  try { const a = await ruf('GET', 'stand'); if (a.wer !== (MANN ? 'mann' : 'frau')) { gesperrt = 'Dieser Link gehört zur anderen Seite. Tippe oben auf „Zu deiner Seite“.'; lager.s('k', ''); $('wechsel').lastChild.hash = `k=${schluessel}`; onlineMalen(''); return; } vomBetreiber(a); } catch (f) { if (f.status === 403) { gesperrt = 'Dieser Link gilt nicht mehr. Frag bitte nach einem neuen. Deine Aufnahmen auf diesem Gerät sind noch da.'; onlineMalen(''); return; } }
   abgleich();
 }
 // Zip ohne Verkleinern: Ton ist schon klein
@@ -243,7 +256,7 @@ const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) 
 const crc = (d) => { let c = ~0; for (const v of d) c = CRC[(c ^ v) & 255] ^ (c >>> 8); return ~c >>> 0; };
 async function zip() {
   const jetzt = new Date(), tag = ((jetzt.getFullYear() - 1980) << 9) | ((jetzt.getMonth() + 1) << 5) | jetzt.getDate(), T = new TextEncoder(), vorn = [], hinten = []; let ort = 0, gr = 0;
-  const text = `Aufnahmen: ${WER}\nEinverständnis vom ${jetzt.toLocaleDateString('de-DE')}: Meine Aufnahmen dürfen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind.\n\n` + LISTE.map((x) => `${x.datei} (${x.titel}${x.eigen ? ', eigener Text' : x.t !== x.orig ? ', Text geändert' : ''}): ${x.t}${!da.has(x.k) ? ' (fehlt noch)' : veraltet(x.k) ? ` (gesprochen ist noch der alte Text: ${eigen.auf[x.k] ?? x.orig})` : ''}`).join('\n');
+  const text = `Aufnahmen: ${WER}\nEinverständnis vom ${jetzt.toLocaleDateString('de-DE')}: Meine Aufnahmen dürfen in diesem privaten Spiel verwendet werden. Mir ist klar, dass sie dann im Internet abrufbar sind.\n\n` + LISTE.map((x) => `${x.datei} (${x.titel}${x.eigen ? ', eigener Text' : x.t !== x.orig ? ', Text geändert' : ''}): ${x.t}${!da.has(x.k) ? ' (fehlt noch)' : veraltet(x.k) ? ` (gesprochen ist noch der alte Text: ${eigen.auf[x.k] ?? x.grund})` : ''}`).join('\n');
   const texte = JSON.stringify(uebersicht(), null, 1);
   for (const [name, b] of [['liesmich.txt', new Blob([text])], ['texte.json', new Blob([texte])], ...NR.filter((n) => da.has(n)).map((n) => [`${S[n].datei}.${da.get(n).e}`, da.get(n).b])]) {
     const d = new Uint8Array(await b.arrayBuffer()), nn = T.encode(name), k = new DataView(new ArrayBuffer(26)); k.setUint16(0, 20, true); k.setUint16(2, 0x800, true); k.setUint16(8, tag, true); k.setUint32(10, crc(d), true); k.setUint32(14, d.length, true); k.setUint32(18, d.length, true); k.setUint16(22, nn.length, true);
@@ -259,7 +272,7 @@ $('teilen').addEventListener('click', async () => { try { await navigator.share(
 let KNOPF = [];
 function listeBauen() { // Eigene Texte immer als reinen Text einsetzen
   $('liste').innerHTML = STELLEN.map(([n, titel]) => `<section><h3>${titel}<span></span></h3><ol>${LISTE.filter((x) => x.n === n).map(() => '<li><button type="button"><i></i><span></span></button></li>').join('')}</ol></section>`).join('');
-  KNOPF = [...$('liste').querySelectorAll('button')]; KNOPF.forEach((b, y) => { const x = LISTE[y], z = b.lastChild; z.textContent = `${x.t} `; if (x.eigen || x.t !== x.orig) { const m = document.createElement('em'); m.textContent = x.eigen ? '(eigener Text)' : '(geändert)'; z.append(m); } b.addEventListener('click', () => { gehe(x.k); $('studio').scrollIntoView({ block: 'start' }); }); });
+  KNOPF = [...$('liste').querySelectorAll('button')]; KNOPF.forEach((b, y) => { const x = LISTE[y], z = b.lastChild; z.textContent = `${x.t} `; if (x.eigen || x.t !== x.orig) { const m = document.createElement('em'); m.textContent = x.eigen ? '(eigener Text)' : '(von dir geändert)'; z.append(m); } b.addEventListener('click', () => { gehe(x.k); $('studio').scrollIntoView({ block: 'start' }); }); });
 }
 listeBauen();
 $('schild').firstChild.textContent = `Diese Seite ist für ${MANN ? 'den' : 'die'}`; $('schild').lastChild.textContent = WER; $('fuer').textContent = `${WER}: ${STIMME}`;
@@ -267,7 +280,7 @@ $('wechsel').firstChild.textContent = MANN ? 'Du bist die Sprecherin?' : 'Du bis
 document.querySelector('meta[name=theme-color]').content = MANN ? '#07232f' : '#170c38'; $('zipname').textContent = ZIP; document.title = `Aufnahme ${WER} – Werwölfe`;
 $('rec').addEventListener('click', aufnehmen); $('hoer').addEventListener('click', hoeren); $('ja').addEventListener('change', malen);
 $('vor').addEventListener('click', () => gehe(nachbar(-1))); $('nach').addEventListener('click', () => gehe(nachbar(1)));
-$('tand').addEventListener('click', () => editor('aendern')); $('tneu').addEventListener('click', () => editor('neu')); $('ezu').addEventListener('click', () => { edit = ''; malen(); }); $('eok').addEventListener('click', textFertig); $('eorig').addEventListener('click', () => { $('feld').value = S[akt].orig; textFertig(); });
+$('tand').addEventListener('click', () => editor('aendern')); $('tneu').addEventListener('click', () => editor('neu')); $('tneuer').addEventListener('click', () => { $('feld').value = S[akt].orig; edit = 'aendern'; textFertig(); }); $('ezu').addEventListener('click', () => { edit = ''; malen(); }); $('eok').addEventListener('click', textFertig); $('eorig').addEventListener('click', () => { $('feld').value = S[akt].orig; textFertig(); });
 $('tweg').addEventListener('click', () => { const x = S[akt]; if ($('tweg').dataset.sicher !== akt) { $('tweg').dataset.sicher = akt; sag('Nochmal auf „Eigenen Text entfernen“ tippen, dann sind Text und Aufnahme weg.'); return; } still(); eigen.neu = eigen.neu.filter((y) => `${y.n}-eigen${y.nr}` !== x.k); vergessen(x.k); bauen(); listeBauen(); gehe(`${x.n}`); sag('Entfernt.'); });
 $('weg').addEventListener('click', () => { if ($('weg').dataset.sicher !== akt) { $('weg').dataset.sicher = akt; sag('Nochmal auf „Löschen“ tippen, dann ist die Aufnahme weg.'); return; } delete $('weg').dataset.sicher; still(); vergessen(akt); sag('Gelöscht.'); malen(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (rec) rec.stop(); else zu(); } });
@@ -276,8 +289,8 @@ $('oweg').addEventListener('click', async () => {
   if (!$('oweg').dataset.sicher) { $('oweg').dataset.sicher = 1; $('ostand').textContent = 'Nochmal auf „Online alles löschen“ tippen. Auf diesem Gerät bleibt alles erhalten.'; return; } delete $('oweg').dataset.sicher; ja = '0'; lager.s('ja', ja);
   try { while (amWerk) await new Promise((ok) => { setTimeout(ok, 100); }); await ruf('DELETE', 'alles'); eigen.hoch = {}; eigen.weg = []; lager.s('stand', ''); eigenesMerken(); onlineMalen('Online ist alles gelöscht. Es wird auch nichts mehr gespeichert, bis du wieder zustimmst.'); } catch (f) { console.warn(f); ja = '1'; lager.s('ja', ja); onlineMalen('Das Löschen hat nicht geklappt. Versuch es bitte nochmal.'); }
 });
-addEventListener('online', abgleich); addEventListener('hashchange', () => { if (/k=[0-9a-f]{48}/.test(location.hash)) location.reload(); }); onlineMalen(); if (schluessel) onlineAn();
-gehe(NR.find((k) => !da.has(k) && !zu1(k)) || NR[0]);
+addEventListener('online', abgleich); addEventListener('hashchange', () => { if (/k=[0-9a-f]{48}/.test(location.hash)) location.reload(); }); onlineMalen(); if (schluessel) { onlineAn(); setInterval(nachsehen, 20000); document.addEventListener('visibilitychange', nachsehen); }
+gehe(NR.find(nochmalK) || NR.find((k) => !da.has(k) && !zu1(k)) || NR[0]);
 </script>
 </body>
 </html>
