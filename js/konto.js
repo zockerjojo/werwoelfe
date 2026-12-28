@@ -1,7 +1,7 @@
 // Discord verknüpfen (freiwillig) und Freigaben anfragen. Rechte verteilt der Admin-Bereich der Jojo-Seite (Repo jojo-play).
 // Wer was darf, prüft allein die Datenbank (database.rules.json). Hier geht es nur um die Anzeige und die Knöpfe.
 // Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin
-import { fb, stelle, hole, aendern } from './daten.js?v=61';
+import { fb, stelle, hole, aendern } from './daten.js?v=62';
 
 const HELFER = 'https://anmeldung.werwoelfe-spiel.workers.dev/', DISCORD = '1586545812488327208'; // Adresse des Helfers bei Cloudflare (werkzeug/anmeldung.js) und Client-ID der Discord-App
 const SEITE = 'https://xn--werwlfe-d1a.site/';
