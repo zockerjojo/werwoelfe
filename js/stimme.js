@@ -34,6 +34,8 @@ export const TEXTE = {
 // Zwei Stimmen: männlich liegt in stimme/ (Längen in da), weiblich in stimme/frau/ unter denselben Namen (Längen hier, z. B. 1: [6100, 6500, 6000]).
 // Was die Sprecherin noch nicht aufgenommen hat, spricht die männliche Stimme.
 export const FRAU = {};
+// Hörprobe für die Auswahl der Stimme, kommt im Spiel selbst nicht vor: stimme/40-1.mp3 und stimme/frau/40-1.mp3
+export const PROBE = { n: 40, mann: 'So hört sich die Stimme des automatischen Sprechers an.', frau: 'So hört sich die Stimme der automatischen Sprecherin an.', da: [3056] };
 export const aufnahme = (n, v, frau) => `${frau && FRAU[n]?.[v - 1] ? 'frau/' : ''}${n}-${v}`;
 export const satz = (n, v) => TEXTE[n].mehr?.[v - 2] || TEXTE[n].t;
 export const WACH = { dieb: 12, amor: 14, liebe: 35, seherin: 3, wolf: 5, hexe: 7 }, SCHLAF = { dieb: 13, amor: 15, liebe: 36, seherin: 4, wolf: 6, hexe: 11 };

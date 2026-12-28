@@ -81,17 +81,18 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 // Die Dateien darin heißen wie in stimme/: <Nummer>-<Fassung>.<Endung>
 // Zwei Seiten in einer: ohne Zusatz für die Sprecherin, mit ?mann für den Sprecher (aufnahme-mann.html leitet dorthin). Aufnahmen und Datei sind getrennt.
 const STIMME = new URLSearchParams(location.search).has('mann') ? 'männliche Stimme' : 'weibliche Stimme', MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
-const { TEXTE, satz } = await import(`./js/stimme.js?t=${Date.now()}`);
+const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`);
 const REGIE = {
+  [PROBE.n]: 'Freundlich und ein bisschen geheimnisvoll. Diesen Satz hört man, wenn man deine Stimme auswählt',
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
   8: 'Erst hell und warm, dann ernst und traurig', 9: 'Erleichtert und staunend', 10: 'Streng und drängend', 11: 'Leise, mit einem kleinen Grinsen', 12: 'Heimlich, neugierig', 13: 'Leise, wie im Vorbeihuschen', 14: 'Verträumt und verspielt', 15: 'Zärtlich und warm', 16: 'Feierlich und laut',
   17: 'Schwer und spannend, mit Pause vor dem zweiten Satz', 18: 'Ernst und betroffen', 19: 'Knapp und spannend', 20: 'Enttäuscht, dann erleichtert', 21: 'Jubelnd', 22: 'Düster und siegessicher', 23: 'Gerührt und warm', 24: 'Ganz leise und traurig', 35: 'Zärtlich, fast geflüstert', 36: 'Leise und verträumt', 37: 'Spannend, am Ende jubelnd',
 };
 // Stellen im Spiel, in der Reihenfolge einer Runde
-const STELLEN = [[1, 'Willkommen im Dorf'], [2, 'Die Nacht beginnt'], [12, 'Der Dieb erwacht'], [13, 'Der Dieb schläft ein'], [14, 'Amor erwacht'], [15, 'Amor schläft ein'], [35, 'Die Verliebten erwachen'], [36, 'Die Verliebten schlafen ein'], [3, 'Die Seherin erwacht'], [4, 'Die Seherin schläft ein'], [5, 'Die Werwölfe erwachen'], [6, 'Die Werwölfe schlafen ein'], [7, 'Die Hexe erwacht'], [11, 'Die Hexe schläft ein'],
+const STELLEN = [[PROBE.n, 'Hörprobe deiner Stimme'], [1, 'Willkommen im Dorf'], [2, 'Die Nacht beginnt'], [12, 'Der Dieb erwacht'], [13, 'Der Dieb schläft ein'], [14, 'Amor erwacht'], [15, 'Amor schläft ein'], [35, 'Die Verliebten erwachen'], [36, 'Die Verliebten schlafen ein'], [3, 'Die Seherin erwacht'], [4, 'Die Seherin schläft ein'], [5, 'Die Werwölfe erwachen'], [6, 'Die Werwölfe schlafen ein'], [7, 'Die Hexe erwacht'], [11, 'Die Hexe schläft ein'],
   [8, 'Morgen: Jemand ist gestorben'], [9, 'Morgen: Alle leben noch'], [17, 'Der Jäger ist gestorben'], [16, 'Wahl des Hauptmanns'], [18, 'Der Hauptmann ist gestorben'], [10, 'Die Abstimmung beginnt'], [19, 'Gleichstand: Der Hauptmann entscheidet'], [20, 'Niemand wird gewählt'], [21, 'Das Dorf gewinnt'], [37, 'Das Dorf gewinnt durch den Jäger'], [22, 'Die Werwölfe gewinnen'], [23, 'Die Liebenden gewinnen'], [24, 'Niemand hat überlebt']];
 // Ein Eintrag je Fassung. Die erste heißt im Zwischenspeicher nur nach der Nummer, so bleiben ältere Aufnahmen erhalten
-const LISTE = STELLEN.flatMap(([n, titel]) => [1, ...(TEXTE[n].mehr || []).map((_, x) => x + 2)].map((v, _, l) => ({ k: v === 1 ? n : `${n}-${v}`, n, v, von: l.length, titel, t: satz(n, v), datei: `${n}-${v}` })));
+const LISTE = STELLEN.flatMap(([n, titel]) => [1, ...(TEXTE[n]?.mehr || []).map((_, x) => x + 2)].map((v, _, l) => ({ k: v === 1 ? n : `${n}-${v}`, n, v, von: l.length, titel, t: n === PROBE.n ? (MANN ? PROBE.mann : PROBE.frau) : satz(n, v), datei: `${n}-${v}` })));
 const NR = LISTE.map((x) => x.k), S = Object.fromEntries(LISTE.map((x) => [x.k, x])), $ = (i) => document.getElementById(i), da = new Map(), ton = new Audio(), MAX = 60000;
 let i = 0, rec = null, strom = null, A = null, mess = 0, start = false, adresse = null, db = null;
 // Zwischenspeicher im Browser. Geht das nicht (z. B. privates Fenster), bleibt alles nur bis zum Schließen da.
@@ -109,7 +110,7 @@ function vergessen(n) { da.delete(n); if (db) db.transaction('ton', 'readwrite')
 const sag = (t) => { $('stand').textContent = t; };
 function malen() {
   const n = NR[i], h = da.has(n), an = !!rec;
-  $('titel').textContent = S[n].titel; $('zahl').textContent = `${WER}, Variante ${S[n].v} von ${S[n].von}`; $('satz').textContent = S[n].t; $('regie').textContent = REGIE[S[n].n] || '';
+  $('titel').textContent = S[n].titel; $('zahl').textContent = S[n].von > 1 ? `${WER}, Variante ${S[n].v} von ${S[n].von}` : WER; $('satz').textContent = S[n].t; $('regie').textContent = REGIE[S[n].n] || '';
   $('rec').className = an ? 'an' : ''; $('rec').textContent = an ? 'Stopp' : h ? 'Neu' : 'Start'; $('rec').disabled = start; $('rec').setAttribute('aria-label', an ? 'Aufnahme beenden' : h ? 'Satz neu aufnehmen' : 'Aufnahme starten');
   $('hoer').disabled = $('weg').disabled = !h || an || start; $('datei').disabled = $('vor').disabled = $('nach').disabled = an || start; $('vor').disabled ||= i === 0; $('nach').disabled ||= i === NR.length - 1; $('hoer').textContent = ton.paused ? 'Anhören' : 'Stopp';
   $('fertig').textContent = da.size === NR.length ? 'Alle Sätze sind fertig' : `${da.size} von ${NR.length} Sätzen fertig`; $('speichern').disabled = $('teilen').disabled = !da.size || !$('ja').checked || an || start;
