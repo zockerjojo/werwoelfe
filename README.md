@@ -12,15 +12,15 @@ Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 - `js/daten.js`: Zugang zu Firebase, `js/firebase.js`: Firebase-SDK 12, fertig gebündelt aus `werkzeug/firebase.js` (dort steht der Befehl)
 - `bilder/`: fertige Karten- und Hintergrundbilder. Gezeichnet sind sie in `werkzeug/zeichnungen.js`; nach Änderungen dort `python3 werkzeug/bilder.py` starten und `BILD` in `js/app.js` sowie `?b=` in `index.html` hochzählen
 - Das Bild des automatischen Sprechers richtet sich nach der gewählten Stimme (`sprecherKarte` in `js/app.js`): `bilder/Sprecher.webp` oder `bilder/Sprecherin.webp`. In der Lobby spielt „Anhören“ auf der Karte den Satz `PROBE` aus `js/stimme.js`; bei der Sprecherin kommt ein Hinweis, solange ihre Aufnahme fehlt
-- `js/konto.js`: Discord verknüpfen, Freigabe anfragen
+- `js/konto.js`: Anmelden mit dem Konto von Jojo GG
 - `dc/`: kleines Startfenster für Discord (Aktivität), `dc/discord-sdk.js` ist das Discord-SDK, gebündelt mit esbuild. URL-Zuordnungen in der Discord-App: `/fb` auf die Datenbank, `/` auf `dc`
 - `js/bestenliste.js`: Bestenliste der Glühwürmchen
 - `js/qr.js`: QR-Code für die Einladung, wird im Browser gezeichnet
 - `datenschutz.html`: Datenschutz-Seite, auch in der Discord-App als Link eingetragen
-- `werkzeug/anmeldung.js`: Helfer für die Anmeldung mit Discord, läuft bei Cloudflare Workers (dort einfügen und auf „Deploy“ klicken)
+- `werkzeug/anmeldung.js`: früherer Helfer für die Anmeldung direkt mit Discord. Das Spiel benutzt ihn seit v62 nicht mehr
 - `database.rules.json`: Regeln der Realtime Database (in der Firebase-Konsole unter Realtime Database > Regeln)
 
-Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert Räume, Rollen und Stimmen, dazu verknüpfte Discord-Konten und Rechte.
+Bild und Ton laufen direkt zwischen den Browsern. Firebase speichert Räume, Rollen und Stimmen, dazu Konten und Rechte.
 
 ## Neue Fassung
 
@@ -36,7 +36,7 @@ Verteilt werden die Rechte im Admin-Bereich der Jojo-Seite (Repo `jojo-play`, `s
 
 `besitzer` ist der Nutzer, dem niemand die Rechte nehmen kann. Er wird nur von Hand in der Firebase-Konsole eingetragen, zusammen mit `rechte/<Besitzer>` = `2`.
 
-So läuft das Verknüpfen: Die Seite schickt zu Discord (PKCE, nur `identify`), Discord schickt mit einem Code zurück, der Helfer prüft den Code und stellt eine Karte für Firebase aus. Der Helfer braucht zwei Einstellungen: `DISCORD` (Client-ID) und `FIREBASE` (Schlüsseldatei des Dienstkontos, als Secret). Der Aufruf seiner Adresse im Browser zeigt `{"bereit":true}`, wenn alles stimmt.
+So läuft das Anmelden: Die Seite schickt zu `jojo-gg.pages.dev/#werwoelfe=<Stand>.<Prüfsumme>`, dort meldet man sich mit Passkey an, und es geht mit einem Einmal-Code zurück (PKCE). Den tauscht die Seite bei `/api/werwoelfe/karte` gegen eine Karte für Firebase. Die Kennung ist `dc<Discord-ID>`, wenn auf Jojo GG Discord verknüpft ist, sonst `dcj<Zufall>`. „dc“ am Anfang verlangen die Regeln der Datenbank für Bild und Bestenliste. Ändert sich die Verknüpfung, zieht Jojo GG die Punkte um.
 
 ## Spielleitung
 
