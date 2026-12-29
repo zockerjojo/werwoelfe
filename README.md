@@ -1,5 +1,7 @@
 # Werwölfe
 
+> **Umgezogen:** Gespielt wird auf https://jojo-gg.pages.dev/werwoelfe/, der Code dafür liegt im Repo `jojo-play` unter `public/werwoelfe/`. `index.html` hier leitet dorthin weiter, mit Raum-Code. Wer noch in einem laufenden Raum ist, spielt hier zu Ende. Änderungen am Spiel nur noch dort machen. Weiter gebraucht werden hier: die Aufnahme-Seiten, `saetze.json`, `stimme/` und `dc/` (Startfenster für Discord), dazu `werkzeug/`.
+
 Browser-Spiel für bis zu 20 Freunde und einen Sprecher, für PC und Handy.
 
 - `index.html`, `stil.css`, `js/`: die Website (GitHub Pages)
