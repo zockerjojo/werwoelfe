@@ -1,7 +1,7 @@
 // Anmelden mit dem Konto von Jojo GG (freiwillig). Konten, Freigaben und Discord verwaltet allein die Jojo-Seite (Repo jojo-play).
 // Wer was darf, prüft allein die Datenbank (database.rules.json). Hier geht es nur um die Anzeige und die Knöpfe.
 // Rechte: 0 = nur spielen, 1 = darf Räume erstellen, 2 = Admin
-import { fb, stelle, hole, aendern } from './daten.js?v=63';
+import { fb, stelle, hole, aendern } from './daten.js?v=62';
 
 const JOJO = 'https://jojo-gg.pages.dev/';
 const url64 = (d) => btoa(String.fromCharCode(...new Uint8Array(d))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
