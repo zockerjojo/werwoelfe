@@ -1,13 +1,13 @@
-// Bestenliste der Glühwürmchen, geöffnet über die Medaille oben rechts auf der Startseite. Gezählt wird nur mit verknüpftem Discord und in Runden ohne Testspieler, das prüft auch die Datenbank.
+// Bestenliste der Glühwürmchen, geöffnet über die Medaille oben rechts auf der Startseite. Gezählt wird nur mit einem Konto von Jojo GG und in Runden ohne Testspieler, das prüft auch die Datenbank.
 // rang/<Nummer> = { name, bild, n: Punkte, s: letzte gezählte Runde } darf jeder lesen. Die Nummer ist zufällig, damit niemand die Discord-ID sieht. Welche Nummer wem gehört, steht in rangid/<Nutzer> und ist nur für ihn selbst lesbar.
-import { fb, stelle, hole, aendern } from './daten.js?v=61';
+import { fb, stelle, hole, aendern } from './daten.js?v=62';
 const HOECHSTENS = 3000; // so viele Punkte nimmt die Datenbank für eine Runde an
 
 // w = Werkzeuge aus app.js
 export function Bestenliste(w) {
   const { ic, esc, setz, dialog, gross, knopf, lager, gutesBild, profil, ich } = w, $ = (s) => document.querySelector(s);
   let liste = null, geholt = 0, offen = false, fehler = false;
-  const nr = () => (profil() ? lager.g('rangnr') : '') || '', meins = () => !!profil() && ich() === `dc${profil().id}`;
+  const nr = () => (profil() ? lager.g('rangnr') : '') || '', meins = () => !!profil() && ich() === profil().id;
   const lies = async (p, q = '') => { const a = await fetch(`${w.db}/rang${p}.json?${q}${w.db.includes('127.0.0.1') ? '&ns=werwolf-blutmond-default-rtdb' : ''}`); if (!a.ok) throw new Error(a.status); return a.json(); };
   const gut = (x) => x && typeof x.name === 'string' && x.n > 0;
   async function laden() {
@@ -22,7 +22,7 @@ export function Bestenliste(w) {
   const zeile = (x) => `<li class="${x.k === nr() ? 'du' : ''} p${x.p}"><b>${x.p}</b>${gutesBild(x.bild) ? `<img class="av" src="${x.bild}" alt="">` : `<span class="av">${ic('user')}</span>`}<span>${esc(x.name)}</span><em>${x.n.toLocaleString('de-DE')}</em></li>`;
   const zeichnen = () => { if (offen) setz($('#dialog .bl'), inhalt()); };
   const inhalt = () => (!liste ? `<p>${fehler ? 'Die Bestenliste ist gerade nicht erreichbar.' : 'Lädt …'}</p>` : liste.length ? `<ol>${liste.map(zeile).join('')}</ol>` : '<p>Noch hat niemand Punkte.</p>');
-  function auf() { dialog(`<div class="rk">${ic('medaille')}<h1>Bestenliste</h1>${knopf('zu', 'x', 'Schließen', 'kl')}</div><p class="nurdc">In die Liste kommt nur, wer seinen Discord-Account verknüpft hat.</p>${profil() ? '' : `<div class="ohnedc">${ic('gw')}<p>Dein Discord ist nicht verknüpft. Deine Glühwürmchen werden hier nicht gesammelt.</p></div>${w.verknuepfen()}`}<div class="bl">${inhalt()}</div><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`, 'rechte'); offen = true; laden(); }
+  function auf() { dialog(`<div class="rk">${ic('medaille')}<h1>Bestenliste</h1>${knopf('zu', 'x', 'Schließen', 'kl')}</div><p class="nurdc">In die Liste kommt nur, wer mit Jojo GG angemeldet ist.</p>${profil() ? '' : `<div class="ohnedc">${ic('gw')}<p>Du bist nicht angemeldet. Deine Glühwürmchen werden hier nicht gesammelt.</p></div>${w.verknuepfen()}`}<div class="bl">${inhalt()}</div><div class="kn">${gross('zu', 'ok', 'Fertig')}</div>`, 'rechte'); offen = true; laden(); }
   // Nach einer Runde: Punkte dazuzählen. Dieselbe Runde zählt nur einmal.
   async function melden(spiel, n, raum) {
     if (!meins() || !(n > 0)) return; const u = ich();
@@ -32,9 +32,7 @@ export function Bestenliste(w) {
       await fb.set(stelle(`rang/${k}`), { name: profil().name, bild: profil().bild || null, n: (alt?.n || 0) + Math.min(n, HOECHSTENS), s: spiel }); geholt = 0;
     } catch (e) { console.warn('Bestenliste', e.code || e.message); }
   }
-  // Neuer Name oder neues Bild bei Discord
+  // Neuer Name oder neues Bild auf Jojo GG
   async function auffrischen() { try { const k = (await hole(`rangid/${ich()}`))?.k; lager.s('rangnr', k || ''); if (k && await hole(`rang/${k}`)) { await aendern({ [`rang/${k}/name`]: profil().name, [`rang/${k}/bild`]: profil().bild || null }); geholt = 0; } } catch (e) { console.warn('Bestenliste', e.code || e.message); } }
-  // Verknüpfung gelöst: Eintrag löschen
-  async function weg() { const u = ich(), k = (await hole(`rangid/${u}`).catch(() => null))?.k; if (k) await aendern({ [`rang/${k}`]: null, [`rangid/${u}`]: null }); lager.s('rangnr', ''); if (k) geholt = 0; }
-  return { melden, auffrischen, weg, K: { best: auf }, zugemacht() { offen = false; } };
+  return { melden, auffrischen, K: { best: auf }, zugemacht() { offen = false; } };
 }
