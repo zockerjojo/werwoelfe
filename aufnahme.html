@@ -96,8 +96,9 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 // Die Dateien darin heißen wie in stimme/: <Nummer>-<Fassung>.<Endung>
 // Zwei Seiten in einer: ohne Zusatz für die Sprecherin, mit ?mann für den Sprecher (aufnahme-mann.html leitet dorthin). Aufnahmen und Datei sind getrennt.
 const STIMME = new URLSearchParams(location.search).has('mann') ? 'männliche Stimme' : 'weibliche Stimme', MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
-const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`), { STELLEN } = await import(`./js/stellen.js?t=${Date.now()}`);
+const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`), { STELLEN, SOFORT } = await import(`./js/stellen.js?t=${Date.now()}`);
 const REGIE = {
+  41: 'Ruhig und geheimnisvoll, wie eine Geschichte am Lagerfeuer. Zwischen den Sätzen kurz Pause machen', 42: 'Geheimnisvoll, etwas leiser werdend. Zwischen den Sätzen kurz Pause machen',
   [PROBE.n]: 'Freundlich und ein bisschen geheimnisvoll. Diesen Satz hört man, wenn man deine Stimme auswählt',
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
   8: 'Erst hell und warm, dann ernst und traurig', 9: 'Erleichtert und staunend', 10: 'Streng und drängend', 11: 'Leise, mit einem kleinen Grinsen', 12: 'Heimlich, neugierig', 13: 'Leise, wie im Vorbeihuschen', 14: 'Verträumt und verspielt', 15: 'Zärtlich und warm', 16: 'Feierlich und laut',
@@ -109,6 +110,7 @@ const REGIE = {
 // Vom Betreiber: vorgaben = geänderte und hinzugefügte Texte, wuensche = was noch mal aufgenommen werden soll. basis = Text, den jemand vor sich hatte, als er ihn selbst geändert hat
 const $ = (x) => document.getElementById(x), da = new Map(), ton = new Audio(), MAX = 60000, eigen = { texte: {}, neu: [], auf: {}, marke: {}, hoch: {}, weg: [], basis: {}, vorgaben: [], wuensche: [] };
 let LISTE = [], NR = [], S = {};
+const rang = (k) => (SOFORT.includes(S[k].n) ? 0 : S[k].v);
 function bauen() {
   LISTE = STELLEN.flatMap(([n, titel]) => {
     const fest = [1, ...(TEXTE[n]?.mehr || []).map((_, x) => x + 2)];
@@ -117,11 +119,11 @@ function bauen() {
       ...eigen.vorgaben.filter((x) => x.nr === n && x.datei.includes('extra')).map((x) => ({ k: x.datei, n, v: 40 + +x.datei.split('extra')[1], extra: true, titel, grund: x.text, orig: x.text, t: eigen.texte[x.datei] || x.text, datei: x.datei })),
       ...eigen.neu.filter((x) => x.n === n).map((x) => ({ k: `${n}-eigen${x.nr}`, n, v: 90 + x.nr, eigen: true, titel, grund: x.t, orig: x.t, t: x.t, datei: `${n}-eigen${x.nr}` }))];
   });
-  S = Object.fromEntries(LISTE.map((x) => [x.k, x])); NR = LISTE.map((x) => x.k).sort((a, b) => S[a].v - S[b].v); // erst alle ersten Sätze, dann alle zweiten …
+  S = Object.fromEntries(LISTE.map((x) => [x.k, x])); NR = LISTE.map((x) => x.k).sort((a, b) => rang(a) - rang(b)); // erst die neuen Texte, dann alle ersten Sätze, dann alle zweiten …
 }
 bauen();
 // Weitere Sätze gehen erst auf, wenn jede Kategorie einen hat. Was schon aufgenommen ist, bleibt immer offen.
-const fehlt = () => STELLEN.filter(([n]) => !LISTE.some((x) => x.n === n && da.has(x.k))).length, zu1 = (k) => S[k].v > 1 && !da.has(k) && fehlt() > 0;
+const fehlt = () => STELLEN.filter(([n]) => !LISTE.some((x) => x.n === n && da.has(x.k))).length, zu1 = (k) => rang(k) > 1 && !da.has(k) && fehlt() > 0;
 const veraltet = (k) => da.has(k) && (eigen.auf[k] ?? S[k].grund) !== S[k].t; // Text nach der Aufnahme geändert
 const wunsch = (k) => (da.has(k) ? eigen.wuensche.find((x) => x.datei === S[k].datei) : undefined), nochmalK = (k) => veraltet(k) || !!wunsch(k);
 const anders = (k) => !!eigen.texte[k] && (eigen.basis[k] ?? S[k].grund) !== S[k].orig && eigen.texte[k] !== S[k].orig; // selbst geändert, danach hat ihn auch der Betreiber geändert
