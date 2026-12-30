@@ -14,14 +14,26 @@
  {
   "datei": "42-1",
   "nr": 42,
-  "kategorie": "Neu: Wache Rollen und Fußabdruck",
-  "text": "Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist. Und manchmal auch einen Fußabdruck."
+  "kategorie": "Neu: Wache Rollen",
+  "text": "Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist."
  },
  {
   "datei": "42-2",
   "nr": 42,
-  "kategorie": "Neu: Wache Rollen und Fußabdruck",
-  "text": "Himmel und Dorf verraten, welche Rolle wach ist. Ein Fußabdruck verrät, wohin jemand geht."
+  "kategorie": "Neu: Wache Rollen",
+  "text": "Himmel und Dorf verraten, welche Rolle wach ist."
+ },
+ {
+  "datei": "44-1",
+  "nr": 44,
+  "kategorie": "Neu: Der Fußabdruck",
+  "text": "Manchmal hinterlässt nachts jemand einen Fußabdruck. Die Schuhspitzen zeigen, wohin er gegangen ist, meistens zu einem Haus. Wer dort wohnt, hatte also Besuch. Nur einer von euch sieht die Spur. Von wem sie stammt, bleibt geheim."
+ },
+ {
+  "datei": "44-2",
+  "nr": 44,
+  "kategorie": "Neu: Der Fußabdruck",
+  "text": "Siehst du einen Fußabdruck, dann war nachts jemand unterwegs. Die Schuhspitzen zeigen meistens zu dem Haus, das besucht wurde. Nur du allein siehst diese Spur. Überlege dir gut, wem du davon erzählst."
  },
  {
   "datei": "10-1",
