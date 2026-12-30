@@ -24,6 +24,24 @@
   "text": "Himmel und Dorf verraten, welche Rolle wach ist. Ein Fußabdruck verrät, wohin jemand geht."
  },
  {
+  "datei": "10-1",
+  "nr": 10,
+  "kategorie": "Neu: Die Abstimmung beginnt",
+  "text": "Genug geredet. Das Dorf muss sich entscheiden. Ihr könnt jetzt abstimmen."
+ },
+ {
+  "datei": "10-2",
+  "nr": 10,
+  "kategorie": "Neu: Die Abstimmung beginnt",
+  "text": "Die Zeit ist um. Wem traut ihr am wenigsten? Ihr könnt jetzt abstimmen."
+ },
+ {
+  "datei": "10-3",
+  "nr": 10,
+  "kategorie": "Neu: Die Abstimmung beginnt",
+  "text": "Jetzt wird es ernst. Wer von euch ist ein Werwolf? Stimmt ab."
+ },
+ {
   "datei": "40-1",
   "nr": 40,
   "kategorie": "Hörprobe deiner Stimme",
@@ -317,24 +335,6 @@
   "nr": 18,
   "kategorie": "Der Hauptmann ist gestorben",
   "text": "Der Hauptmann ist gefallen. Wer soll an seine Stelle treten?"
- },
- {
-  "datei": "10-1",
-  "nr": 10,
-  "kategorie": "Die Abstimmung beginnt",
-  "text": "Genug geredet. Das Dorf muss sich entscheiden. Wen klagt ihr an?"
- },
- {
-  "datei": "10-2",
-  "nr": 10,
-  "kategorie": "Die Abstimmung beginnt",
-  "text": "Die Zeit ist um. Wem traut ihr am wenigsten?"
- },
- {
-  "datei": "10-3",
-  "nr": 10,
-  "kategorie": "Die Abstimmung beginnt",
-  "text": "Jetzt wird es ernst. Wer von euch ist ein Werwolf? Stimmt ab."
  },
  {
   "datei": "19-1",
