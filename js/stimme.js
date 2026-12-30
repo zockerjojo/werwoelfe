@@ -30,6 +30,9 @@ export const TEXTE = {
   35: { t: 'Die Verliebten erwachen. Schaut euch tief in die Augen.', mehr: ['Zwei Verliebte öffnen die Augen. Erkennt ihr einander?'], da: [3736, 3866] },
   36: { t: 'Die Verliebten träumen voneinander und schlafen wieder ein.', mehr: ['Die Verliebten schließen die Augen und träumen vom nächsten Tag.'], da: [3239, 3396] },
   37: { t: 'Nur noch ein Werwolf ist übrig. Doch der Jäger hat ihn schon im Visier. Das Dorf hat gewonnen!', mehr: ['Der letzte Werwolf steht dem Jäger gegenüber. Ein Schuss, und es ist vorbei. Das Dorf hat gewonnen!'], da: [6713, 7210] },
+  // Das Dorf, zu Beginn jeder Runde. Im Spiel (Repo jojo-play) werden daraus auch kürzere Fassungen geschnitten
+  41: { t: 'Jeder von euch hat ein eigenes Haus im Dorf. Deines erkennst du am goldenen Licht. Wem die anderen gehören, bleibt geheim. Stirbt jemand, gehen dort in der nächsten Nacht die Lichter aus.', mehr: ['Hinter jedem Licht wohnt einer von euch. Dein eigenes Haus leuchtet golden. Doch wer in den anderen wohnt, weiß niemand. Stirbt jemand, bleibt sein Haus nachts dunkel.'], da: [] },
+  42: { t: 'Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist. Und manchmal auch einen Fußabdruck.', mehr: ['Himmel und Dorf verraten, welche Rolle wach ist. Ein Fußabdruck verrät, wohin jemand geht.'], da: [] },
 };
 // Zwei Stimmen: männlich liegt in stimme/ (Längen in da), weiblich in stimme/frau/ unter denselben Namen (Längen hier, z. B. 1: [6100, 6500, 6000]).
 // Was die Sprecherin noch nicht aufgenommen hat, spricht die männliche Stimme.

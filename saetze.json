@@ -1,5 +1,29 @@
 [
  {
+  "datei": "41-1",
+  "nr": 41,
+  "kategorie": "Neu: Die Häuser im Dorf",
+  "text": "Jeder von euch hat ein eigenes Haus im Dorf. Deines erkennst du am goldenen Licht. Wem die anderen gehören, bleibt geheim. Stirbt jemand, gehen dort in der nächsten Nacht die Lichter aus."
+ },
+ {
+  "datei": "41-2",
+  "nr": 41,
+  "kategorie": "Neu: Die Häuser im Dorf",
+  "text": "Hinter jedem Licht wohnt einer von euch. Dein eigenes Haus leuchtet golden. Doch wer in den anderen wohnt, weiß niemand. Stirbt jemand, bleibt sein Haus nachts dunkel."
+ },
+ {
+  "datei": "42-1",
+  "nr": 42,
+  "kategorie": "Neu: Wache Rollen und Fußabdruck",
+  "text": "Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist. Und manchmal auch einen Fußabdruck."
+ },
+ {
+  "datei": "42-2",
+  "nr": 42,
+  "kategorie": "Neu: Wache Rollen und Fußabdruck",
+  "text": "Himmel und Dorf verraten, welche Rolle wach ist. Ein Fußabdruck verrät, wohin jemand geht."
+ },
+ {
   "datei": "40-1",
   "nr": 40,
   "kategorie": "Hörprobe deiner Stimme",
