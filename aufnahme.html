@@ -98,7 +98,7 @@ label.ja{display:flex;gap:.8rem;align-items:flex-start;margin:1rem 0;cursor:poin
 const STIMME = new URLSearchParams(location.search).has('mann') ? 'männliche Stimme' : 'weibliche Stimme', MANN = new URLSearchParams(location.search).has('mann'), WER = MANN ? 'Sprecher' : 'Sprecherin', ZIP = MANN ? 'werwoelfe-mann.zip' : 'werwoelfe-frau.zip';
 const { TEXTE, PROBE, satz } = await import(`./js/stimme.js?t=${Date.now()}`), { STELLEN, SOFORT } = await import(`./js/stellen.js?t=${Date.now()}`);
 const REGIE = {
-  41: 'Ruhig und geheimnisvoll, wie eine Geschichte am Lagerfeuer. Zwischen den Sätzen kurz Pause machen', 42: 'Geheimnisvoll, etwas leiser werdend. Zwischen den Sätzen kurz Pause machen',
+  41: 'Ruhig und geheimnisvoll, wie eine Geschichte am Lagerfeuer. Zwischen den Sätzen kurz Pause machen', 42: 'Geheimnisvoll, etwas leiser werdend. Zwischen den Sätzen kurz Pause machen', 44: 'Geheimnisvoll, aber gut verständlich, denn hier wird etwas erklärt. Zwischen den Sätzen kurz Pause machen',
   [PROBE.n]: 'Freundlich und ein bisschen geheimnisvoll. Diesen Satz hört man, wenn man deine Stimme auswählt',
   1: 'Einladend und geheimnisvoll, das letzte Stück fast geflüstert', 2: 'Ruhig, langsam, immer leiser werdend', 3: 'Sanft und geheimnisvoll', 4: 'Leise und beruhigend', 5: 'Bedrohlich, mit Genuss', 6: 'Leise, schleichend', 7: 'Verführerisch, ein bisschen verschlagen',
   8: 'Erst hell und warm, dann ernst und traurig', 9: 'Erleichtert und staunend', 10: 'Streng und drängend', 11: 'Leise, mit einem kleinen Grinsen', 12: 'Heimlich, neugierig', 13: 'Leise, wie im Vorbeihuschen', 14: 'Verträumt und verspielt', 15: 'Zärtlich und warm', 16: 'Feierlich und laut',

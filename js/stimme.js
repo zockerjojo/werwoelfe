@@ -32,7 +32,8 @@ export const TEXTE = {
   37: { t: 'Nur noch ein Werwolf ist übrig. Doch der Jäger hat ihn schon im Visier. Das Dorf hat gewonnen!', mehr: ['Der letzte Werwolf steht dem Jäger gegenüber. Ein Schuss, und es ist vorbei. Das Dorf hat gewonnen!'], da: [6713, 7210] },
   // Das Dorf, zu Beginn jeder Runde. Im Spiel (Repo jojo-play) werden daraus auch kürzere Fassungen geschnitten
   41: { t: 'Jeder von euch hat ein eigenes Haus im Dorf. Deines erkennst du am goldenen Licht. Wem die anderen gehören, bleibt geheim. Stirbt jemand, gehen dort in der nächsten Nacht die Lichter aus.', mehr: ['Hinter jedem Licht wohnt einer von euch. Dein eigenes Haus leuchtet golden. Doch wer in den anderen wohnt, weiß niemand. Stirbt jemand, bleibt sein Haus nachts dunkel.'], da: [] },
-  42: { t: 'Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist. Und manchmal auch einen Fußabdruck.', mehr: ['Himmel und Dorf verraten, welche Rolle wach ist. Ein Fußabdruck verrät, wohin jemand geht.'], da: [] },
+  42: { t: 'Achtet nachts auf das Dorf. Es zeigt euch, welche Rolle gerade wach ist.', mehr: ['Himmel und Dorf verraten, welche Rolle wach ist.'], da: [] },
+  44: { t: 'Manchmal hinterlässt nachts jemand einen Fußabdruck. Die Schuhspitzen zeigen, wohin er gegangen ist, meistens zu einem Haus. Wer dort wohnt, hatte also Besuch. Nur einer von euch sieht die Spur. Von wem sie stammt, bleibt geheim.', mehr: ['Siehst du einen Fußabdruck, dann war nachts jemand unterwegs. Die Schuhspitzen zeigen meistens zu dem Haus, das besucht wurde. Nur du allein siehst diese Spur. Überlege dir gut, wem du davon erzählst.'], da: [] },
 };
 // Zwei Stimmen: männlich liegt in stimme/ (Längen in da), weiblich in stimme/frau/ unter denselben Namen (Längen hier, z. B. 1: [6100, 6500, 6000]).
 // Was die Sprecherin noch nicht aufgenommen hat, spricht die männliche Stimme.
